@@ -3,7 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PayChannel, Prisma, ShiftStatus } from '@prisma/client';
+import { PayChannel, Prisma, ShiftStatus, StockLogType } from '@prisma/client';
+import { lockProduct } from '../common/prisma-lock';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { QueryOrdersDto, OrderRange } from './dto/query-orders.dto';
@@ -49,6 +50,7 @@ export class OrdersService {
   /**
    * 创建订单：金额一律由服务端按商品当前价重算，明细写入快照；
    * `clientOrderNo` 唯一，重复提交幂等返回既有订单；订单归属当前进行中的班次。
+   * 事务内以行锁扣减库存并写入 `sale_out` 流水，库存不足则整单回滚。
    */
   async create(userId: number, dto: CreateOrderDto) {
     const account = await this.prisma.paymentAccount.findUnique({
@@ -84,25 +86,65 @@ export class OrdersService {
       throw new BadRequestException('折扣金额不能超过应收金额');
     }
 
+    // 同一商品可能出现在多条明细中，按商品聚合数量用于库存扣减
+    const requiredByProduct = new Map<number, number>();
+    for (const item of items) {
+      requiredByProduct.set(
+        item.productId,
+        (requiredByProduct.get(item.productId) ?? 0) + item.qty,
+      );
+    }
+
     const shift = await this.prisma.shift.findFirst({
       where: { userId, status: ShiftStatus.open },
     });
 
     try {
-      return await this.prisma.order.create({
-        data: {
-          orderNo: buildOrderNo(),
-          userId,
-          shiftId: shift?.id ?? null,
-          subtotalFen,
-          discountFen,
-          payableFen: subtotalFen - discountFen,
-          payChannel: dto.payChannel,
-          proofUrl: dto.proofUrl?.trim() || null,
-          clientOrderNo: dto.clientOrderNo,
-          items: { create: items },
-        },
-        include: ORDER_INCLUDE,
+      return await this.prisma.$transaction(async (tx) => {
+        const order = await tx.order.create({
+          data: {
+            orderNo: buildOrderNo(),
+            userId,
+            shiftId: shift?.id ?? null,
+            subtotalFen,
+            discountFen,
+            payableFen: subtotalFen - discountFen,
+            payChannel: dto.payChannel,
+            proofUrl: dto.proofUrl?.trim() || null,
+            clientOrderNo: dto.clientOrderNo,
+            items: { create: items },
+          },
+          include: ORDER_INCLUDE,
+        });
+
+        // 行锁下扣减库存并记录销售出库流水（防并发超卖）
+        for (const [productId, qty] of requiredByProduct) {
+          const locked = await lockProduct(tx, productId);
+          if (!locked) {
+            throw new BadRequestException('商品不存在');
+          }
+          if (locked.stock < qty) {
+            throw new BadRequestException('库存不足');
+          }
+          const balance = locked.stock - qty;
+          await tx.product.update({
+            where: { id: productId },
+            data: { stock: balance },
+          });
+          await tx.stockLog.create({
+            data: {
+              productId,
+              type: StockLogType.sale_out,
+              qty: -qty,
+              balance,
+              refType: 'order',
+              refId: order.id,
+              operatorId: userId,
+            },
+          });
+        }
+
+        return order;
       });
     } catch (error) {
       return this.resolveDuplicate(error, dto.clientOrderNo);

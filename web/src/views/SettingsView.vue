@@ -88,6 +88,7 @@ function go(path: string): void {
         is-link
         @click="go('/settings/shift-close')"
       />
+      <van-cell title="Inventory" is-link @click="go('/inventory')" />
     </van-cell-group>
 
     <van-cell-group v-if="auth.role === 'manager'" inset class="settings__group">

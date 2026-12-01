@@ -27,39 +27,44 @@
 | P0-6 | 订单列表 / 详情 / CSV 导出 | ✅ 已完成 |
 | P0-7 | 设置 / 门店信息 / 交班对账 | ✅ 已完成 |
 | P0-8 | 桌面端响应式布局 | ✅ 已完成 |
-| P1-1 | 库存与进销存 | ⏭ 下一步 |
-| P1-2 | 采购与供应链 | ⬜ 待开始 |
+| P1-1 | 库存与进销存 | ✅ 已完成 |
+| P1-2 | 采购与供应链 | ⏭ 下一步 |
 | P1-3 | PWA 离线与同步 | ⬜ 待开始 |
 | P1-4 | 蓝牙热敏打印 | ⬜ 待开始 |
 | P1-5 | 退款 | ⬜ 待开始 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P1-1（库存与进销存）
+# 下一步计划：P1-2（采购与供应链）
 
-**目标**：掌握商品库存与成本，支持入库、出库、盘点与预警（**基础版**：单仓库、不做批次号与保质期），对齐 PRD 4.15。数据模型 `Product.costFen/safetyStock`、`StockLog`（`type/qty/balance/refType/refId/operatorId`）与 `StockLogType`（`purchase_in/manual_in/manual_out/sale_out/check`）已就绪，无需新增迁移。
+**目标**：管理供应商与采购流程，采购到货自动入库，对齐 PRD 4.16。数据模型 `Supplier`（`name/contact/phone/address/note/status`）、`PurchaseOrder`（`no/supplierId/status/totalFen/createdBy`）、`PurchaseItem`（`productId/qty/priceFen/receivedQty`）与 `PurchaseStatus`（`pending/partial/done/canceled`）已就绪，无需新增迁移；到货入库复用 P1-1 的 `lockProduct` 行锁助手与 `StockLog(purchase_in)`。
 
 **后端（server/）**
-1. 新增 `InventoryModule`：
-   - `GET /api/inventory`：库存总览（商品、当前库存、成本价、库存金额 = 成本价 × 库存、安全库存），分页 + 关键词 / 分类 / `lowStock=true`（低于安全库存）过滤。
-   - `POST /api/inventory/in`：手动入库 `{ productId, qty, costFen?, note? }` → **事务 + 行锁**下 `product.stock += qty`（提供 `costFen` 时同步更新商品成本价）并写 `StockLog(manual_in)`。
-   - `POST /api/inventory/out`：手动出库 `{ productId, qty, reason }` → 事务内校验库存充足（不足 400「库存不足」）→ `product.stock -= qty` + `StockLog(manual_out)`。
-   - `POST /api/inventory/check`：盘点 `{ items: [{ productId, countedQty }] }` → 以实盘点数量计算差异，事务内调整为实盘值 + `StockLog(check)`。
-   - `GET /api/inventory/logs`：库存流水（分页 + `productId` / `type` / 时间过滤，含关联单据与经办人）。
-   - 入库 / 出库 / 盘点写操作限 `manager`；总览与流水登录可读。
-2. `OrdersModule` 补齐**销售出库**：下单事务内在行锁下校验并扣减库存（不足 400「库存不足」），并写 `StockLog(sale_out, qty=-, refType='order', refId=orderId)`。
-3. 测试：e2e 覆盖入库/出库后库存与流水正确、出库超量 400、盘点差异调整、销售下单扣库存 + `sale_out` 流水、库存不足下单 400、写操作店员 403 / 无 token 401、`lowStock` 过滤。
+1. 新增 `SuppliersModule`：
+   - `GET /api/suppliers`：供应商列表（分页 + 关键词 + `status` 过滤），登录可读。
+   - `POST /api/suppliers` / `PATCH /api/suppliers/:id`：新增 / 编辑（名称、联系人、电话、地址、备注、启用状态），写操作限 `manager`。
+   - `PATCH /api/suppliers/:id/status`（或并入 PATCH）：启用 / 停用。
+2. 新增 `PurchasesModule`（采购单）：
+   - `POST /api/purchases`：创建采购单 `{ supplierId, items: [{ productId, qty, priceFen }] }` → 生成唯一单号、`totalFen = Σ(qty × priceFen)`、状态 `pending`，限 `manager`。
+   - `GET /api/purchases`：分页 + 供应商 / 状态 / 时间过滤（含供应商与明细）。
+   - `GET /api/purchases/:id`：详情（含明细与商品名）。
+   - `POST /api/purchases/:id/receive`：到货收货 `{ items: [{ productId, qty }] }`（支持部分收货）→ **事务 + 行锁**下 `product.stock += qty`、按进价更新 `costFen`、写 `StockLog(purchase_in, refType='purchase', refId)`、累加 `PurchaseItem.receivedQty`，并按收货情况推进状态为 `partial` / `done`；已 `done` / `canceled` 不可再收（409）。
+   - `POST /api/purchases/:id/cancel`：取消未收货或部分收货的采购单（已完成不可取消，409）。
+   - `GET /api/purchases/export`：按时间范围导出 CSV（沿用 P0-6 的 UTF-8 BOM 写法）。
+   - 写操作限 `manager`；查询登录可读。
+3. 测试：e2e 覆盖供应商 CRUD 与启用/停用、采购单创建与金额计算、部分收货/全部收货后库存与 `purchase_in` 流水正确、成本价更新、状态流转（pending → partial → done）、超量收货 400、已取消/已完成再收货 409、CSV 导出、店员写操作 403 / 无 token 401。
 
 **前端（web/）**
-1. `InventoryView`（替换占位页）：库存总览列表（商品 / 库存 / 成本价 / 库存金额 / 安全库存），低于安全库存高亮 + 角标；关键词搜索与 `Low stock` 过滤；每项进入库存操作。
-2. 库存操作浮层：手动入库（数量 / 进价 / 备注）、手动出库（数量 / 原因）、盘点（录入实盘数量并显示差异）——成功后刷新总览。
-3. 库存流水页 / 浮层：按商品或类型查看变动记录（类型 / 数量 ±/ 结存 / 关联单据 / 经办人 / 时间）。
-4. `web/src/api/inventory.ts`（总览 / 入库 / 出库 / 盘点 / 流水）；设置页新增「Inventory」入口。
-5. 宽屏适配（沿用 P0-8 的 `page--narrow`）；商品详情页可显示库存与安全库存。
+1. `SuppliersView`（替换占位页）：供应商列表（名称 / 联系人 / 电话 / 状态）+ 关键词搜索 + 启用或停用；新增 / 编辑浮层（`manager` 可写，店员只读）。
+2. `PurchasesView`（替换占位页）：采购单列表（单号 / 供应商 / 金额 / 状态 / 时间）+ 状态与供应商筛选；新建采购单（选供应商 → 选商品 / 数量 / 进价 → 显示合计）；详情浮层含明细与收货入口。
+3. 收货浮层：逐项录入本次收货数量（≤ 未收数量），部分收货后状态显示 `Partial`，全部收完显示 `Done`。
+4. `web/src/api/suppliers.ts` / `web/src/api/purchases.ts`；设置页新增「Suppliers」「Purchases」入口（或并入库存区）。
+5. 补货联动：库存总览低库存项可「一键加入采购单」（跳转新建采购单并预填商品）；宽屏沿用 `page--narrow`。
 
-**验收**：库存总览可查看库存 / 成本 / 库存金额并高亮低于安全库存商品；手动入库 / 出库 / 盘点后库存与流水一致（出库不足有提示）；收银台下单扣减库存、库存不足无法下单；流水可按商品 / 类型查询。
+**验收**：可维护供应商并启用 / 停用；可创建采购单并按单收货（支持部分收货）后库存、成本与 `purchase_in` 流水一致；采购单状态随收货流转；可按供应商 / 状态 / 时间查询并导出 CSV；低库存商品可一键加入采购单。
 
 # 变更日志
 
+- **P1-1**：库存与进销存落地（对齐 PRD 4.15，基础版单仓库）。后端新增 `InventoryModule`（`GET /api/inventory` 总览含当前库存 / 成本价 / 库存金额 = 成本价 × 库存 / 安全库存，分页 + 关键词 / 分类 / `lowStock` 过滤且低库存标记 `lowStock`；`POST /api/inventory/in|out|check` 写操作限 `manager`，入库可同步更新成本价、出库不足 400「库存不足」、盘点仅对差异项写流水；`GET /api/inventory/logs` 流水含商品与经办人，按 `productId` / `type` / 时间过滤），新增行锁助手 `common/prisma-lock.ts`（`SELECT ... FOR UPDATE`）；`OrdersService.create` 改造为事务内**行锁扣减库存**并写 `StockLog(sale_out, refType='order')`，库存不足整单回滚。前端重写 `InventoryView`（库存总览列表 + 低于安全库存高亮 / `Low` 角标 + 关键词搜索 + `Low stock only` 过滤 + 行操作浮层：手动入库 / 出库 / 盘点 / 库存流水）、新增 `api/inventory.ts`，设置页新增「Inventory」入口。后端 e2e **85/85**（8 套件，新增 `inventory.e2e-spec.ts` 16 项）通过，前端 `npm run build` 通过。
 - **P0-8**：桌面端响应式布局落地（对齐 PRD 4.19）。以纯 CSS 媒体查询（`@media (min-width: 1024px)`）实现同一套 Web 的桌面适配，不改动任何脚本逻辑：`global.css` 桌面外壳改为 `#app` 全宽并新增 `.page--tabbed`（固定顶栏预留 56px）与 `.page--narrow`（内容限宽 1024px 居中）；`TabBar` 在移动端维持底部 `van-tabbar`，桌面端隐藏底部栏并切换为固定顶部导航 `topnav`；`RegisterView` 收银台桌面端改为三栏（左分类 200px 纵向列表 / 中商品网格 `repeat(auto-fill, minmax(150px, 1fr))` 多列 / 右常驻购物车 340px 含明细 + 合计 + 结算，移动端保留底部 `.cartbar`）；`OrdersView`/`ProductsView`/`SettingsView` 加 `page--tabbed page--narrow`，其余子页（订单详情、结算、商品详情/编辑、门店信息、收款账号、交班对账、员工、修改密码等）加 `page--narrow`。无后端改动；前端 `npm run build` 通过。
 - **P0-7**：设置 / 门店信息 / 交班对账落地。后端新增 `StoreModule`（`GET /api/store` 登录可读、`PATCH /api/store` 限 manager，空白字段落 null，`Store` 单条记录 `findFirst orderBy id asc`）；`ShiftsModule.end()` 改造为**交班对账**（入参 `{ cashCountedFen, diffNote? }`，实盘现金为空 400、差异非 0 无备注 400、重复交班 409、非本人 403；`buildSummary` 新增 `cashRefundFen`/`expectedCashFen`，落库各渠道收款 + 退款 + 订单数 + `cashCountedFen`/`cashDiffFen`/`diffNote`）。前端重写 `SettingsView`（打印小票 / 离线模式开关 + 门店信息 / 收款账号 / 交班对账入口 + 仅店长可见员工管理 + 关于版本号）、`StoreInfoView`（只读展示 + 复制地址 + 店长编辑浮层）、`ShiftCloseView`（本班次汇总 → 录入实盘现金 → 实时差异 Matched/Over/Short → 备注校验 → 二次确认交班 → 清会话回登录）、`StaffView`（员工列表 + 新增店员展示账号/初始密码 + 重置密码 / 启用停用，店长行不可操作）、`PaymentAccountsView`（4 渠道开关 + 商户号 / 二维码上传，店员只读）；新增 `api/store.ts`、`api/users.ts`，`api/shifts.ts` 补 `endShift`/`ShiftCloseResultDto`。后端 e2e **69/69**（7 套件）通过，前端 `npm run build` 通过。
 - **P0-6**：订单列表 / 详情 / CSV 导出落地。后端 `OrdersModule` 扩展（`GET /api/orders` 追加 `minFen/maxFen` 金额区间过滤；新增 `GET /api/orders/export` 返回 UTF-8 BOM 的 CSV（`Content-Disposition` 文件名 `orders_<from>_<to>.csv`，空时间段 400、超 10000 条提示分段；`week` 口径对齐 PRD 为「本周一 00:00 起」）；前端实现 `OrdersView`（Today / This Week / All 标签 + 收款方式 / 金额区间筛选 + 触底分页 + 下拉刷新 + 全宽导出按钮，All 用 `van-calendar` 选范围）、`OrderDetailView`（概要 / 明细 / 金额 / 凭证大图预览）、`api/orders.ts` 增 `exportOrders` 与 `minFen/maxFen`、`http.ts` 支持 Blob 错误体提取提示，结算成功改为跳转订单详情。后端 e2e **57/57**（5 套件）通过，前端 `npm run build` 通过。

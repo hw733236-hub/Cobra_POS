@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CategoriesModule } from './categories/categories.module';
 import { HealthModule } from './health/health.module';
+import { InventoryModule } from './inventory/inventory.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentAccountsModule } from './payment-accounts/payment-accounts.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     UploadsModule,
     CatalogModule,
     OrdersModule,
+    InventoryModule,
     PaymentAccountsModule,
     StoreModule,
   ],
