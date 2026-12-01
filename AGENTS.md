@@ -12,7 +12,7 @@
 - 并发保障：订单号唯一 + 库存扣减走服务端事务与行锁；离线订单以 `client_order_no` 幂等去重。
 - 部署环境：单门店、本地内网部署；PWA / 摄像头 / 蓝牙需内网 HTTPS。
 - 已知环境适配：本机 Windows Application Control 策略会拦截 Rollup 原生命令，`web` 暂以 `rollup` 的 WASM 别名（`npm:@rollup/wasm-node`）替代，普通环境亦可正常工作。
-- Prisma 迁移：`server/prisma/migrations/0_init` 为离线生成的初始迁移；落库时执行 `npx prisma migrate deploy`（或 `npm run prisma:migrate`）并 `npm run prisma:seed`。
+- Prisma 迁移：`server/prisma/migrations/0_init` 为初始迁移；本地库 `cobra_pos`（WAMP MySQL 8.4.7，`D:\wamp64`）已执行迁移并灌入种子数据，新增迁移后执行 `npx prisma migrate deploy` 与 `npm run prisma:seed`。
 
 # 里程碑进度
 
@@ -20,8 +20,8 @@
 | --- | --- | --- |
 | P0-0 | 工程脚手架（前后端） | ✅ 已完成 |
 | P0-1 | 数据模型 + 初始迁移 | ✅ 已完成 |
-| P0-2 | 认证 / 登录当班 / 员工管理 | ⏭ 下一步 |
-| P0-3 | 商品与分类（含图片） | ⬜ 待开始 |
+| P0-2 | 认证 / 登录当班 / 员工管理 | ✅ 已完成 |
+| P0-3 | 商品与分类（含图片） | ⏭ 下一步 |
 | P0-4 | 收银台（浏览 / 加购 / 扫码） | ⬜ 待开始 |
 | P0-5 | 结算与收款（现金 + 收款码 + 凭证） | ⬜ 待开始 |
 | P0-6 | 订单列表 / 详情 / CSV 导出 | ⬜ 待开始 |
@@ -34,29 +34,28 @@
 | P1-5 | 退款 | ⬜ 待开始 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P0-2（认证 / 登录当班 / 员工管理）
+# 下一步计划：P0-3（商品与分类，含图片）
 
-**目标**：打通「登录 → 当班 → 鉴权」最小闭环，为后续模块提供权限基础。
+**目标**：完成商品与分类的后台管理，为收银台提供可售数据与扫码能力。
 
 **后端（server/）**
-1. 依赖：`@nestjs/jwt`、`@nestjs/passport`、`passport`、`passport-jwt`、`bcryptjs`。
-2. 模块与接口：
-   - `AuthModule`：`POST /api/auth/login`（8 位账号 + 密码）、`POST /api/auth/refresh`、`POST /api/auth/change-password`。
-   - `UsersModule`（店长）：`GET /users`、`POST /users`（自动生成未占用的 8 位数字账号 + 初始密码 `12345678`）、`PATCH /users/:id`（停用/启用、改名）、`POST /users/:id/reset-password`。
-   - `ShiftsModule`：`POST /shifts`（开始当班）、`GET /shifts/current/summary`、`PATCH /shifts/:id/end`。
-3. 逻辑要点：
-   - bcrypt 校验；初始密码登录后靠 `mustChangePassword` 强制改密（新密码 8~20 位、含字母与数字、不得为 `12345678`）。
-   - JWT Access + Refresh，角色（manager/staff）写入 token；`JwtAuthGuard` + `RolesGuard` 服务端鉴权。
-   - `status=disabled` 拒绝登录；同一账号并发当班需接管确认；店长账号唯一且不可删除。
-4. 测试：e2e 覆盖 登录成功/失败/停用、强制改密、新增店员的账号唯一性与 8 位数字规则、无权限访问被拒。
+1. `CategoriesModule`：`GET /api/categories`（按 sort 排序）、`POST /api/categories`、`PATCH /api/categories/:id`（改名/排序/停用）、`DELETE /api/categories/:id`（该分类下有商品时拒绝）。
+2. `ProductsModule`：
+   - `GET /api/products`（分页 + 分类过滤 + 关键词 + `onSale` 过滤）、`GET /api/products/:id`、`GET /api/products/barcode/:code`（扫码定位）。
+   - `POST /api/products`、`PATCH /api/products/:id`、`DELETE /api/products/:id`（下架）——写操作限 `manager`。
+   - `barcode` 唯一，冲突返回 409；价格/库存等做 DTO 校验（`priceFen > 0`、`stock >= 0`）。
+3. `UploadsModule`：`POST /api/uploads`（multer，仅图片、≤2MB，落本地 `uploads/` 并静态托管 `/uploads`，返回可访问 URL）。
+4. 测试：e2e 覆盖 分类 CRUD、商品 CRUD、条码冲突 409、图片类型/大小校验、店员写操作被拒 403。
 
 **前端（web/）**
-1. `SignInView`：账号 + 密码（Vant Field），「记住登录状态」默认勾选；登录成功进入 `/register` 并开始当班。
-2. 强制改密页/弹窗；`auth` store 接入真实登录与 token 持久化；axios 拦截器处理 401（刷新或登出）。
-3. 路由守卫：未登录跳 `/login`；`mustChangePassword` 时跳到改密。
+1. `ProductsView`：商品网格 + 关键词搜索 + 分类筛选 + 「新增」入口。
+2. `ProductDetailView`：详情 + 编辑 / 下架。
+3. `ProductEditView`：表单（名称、分类、售价、成本、库存、安全库存、单位、条码、图片上传预览、上架开关）。
+4. 分类管理：在商品页内以弹层或独立页实现增删改与排序。
 
-**验收**：用种子店长账号 `10000001` / `12345678` 登录 → 被强制改密 → 进入收银台；店长新增店员后，店员可用初始密码登录并改密。
+**验收**：店长新增分类与商品（含图片上传）后，商品可在收银台按分类浏览、可按条码扫码定位；店员无写权限。
 
 # 变更日志
 
+- **P0-2**：认证 / 登录当班 / 员工管理落地。后端新增 `AuthModule`（`login` / `refresh` / `change-password`）、`UsersModule`（店员账号自动生成、重置密码）、`ShiftsModule`（`start` / `current` / `end`）与 `JwtStrategy`、`JwtAuthGuard`、`RolesGuard`；前端新增 `SignInView`、`ChangePasswordView`、路由守卫、axios 401 处理，`auth` store 接入真实登录与「记住登录」。数据库已落库（`cobra_pos`，14 表 + 种子数据）；后端 e2e **14/14** 通过，前端 `npm run build` 通过。
 - **P0-0 / P0-1**：初始化 Git 仓库；新增 `AGENTS.md`；搭建 `server`（NestJS + Prisma，含 `/api/health` 与统一响应/异常包装）与 `web`（Vue3 + Vant4，含路由骨架、TabBar、axios 封装、auth/cart store）脚手架；落地 14 张表的 Prisma 数据模型、初始迁移 SQL（`0_init`）与种子数据；后端 `npm run build` 与 e2e 测试（2/2）通过，前端 `npm run build` 通过。

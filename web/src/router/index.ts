@@ -1,12 +1,20 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
+import { useAuthStore } from '@/stores/auth';
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'login',
     component: () => import('@/views/SignInView.vue'),
-    meta: { title: 'Sign In' },
+    meta: { title: 'Sign In', public: true },
+  },
+  {
+    path: '/change-password',
+    name: 'change-password',
+    component: () => import('@/views/ChangePasswordView.vue'),
+    meta: { title: 'Change Password' },
   },
   {
     path: '/register',
@@ -123,6 +131,22 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+});
+
+router.beforeEach((to) => {
+  const auth = useAuthStore();
+  const isPublic = to.meta.public === true;
+
+  if (!auth.isAuthenticated && !isPublic) {
+    return { name: 'login', query: { redirect: to.fullPath } };
+  }
+  if (auth.isAuthenticated && auth.mustChangePassword && to.name !== 'change-password') {
+    return { name: 'change-password' };
+  }
+  if (auth.isAuthenticated && to.name === 'login') {
+    return { name: 'register' };
+  }
+  return true;
 });
 
 router.afterEach((to) => {

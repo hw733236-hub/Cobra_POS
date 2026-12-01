@@ -1,41 +1,66 @@
 import { defineStore } from 'pinia';
+import {
+  changePassword as apiChangePassword,
+  login as apiLogin,
+  type AuthUserDto,
+  type SessionDto,
+} from '@/api/auth';
+import {
+  clearSession,
+  readProfile,
+  readToken,
+  updateProfile,
+  writeSession,
+} from '@/utils/storage';
 
 export type UserRole = 'manager' | 'staff';
 
-const TOKEN_KEY = 'access_token';
-
 interface AuthState {
   token: string | null;
-  role: UserRole | null;
-  mustChangePassword: boolean;
+  profile: AuthUserDto | null;
 }
 
-/**
- * Auth session skeleton. Only tracks the session locally; real sign-in requests
- * are not wired up yet.
- */
 export const useAuthStore = defineStore('auth', {
   state: (): AuthState => ({
-    token: localStorage.getItem(TOKEN_KEY),
-    role: null,
-    mustChangePassword: false,
+    token: readToken(),
+    profile: readProfile<AuthUserDto>(),
   }),
+  getters: {
+    isAuthenticated: (state): boolean => !!state.token,
+    role: (state): UserRole | null => state.profile?.role ?? null,
+    mustChangePassword: (state): boolean =>
+      state.profile?.mustChangePassword ?? false,
+    displayName: (state): string => state.profile?.name ?? '',
+  },
   actions: {
-    setSession(payload: {
-      token: string;
-      role: UserRole;
-      mustChangePassword?: boolean;
-    }) {
-      this.token = payload.token;
-      this.role = payload.role;
-      this.mustChangePassword = payload.mustChangePassword ?? false;
-      localStorage.setItem(TOKEN_KEY, payload.token);
+    async login(account: string, password: string, remember = true): Promise<AuthUserDto> {
+      const session: SessionDto = await apiLogin({ account, password });
+      this.applySession(session, remember);
+      return session.user;
     },
-    clear() {
+    async changePassword(oldPassword: string, newPassword: string): Promise<void> {
+      await apiChangePassword({ oldPassword, newPassword });
+      if (this.profile) {
+        this.profile = { ...this.profile, mustChangePassword: false };
+        updateProfile(this.profile);
+      }
+    },
+    applySession(session: SessionDto, remember: boolean): void {
+      this.token = session.accessToken;
+      this.profile = session.user;
+      writeSession(
+        {
+          token: session.accessToken,
+          refreshToken: session.refreshToken,
+          profile: session.user,
+        },
+        remember,
+      );
+    },
+    clear(): void {
       this.token = null;
-      this.role = null;
-      this.mustChangePassword = false;
-      localStorage.removeItem(TOKEN_KEY);
+      this.profile = null;
+      clearSession();
     },
   },
 });
