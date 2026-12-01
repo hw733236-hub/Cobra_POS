@@ -61,16 +61,28 @@ body {
   color: var(--cobra-text-muted);
 }
 
-/* Desktop / responsive web: center and enlarge the container. */
+/* Desktop / responsive web: same code base adapts to large screens. */
 @media (min-width: 1024px) {
   body {
     font-size: 15px;
   }
 
   #app {
-    max-width: 960px;
+    max-width: none;
+    margin: 0;
+    background-color: var(--cobra-bg);
+    box-shadow: none;
+  }
+
+  /* Pages that carry the global top navigation reserve space for it. */
+  .page--tabbed {
+    padding-top: 56px;
+  }
+
+  /* Ordinary pages keep a comfortable reading width on large screens. */
+  .page--narrow {
+    width: 100%;
+    max-width: 1024px;
     margin: 0 auto;
-    background-color: var(--cobra-surface);
-    box-shadow: 0 0 24px rgba(15, 23, 42, 0.08);
   }
 }

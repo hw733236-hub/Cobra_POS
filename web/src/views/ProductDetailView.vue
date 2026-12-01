@@ -60,7 +60,7 @@ async function takeOffShelf(): Promise<void> {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--narrow">
     <van-nav-bar title="Product Detail" left-arrow @click-left="router.back()" />
 
     <div class="page__body">

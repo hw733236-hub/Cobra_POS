@@ -155,7 +155,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page products page--tabbed page--narrow">
     <van-nav-bar title="Products">
       <template v-if="isManager" #right>
         <span class="nav-action" @click="openCategoryManager">Categories</span>

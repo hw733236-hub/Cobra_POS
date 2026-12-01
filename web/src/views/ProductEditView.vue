@@ -188,7 +188,7 @@ async function onSave(): Promise<void> {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--narrow">
     <van-nav-bar
       :title="isEdit ? 'Edit Product' : 'New Product'"
       left-arrow

@@ -244,7 +244,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 </script>
 
 <template>
-  <div class="page orders">
+  <div class="page orders page--tabbed page--narrow">
     <van-nav-bar title="Orders">
       <template #right>
         <span class="nav-action" :class="{ 'nav-action--on': hasFilter }" @click="openFilter">

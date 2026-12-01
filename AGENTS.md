@@ -26,28 +26,41 @@
 | P0-5 | 结算与收款（现金 + 收款码 + 凭证） | ✅ 已完成 |
 | P0-6 | 订单列表 / 详情 / CSV 导出 | ✅ 已完成 |
 | P0-7 | 设置 / 门店信息 / 交班对账 | ✅ 已完成 |
-| P0-8 | 桌面端响应式布局 | ⏭ 下一步 |
-| P1-1 | 库存与进销存 | ⬜ 待开始 |
+| P0-8 | 桌面端响应式布局 | ✅ 已完成 |
+| P1-1 | 库存与进销存 | ⏭ 下一步 |
 | P1-2 | 采购与供应链 | ⬜ 待开始 |
 | P1-3 | PWA 离线与同步 | ⬜ 待开始 |
 | P1-4 | 蓝牙热敏打印 | ⬜ 待开始 |
 | P1-5 | 退款 | ⬜ 待开始 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P0-8（桌面端响应式布局）
+# 下一步计划：P1-1（库存与进销存）
 
-**目标**：在不单独打包桌面程序的前提下，让同一套 Web 在 **≥1024px 桌面大屏** 下呈现收银台专用布局（左侧分类 + 中部多列商品网格 + 右侧常驻购物车与结算），并让其余页面在平板/桌面宽度下自然自适应，对齐 PRD 4.19。
+**目标**：掌握商品库存与成本，支持入库、出库、盘点与预警（**基础版**：单仓库、不做批次号与保质期），对齐 PRD 4.15。数据模型 `Product.costFen/safetyStock`、`StockLog`（`type/qty/balance/refType/refId/operatorId`）与 `StockLogType`（`purchase_in/manual_in/manual_out/sale_out/check`）已就绪，无需新增迁移。
+
+**后端（server/）**
+1. 新增 `InventoryModule`：
+   - `GET /api/inventory`：库存总览（商品、当前库存、成本价、库存金额 = 成本价 × 库存、安全库存），分页 + 关键词 / 分类 / `lowStock=true`（低于安全库存）过滤。
+   - `POST /api/inventory/in`：手动入库 `{ productId, qty, costFen?, note? }` → **事务 + 行锁**下 `product.stock += qty`（提供 `costFen` 时同步更新商品成本价）并写 `StockLog(manual_in)`。
+   - `POST /api/inventory/out`：手动出库 `{ productId, qty, reason }` → 事务内校验库存充足（不足 400「库存不足」）→ `product.stock -= qty` + `StockLog(manual_out)`。
+   - `POST /api/inventory/check`：盘点 `{ items: [{ productId, countedQty }] }` → 以实盘点数量计算差异，事务内调整为实盘值 + `StockLog(check)`。
+   - `GET /api/inventory/logs`：库存流水（分页 + `productId` / `type` / 时间过滤，含关联单据与经办人）。
+   - 入库 / 出库 / 盘点写操作限 `manager`；总览与流水登录可读。
+2. `OrdersModule` 补齐**销售出库**：下单事务内在行锁下校验并扣减库存（不足 400「库存不足」），并写 `StockLog(sale_out, qty=-, refType='order', refId=orderId)`。
+3. 测试：e2e 覆盖入库/出库后库存与流水正确、出库超量 400、盘点差异调整、销售下单扣库存 + `sale_out` 流水、库存不足下单 400、写操作店员 403 / 无 token 401、`lowStock` 过滤。
 
 **前端（web/）**
-1. `RegisterView` 桌面布局：以 `window.matchMedia('(min-width: 1024px)')`（或 CSS 媒体查询 + `useBreakpoints`）切换为三栏——左栏分类（纵向列表，可折叠）、中栏商品网格（列数随宽度自适应，≥4 列）、右栏常驻购物车（明细 + 合计 + 结算按钮，替代移动端底部购物车行）；移动端保持现有两列 + 底部购物车行布局不变。
-2. 全局响应式：`TabBar` 在桌面宽度下切换为顶部/侧边导航（或隐藏底部 TabBar 改为顶部菜单）；`App.vue`/`global.css` 增加 `max-width` 内容容器与断点（768 / 1024）。
-3. 其余页面适配：`OrdersView` / `OrderDetailView` / `ProductsView` / `SettingsView` 等在宽屏下网格列数与内容宽度自适应（列表项、表单不拉伸过宽）。
-4. 无后端改动；`van-swipe-cell` 等移动端手势在桌面保留但补充按钮操作（保证鼠标可用）。
+1. `InventoryView`（替换占位页）：库存总览列表（商品 / 库存 / 成本价 / 库存金额 / 安全库存），低于安全库存高亮 + 角标；关键词搜索与 `Low stock` 过滤；每项进入库存操作。
+2. 库存操作浮层：手动入库（数量 / 进价 / 备注）、手动出库（数量 / 原因）、盘点（录入实盘数量并显示差异）——成功后刷新总览。
+3. 库存流水页 / 浮层：按商品或类型查看变动记录（类型 / 数量 ±/ 结存 / 关联单据 / 经办人 / 时间）。
+4. `web/src/api/inventory.ts`（总览 / 入库 / 出库 / 盘点 / 流水）；设置页新增「Inventory」入口。
+5. 宽屏适配（沿用 P0-8 的 `page--narrow`）；商品详情页可显示库存与安全库存。
 
-**验收**：≥1024px 打开收银台呈现三栏常驻购物车布局，商品网格多列且加购/改数量/结算均可用；<1024px 回退移动端布局无回归；订单/商品/设置页在宽屏下显示正常、无横向滚动；前端 `npm run build` 通过。
+**验收**：库存总览可查看库存 / 成本 / 库存金额并高亮低于安全库存商品；手动入库 / 出库 / 盘点后库存与流水一致（出库不足有提示）；收银台下单扣减库存、库存不足无法下单；流水可按商品 / 类型查询。
 
 # 变更日志
 
+- **P0-8**：桌面端响应式布局落地（对齐 PRD 4.19）。以纯 CSS 媒体查询（`@media (min-width: 1024px)`）实现同一套 Web 的桌面适配，不改动任何脚本逻辑：`global.css` 桌面外壳改为 `#app` 全宽并新增 `.page--tabbed`（固定顶栏预留 56px）与 `.page--narrow`（内容限宽 1024px 居中）；`TabBar` 在移动端维持底部 `van-tabbar`，桌面端隐藏底部栏并切换为固定顶部导航 `topnav`；`RegisterView` 收银台桌面端改为三栏（左分类 200px 纵向列表 / 中商品网格 `repeat(auto-fill, minmax(150px, 1fr))` 多列 / 右常驻购物车 340px 含明细 + 合计 + 结算，移动端保留底部 `.cartbar`）；`OrdersView`/`ProductsView`/`SettingsView` 加 `page--tabbed page--narrow`，其余子页（订单详情、结算、商品详情/编辑、门店信息、收款账号、交班对账、员工、修改密码等）加 `page--narrow`。无后端改动；前端 `npm run build` 通过。
 - **P0-7**：设置 / 门店信息 / 交班对账落地。后端新增 `StoreModule`（`GET /api/store` 登录可读、`PATCH /api/store` 限 manager，空白字段落 null，`Store` 单条记录 `findFirst orderBy id asc`）；`ShiftsModule.end()` 改造为**交班对账**（入参 `{ cashCountedFen, diffNote? }`，实盘现金为空 400、差异非 0 无备注 400、重复交班 409、非本人 403；`buildSummary` 新增 `cashRefundFen`/`expectedCashFen`，落库各渠道收款 + 退款 + 订单数 + `cashCountedFen`/`cashDiffFen`/`diffNote`）。前端重写 `SettingsView`（打印小票 / 离线模式开关 + 门店信息 / 收款账号 / 交班对账入口 + 仅店长可见员工管理 + 关于版本号）、`StoreInfoView`（只读展示 + 复制地址 + 店长编辑浮层）、`ShiftCloseView`（本班次汇总 → 录入实盘现金 → 实时差异 Matched/Over/Short → 备注校验 → 二次确认交班 → 清会话回登录）、`StaffView`（员工列表 + 新增店员展示账号/初始密码 + 重置密码 / 启用停用，店长行不可操作）、`PaymentAccountsView`（4 渠道开关 + 商户号 / 二维码上传，店员只读）；新增 `api/store.ts`、`api/users.ts`，`api/shifts.ts` 补 `endShift`/`ShiftCloseResultDto`。后端 e2e **69/69**（7 套件）通过，前端 `npm run build` 通过。
 - **P0-6**：订单列表 / 详情 / CSV 导出落地。后端 `OrdersModule` 扩展（`GET /api/orders` 追加 `minFen/maxFen` 金额区间过滤；新增 `GET /api/orders/export` 返回 UTF-8 BOM 的 CSV（`Content-Disposition` 文件名 `orders_<from>_<to>.csv`，空时间段 400、超 10000 条提示分段；`week` 口径对齐 PRD 为「本周一 00:00 起」）；前端实现 `OrdersView`（Today / This Week / All 标签 + 收款方式 / 金额区间筛选 + 触底分页 + 下拉刷新 + 全宽导出按钮，All 用 `van-calendar` 选范围）、`OrderDetailView`（概要 / 明细 / 金额 / 凭证大图预览）、`api/orders.ts` 增 `exportOrders` 与 `minFen/maxFen`、`http.ts` 支持 Blob 错误体提取提示，结算成功改为跳转订单详情。后端 e2e **57/57**（5 套件）通过，前端 `npm run build` 通过。
 - **P0-5**：结算与收款（现金 + 收款码 + 凭证）落地。后端新增 `OrdersModule`（`POST /api/orders` 服务端事务内**重算金额**、明细快照 name/priceFen/qty/amountFen、`orderNo` 唯一、`clientOrderNo` 幂等去重、归属当前 `open` 班次；`GET /api/orders` 分页 + `range` + `payChannel` 过滤；`GET /api/orders/:id` 含 items/user）与 `PaymentAccountsModule`（4 渠道固定顺序、缺失补齐；`GET` 登录可读、`PATCH /:channel` 限 manager）；前端重写 `CheckoutView`（明细 `van-swipe-cell` 左滑删除 / 改数量、启用渠道选择、现金浮层实收找零校验、三方收款码浮层 + 凭证上传、下单后清空回收银台）、`api/orders.ts` / `api/payment-accounts.ts` / `shifts.startShift`，并在 `RegisterView` 进台时自动 `ensureShift`。后端 e2e **52/52**（5 套件）通过，前端 `npm run build` 通过。

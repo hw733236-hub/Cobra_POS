@@ -100,7 +100,7 @@ async function copyAddress(): Promise<void> {
 </script>
 
 <template>
-  <div class="page store">
+  <div class="page store page--narrow">
     <van-nav-bar title="Store Information" left-arrow @click-left="goBack">
       <template v-if="isManager" #right>
         <span class="nav-action" @click="openEdit">Edit</span>

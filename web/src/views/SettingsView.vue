@@ -46,7 +46,7 @@ function go(path: string): void {
 </script>
 
 <template>
-  <div class="page settings">
+  <div class="page settings page--tabbed page--narrow">
     <van-nav-bar title="Settings" />
 
     <van-cell-group inset class="settings__group">

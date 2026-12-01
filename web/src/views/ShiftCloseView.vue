@@ -128,7 +128,7 @@ async function onConfirmClose(): Promise<void> {
 </script>
 
 <template>
-  <div class="page shift-close">
+  <div class="page shift-close page--narrow">
     <van-nav-bar title="Shift Close" left-arrow @click-left="goBack" />
 
     <template v-if="summary">

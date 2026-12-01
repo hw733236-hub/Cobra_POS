@@ -47,7 +47,7 @@ function formatDateTime(iso: string): string {
 </script>
 
 <template>
-  <div class="page detail">
+  <div class="page detail page--narrow">
     <van-nav-bar title="Order Detail" left-arrow @click-left="goBack" />
 
     <template v-if="order">

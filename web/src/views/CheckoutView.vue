@@ -174,7 +174,7 @@ function generateClientOrderNo(): string {
 </script>
 
 <template>
-  <div class="page checkout">
+  <div class="page checkout page--narrow">
     <van-nav-bar title="Checkout" left-arrow @click-left="goBack" />
 
     <template v-if="cart.count > 0">

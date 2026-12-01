@@ -128,7 +128,7 @@ async function onSave(): Promise<void> {
 </script>
 
 <template>
-  <div class="page payment">
+  <div class="page payment page--narrow">
     <van-nav-bar title="Payment Accounts" left-arrow @click-left="goBack" />
 
     <van-cell-group inset class="payment__group">

@@ -218,7 +218,7 @@ async function signOut(): Promise<void> {
 </script>
 
 <template>
-  <div class="page register">
+  <div class="page register page--tabbed">
     <van-nav-bar title="Register">
       <template #left>
         <van-icon name="wap-nav" size="20" @click="showMenu = true" />
@@ -236,59 +236,101 @@ async function signOut(): Promise<void> {
       </template>
     </van-search>
 
-    <div class="chips">
-      <van-tag
-        round
-        size="large"
-        class="chip"
-        :type="activeCategory === null ? 'primary' : 'default'"
-        @click="selectCategory(null)"
-      >
-        All
-      </van-tag>
-      <van-tag
-        v-for="category in categories"
-        :key="category.id"
-        round
-        size="large"
-        class="chip"
-        :type="activeCategory === category.id ? 'primary' : 'default'"
-        @click="selectCategory(category.id)"
-      >
-        {{ category.name }}
-      </van-tag>
-    </div>
+    <div class="register__body">
+      <nav class="cats">
+        <button
+          type="button"
+          class="cat"
+          :class="{ 'cat--on': activeCategory === null }"
+          @click="selectCategory(null)"
+        >
+          All
+        </button>
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          type="button"
+          class="cat"
+          :class="{ 'cat--on': activeCategory === category.id }"
+          @click="selectCategory(category.id)"
+        >
+          {{ category.name }}
+        </button>
+      </nav>
 
-    <div class="grid">
-      <div
-        v-for="product in visibleProducts"
-        :key="product.id"
-        class="card"
-        :class="{ 'card--off': isSoldOut(product) }"
-        @click="addProduct(product)"
-      >
-        <div class="card__img">
-          <img
-            v-if="product.imageUrl"
-            :src="product.imageUrl"
-            :alt="product.name"
-          />
-          <span v-else class="card__noimg">No Image</span>
-          <van-tag v-if="isSoldOut(product)" type="danger" class="card__badge">
-            Sold out
-          </van-tag>
+      <div class="gridwrap">
+        <div class="grid">
+          <div
+            v-for="product in visibleProducts"
+            :key="product.id"
+            class="card"
+            :class="{ 'card--off': isSoldOut(product) }"
+            @click="addProduct(product)"
+          >
+            <div class="card__img">
+              <img
+                v-if="product.imageUrl"
+                :src="product.imageUrl"
+                :alt="product.name"
+              />
+              <span v-else class="card__noimg">No Image</span>
+              <van-tag v-if="isSoldOut(product)" type="danger" class="card__badge">
+                Sold out
+              </van-tag>
+            </div>
+            <div class="card__body">
+              <div class="card__name">{{ product.name }}</div>
+              <div class="card__price">{{ formatMoney(product.priceFen) }}</div>
+            </div>
+          </div>
         </div>
-        <div class="card__body">
-          <div class="card__name">{{ product.name }}</div>
-          <div class="card__price">{{ formatMoney(product.priceFen) }}</div>
-        </div>
+
+        <van-empty
+          v-if="!loading && visibleProducts.length === 0"
+          description="No products found"
+        />
       </div>
-    </div>
 
-    <van-empty
-      v-if="!loading && visibleProducts.length === 0"
-      description="No products found"
-    />
+      <aside class="cartpanel">
+        <div class="cartpanel__head">Cart · {{ cart.count }} item(s)</div>
+        <div class="cartpanel__body">
+          <div
+            v-for="item in cart.items"
+            :key="item.productId"
+            class="cartline"
+          >
+            <div class="cartline__info">
+              <div class="cartline__name">{{ item.name }}</div>
+              <div class="cartline__price">{{ formatMoney(item.priceFen) }}</div>
+            </div>
+            <van-stepper v-model="item.qty" :min="1" integer theme="round" />
+            <van-icon
+              name="cross"
+              class="cartline__del"
+              @click="cart.remove(item.productId)"
+            />
+          </div>
+          <div v-if="cart.count === 0" class="cartpanel__empty">
+            Cart is empty
+          </div>
+        </div>
+        <div class="cartpanel__foot">
+          <div class="cartpanel__total">
+            <span>Total</span>
+            <strong>{{ formatMoney(cart.subtotalFen) }}</strong>
+          </div>
+          <van-button
+            type="primary"
+            block
+            round
+            :disabled="cart.count === 0"
+            @click="goCheckout"
+          >
+            Checkout
+          </van-button>
+        </div>
+      </aside>
+    </div>
 
     <div class="cartbar">
       <div class="cartbar__info">
@@ -331,16 +373,39 @@ async function signOut(): Promise<void> {
   color: var(--cobra-primary);
 }
 
-.chips {
+.register__body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Categories: horizontal chips on mobile. */
+.cats {
   display: flex;
   gap: 8px;
   padding: 4px 16px 12px;
   overflow-x: auto;
 }
 
-.chip {
+.cat {
   flex: 0 0 auto;
+  padding: 6px 14px;
+  border: 1px solid var(--cobra-border);
+  border-radius: 999px;
+  background: var(--cobra-surface);
+  color: var(--cobra-text);
+  font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.cat--on {
+  border-color: var(--cobra-primary);
+  background: var(--cobra-primary);
+  color: var(--cobra-on-primary);
+}
+
+.gridwrap {
+  min-width: 0;
 }
 
 .grid {
@@ -407,6 +472,80 @@ async function signOut(): Promise<void> {
   color: var(--cobra-primary);
 }
 
+/* Desktop-only persistent cart: hidden on mobile. */
+.cartpanel {
+  display: none;
+}
+
+.cartpanel__head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--cobra-border);
+  font-weight: 600;
+}
+
+.cartpanel__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 14px;
+}
+
+.cartpanel__empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--cobra-text-muted);
+  font-size: 13px;
+}
+
+.cartline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--cobra-border);
+}
+
+.cartline__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cartline__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cartline__price {
+  font-size: 12px;
+  color: var(--cobra-text-muted);
+}
+
+.cartline__del {
+  color: var(--cobra-text-muted);
+  cursor: pointer;
+}
+
+.cartpanel__foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--cobra-border);
+}
+
+.cartpanel__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.cartpanel__total strong {
+  font-size: 18px;
+  color: var(--cobra-primary);
+}
+
+/* Mobile bottom cart bar. */
 .cartbar {
   position: fixed;
   left: 0;
@@ -432,5 +571,64 @@ async function signOut(): Promise<void> {
   font-size: 16px;
   font-weight: 600;
   color: var(--cobra-text);
+}
+
+/* Desktop: three-column layout (categories | products | cart). */
+@media (min-width: 1024px) {
+  .register {
+    height: 100vh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .register__body {
+    flex: 1;
+    min-height: 0;
+    flex-direction: row;
+    gap: 16px;
+    padding: 12px 16px 16px;
+  }
+
+  .cats {
+    flex: 0 0 200px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .cat {
+    width: 100%;
+    text-align: left;
+    border-radius: 8px;
+  }
+
+  .gridwrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    padding: 0;
+  }
+
+  .cartpanel {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 340px;
+    max-width: 340px;
+    overflow: hidden;
+    background: var(--cobra-surface);
+    border: 1px solid var(--cobra-border);
+    border-radius: var(--cobra-radius);
+  }
+
+  .cartbar {
+    display: none;
+  }
 }
 </style>

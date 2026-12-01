@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page page--narrow">
     <van-nav-bar title="Change Password" />
     <div class="page__body">
       <van-notice-bar

@@ -173,7 +173,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 </script>
 
 <template>
-  <div class="page staff">
+  <div class="page staff page--narrow">
     <van-nav-bar title="Staff" left-arrow @click-left="goBack" />
 
     <template v-if="isManager">
