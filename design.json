@@ -1,0 +1,1812 @@
+{
+  "title": "Cobra POS",
+  "brief": "Cobra POS - local-first point of sale for cafes and retail: staff sign in, scan and add, take payment, export orders, and manage products, store and payment channels.",
+  "frame": "phone",
+  "platform": "android",
+  "paletteKey": "blue",
+  "theme": {
+    "dark": false,
+    "bothModes": true,
+    "contrast": "standard",
+    "shape": "rounded",
+    "font": "roboto",
+    "emphasized": false,
+    "motion": "expressive"
+  },
+  "frames": [
+    {
+      "id": "login",
+      "name": "Sign in",
+      "x": -492,
+      "y": 0,
+      "note": "门店员工登录：输入 8 位账号与密码进入收银台（单门店，无门店选择）。"
+    },
+    {
+      "id": "register",
+      "name": "Register",
+      "x": 0,
+      "y": 0,
+      "note": "收银主界面：按分类浏览商品、扫码加购，底部查看购物车并结账。",
+      "swipe": { "left": "orders" }
+    },
+    {
+      "id": "checkout",
+      "name": "Payment",
+      "x": 492,
+      "y": 0,
+      "note": "核对购物车明细、选择收款方式并确认收款。"
+    },
+    {
+      "id": "orders",
+      "name": "Orders",
+      "x": 984,
+      "y": 0,
+      "note": "按时间段查看订单流水，并可按当前时间范围导出订单。",
+      "swipe": { "right": "register", "left": "products" }
+    },
+    {
+      "id": "orderDetail",
+      "name": "Order detail",
+      "x": 1476,
+      "y": 0,
+      "note": "单笔订单的明细、金额与收款方式。"
+    },
+    {
+      "id": "products",
+      "name": "Products",
+      "x": 1968,
+      "y": 0,
+      "note": "管理门店商品的价格与库存，右上角加号新增商品。",
+      "swipe": { "right": "orders", "left": "settings" }
+    },
+    {
+      "id": "productDetail",
+      "name": "Product detail",
+      "x": 2460,
+      "y": 0,
+      "note": "查看单个商品的价格、库存与上架状态。"
+    },
+    {
+      "id": "productEdit",
+      "name": "Edit product",
+      "x": 2952,
+      "y": 0,
+      "note": "新增或编辑商品：填写名称、价格、分类、库存与条形码。"
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "x": 3444,
+      "y": 0,
+      "note": "门店开关、门店信息、收款账号、交班对账与关于信息。",
+      "swipe": { "right": "products" }
+    },
+    {
+      "id": "storeInfo",
+      "name": "Store info",
+      "x": 3936,
+      "y": 0,
+      "note": "展示门店名称、地址、电话、营业时间与位置。"
+    },
+    {
+      "id": "paymentAccounts",
+      "name": "Payment accounts",
+      "x": 4428,
+      "y": 0,
+      "note": "开启门店支持的收款方式：Kpay、Wave、Trusty 与现金付款。"
+    },
+    {
+      "id": "shiftClose",
+      "name": "Shift close",
+      "x": 4920,
+      "y": 0,
+      "note": "交班对账：汇总本班次各收款方式金额、退款与订单数，收银员清点现金后确认交班。"
+    }
+  ],
+  "groups": [
+    {
+      "id": "gLgBrand",
+      "x": -476,
+      "y": 200,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgBrand",
+          "kind": "text",
+          "label": "Cobra POS",
+          "icon": null,
+          "variant": "filled",
+          "size": 32,
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gLgSub",
+      "x": -476,
+      "y": 252,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgSub",
+          "kind": "text",
+          "label": "Staff sign in",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gLgAccount",
+      "x": -476,
+      "y": 344,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgAccount",
+          "kind": "textField",
+          "label": "Account",
+          "supporting": "8-digit staff ID",
+          "icon": "person",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gLgPassword",
+      "x": -476,
+      "y": 416,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgPassword",
+          "kind": "textField",
+          "label": "Password",
+          "icon": "lock",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gLgRemember",
+      "x": -476,
+      "y": 488,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgRemember",
+          "kind": "checkbox",
+          "label": "Keep me signed in",
+          "icon": null,
+          "variant": "filled",
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "gLgButton",
+      "x": -476,
+      "y": 552,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgButton",
+          "kind": "button",
+          "label": "Sign in",
+          "icon": "login",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "register", "transition": "fade" },
+          "note": "校验账号与密码，成功进入收银台并开始当班。"
+        }
+      ]
+    },
+    {
+      "id": "gLgForgot",
+      "x": -476,
+      "y": 632,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iLgForgot",
+          "kind": "text",
+          "label": "Forgot password? Ask the manager",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gRegBar",
+      "x": 0,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegBar",
+          "kind": "topAppBar",
+          "label": "Register",
+          "icon": "menu",
+          "icon2": "person_add",
+          "variant": "filled",
+          "note": "左侧菜单打开班次与门店切换，右侧加号快速添加会员。"
+        }
+      ]
+    },
+    {
+      "id": "gRegSearch",
+      "x": 16,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegSearch",
+          "kind": "searchBar",
+          "label": "Search product or scan",
+          "icon": "search",
+          "icon2": "qr_code_scanner",
+          "variant": "filled",
+          "note": "输入名称筛选商品，或点击扫码把商品加入购物车。"
+        }
+      ]
+    },
+    {
+      "id": "gRegTabs",
+      "x": 0,
+      "y": 176,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegTabs",
+          "kind": "tabs",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "label": "All" },
+            { "label": "Coffee" },
+            { "label": "Bakery" },
+            { "label": "Drinks" }
+          ],
+          "selected": 0,
+          "note": "按分类切换下方商品网格。"
+        }
+      ]
+    },
+    {
+      "id": "gCard1",
+      "x": 16,
+      "y": 240,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCard1",
+          "kind": "card",
+          "label": "Americano",
+          "supporting": "MMK 3,500",
+          "icon": "local_cafe",
+          "variant": "filled",
+          "size": 182,
+          "size2": 180,
+          "note": "点击把美式咖啡加入购物车。"
+        }
+      ]
+    },
+    {
+      "id": "gCard2",
+      "x": 214,
+      "y": 240,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCard2",
+          "kind": "card",
+          "label": "Latte",
+          "supporting": "MMK 4,500",
+          "icon": "local_cafe",
+          "variant": "filled",
+          "size": 182,
+          "size2": 180,
+          "note": "点击把拿铁加入购物车。"
+        }
+      ]
+    },
+    {
+      "id": "gCard3",
+      "x": 16,
+      "y": 436,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCard3",
+          "kind": "card",
+          "label": "Cheesecake",
+          "supporting": "MMK 5,000",
+          "icon": "cake",
+          "variant": "filled",
+          "size": 182,
+          "size2": 180,
+          "note": "点击把芝士蛋糕加入购物车。"
+        }
+      ]
+    },
+    {
+      "id": "gCard4",
+      "x": 214,
+      "y": 436,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCard4",
+          "kind": "card",
+          "label": "Croissant",
+          "supporting": "MMK 2,800",
+          "icon": "bakery_dining",
+          "variant": "filled",
+          "size": 182,
+          "size2": 180,
+          "note": "点击把牛角包加入购物车。"
+        }
+      ]
+    },
+    {
+      "id": "gRegCart",
+      "x": 16,
+      "y": 632,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegCart",
+          "kind": "listItem",
+          "label": "Cart · 4 items",
+          "supporting": "MMK 15,800",
+          "icon": "shopping_cart",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "checkout", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gRegCheckout",
+      "x": 16,
+      "y": 712,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegCheckout",
+          "kind": "button",
+          "label": "Checkout",
+          "icon": "point_of_sale",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "checkout", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gRegNav",
+      "x": 0,
+      "y": 788,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iRegNav",
+          "kind": "bottomNav",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 0,
+          "actions": {
+            "tab:1": { "to": "orders", "transition": "fade" },
+            "tab:2": { "to": "products", "transition": "fade" },
+            "tab:3": { "to": "settings", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gCoBar",
+      "x": 492,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoBar",
+          "kind": "topAppBar",
+          "label": "Payment",
+          "icon": "arrow_back",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gCoCart",
+      "x": 508,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iCoItem1",
+          "kind": "listItem",
+          "label": "Americano",
+          "supporting": "×1 · MMK 3,500",
+          "icon": "local_cafe",
+          "variant": "filled"
+        },
+        {
+          "id": "iCoItem2",
+          "kind": "listItem",
+          "label": "Latte",
+          "supporting": "×1 · MMK 4,500",
+          "icon": "local_cafe",
+          "variant": "filled"
+        },
+        {
+          "id": "iCoItem3",
+          "kind": "listItem",
+          "label": "Cheesecake",
+          "supporting": "×1 · MMK 5,000",
+          "icon": "cake",
+          "variant": "filled"
+        },
+        {
+          "id": "iCoItem4",
+          "kind": "listItem",
+          "label": "Croissant",
+          "supporting": "×1 · MMK 2,800",
+          "icon": "bakery_dining",
+          "variant": "filled",
+          "note": "左滑可减少数量或移除该商品。"
+        }
+      ]
+    },
+    {
+      "id": "gCoDiv",
+      "x": 508,
+      "y": 400,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoDiv",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gCoPayTitle",
+      "x": 508,
+      "y": 424,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoPayTitle",
+          "kind": "text",
+          "label": "Payment method",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gCoPay",
+      "x": 508,
+      "y": 456,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoPay1",
+          "kind": "chip",
+          "label": "Cash",
+          "icon": "payments",
+          "variant": "filled",
+          "checked": true
+        },
+        {
+          "id": "iCoPay2",
+          "kind": "chip",
+          "label": "Kpay",
+          "icon": "account_balance_wallet",
+          "variant": "filled"
+        },
+        {
+          "id": "iCoPay3",
+          "kind": "chip",
+          "label": "Wave",
+          "icon": "waves",
+          "variant": "filled"
+        },
+        {
+          "id": "iCoPay4",
+          "kind": "chip",
+          "label": "Trusty",
+          "icon": "verified_user",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gCoTotal",
+      "x": 508,
+      "y": 510,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoTotal",
+          "kind": "text",
+          "label": "Total MMK 15,800",
+          "icon": null,
+          "variant": "filled",
+          "size": 22,
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gCoConfirm",
+      "x": 508,
+      "y": 558,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoConfirm",
+          "kind": "button",
+          "label": "Confirm payment",
+          "icon": "check_circle",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "register", "transition": "fade" },
+          "note": "按所选方式记录收款、打印小票并清空购物车，返回收银台。"
+        }
+      ]
+    },
+    {
+      "id": "gCoActions",
+      "x": 508,
+      "y": 632,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iCoHold",
+          "kind": "button",
+          "label": "Hold",
+          "icon": "pause_circle",
+          "variant": "tonal",
+          "size": 182,
+          "note": "暂存当前购物车，稍后可从收银台继续结算。"
+        },
+        {
+          "id": "iCoCancel",
+          "kind": "button",
+          "label": "Cancel",
+          "icon": "close",
+          "variant": "outlined",
+          "size": 182,
+          "action": { "to": "back", "transition": "fade" }
+        }
+      ]
+    },
+    {
+      "id": "gOrBar",
+      "x": 984,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOrBar",
+          "kind": "topAppBar",
+          "label": "Orders",
+          "icon": "menu",
+          "icon2": "filter_list",
+          "variant": "filled",
+          "note": "右侧筛选按收款方式或金额查看订单。"
+        }
+      ]
+    },
+    {
+      "id": "gOrTabs",
+      "x": 984,
+      "y": 88,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOrTabs",
+          "kind": "tabs",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "label": "Today" },
+            { "label": "This week" },
+            { "label": "All" }
+          ],
+          "selected": 0,
+          "note": "切换时间段：今日 / 本周 / 全部。"
+        }
+      ]
+    },
+    {
+      "id": "gOrDownload",
+      "x": 1000,
+      "y": 152,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOrDownload",
+          "kind": "button",
+          "label": "Download today's orders",
+          "icon": "download",
+          "variant": "tonal",
+          "size": 380,
+          "note": "导出范围跟随上方标签：在“今日”导出当天订单，在“本周”导出本周订单，在“全部”会弹出起止日期供自定义时间范围下载。"
+        }
+      ]
+    },
+    {
+      "id": "gOrList",
+      "x": 1000,
+      "y": 224,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iOr1",
+          "kind": "listItem",
+          "label": "Order #1042",
+          "supporting": "12:30 · MMK 15,800 · Kpay",
+          "icon": "receipt_long",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "orderDetail", "transition": "slide" }
+        },
+        {
+          "id": "iOr2",
+          "kind": "listItem",
+          "label": "Order #1041",
+          "supporting": "12:05 · MMK 6,300 · Cash",
+          "icon": "receipt_long",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "orderDetail", "transition": "slide" }
+        },
+        {
+          "id": "iOr3",
+          "kind": "listItem",
+          "label": "Order #1040",
+          "supporting": "11:48 · MMK 27,500 · Wave",
+          "icon": "receipt_long",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "orderDetail", "transition": "slide" }
+        },
+        {
+          "id": "iOr4",
+          "kind": "listItem",
+          "label": "Order #1039",
+          "supporting": "11:20 · MMK 5,000 · Trusty",
+          "icon": "receipt_long",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "orderDetail", "transition": "slide" }
+        },
+        {
+          "id": "iOr5",
+          "kind": "listItem",
+          "label": "Order #1038",
+          "supporting": "10:55 · MMK 11,300 · Kpay",
+          "icon": "receipt_long",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "orderDetail", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gOrNav",
+      "x": 984,
+      "y": 788,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOrNav",
+          "kind": "bottomNav",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 1,
+          "actions": {
+            "tab:0": { "to": "register", "transition": "fade" },
+            "tab:2": { "to": "products", "transition": "fade" },
+            "tab:3": { "to": "settings", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gOdBar",
+      "x": 1476,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdBar",
+          "kind": "topAppBar",
+          "label": "Order detail",
+          "icon": "arrow_back",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gOdTitle",
+      "x": 1492,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdTitle",
+          "kind": "text",
+          "label": "Order #1042",
+          "icon": null,
+          "variant": "filled",
+          "size": 24,
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gOdMeta",
+      "x": 1492,
+      "y": 152,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdMeta",
+          "kind": "text",
+          "label": "2026-11-30 12:30 · Kpay",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gOdDiv1",
+      "x": 1492,
+      "y": 192,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdDiv1",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gOdItems",
+      "x": 1492,
+      "y": 208,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iOdItem1",
+          "kind": "listItem",
+          "label": "Americano",
+          "supporting": "×1 · MMK 3,500",
+          "icon": "local_cafe",
+          "variant": "filled"
+        },
+        {
+          "id": "iOdItem2",
+          "kind": "listItem",
+          "label": "Latte",
+          "supporting": "×1 · MMK 4,500",
+          "icon": "local_cafe",
+          "variant": "filled"
+        },
+        {
+          "id": "iOdItem3",
+          "kind": "listItem",
+          "label": "Cheesecake",
+          "supporting": "×1 · MMK 5,000",
+          "icon": "cake",
+          "variant": "filled"
+        },
+        {
+          "id": "iOdItem4",
+          "kind": "listItem",
+          "label": "Croissant",
+          "supporting": "×1 · MMK 2,800",
+          "icon": "bakery_dining",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gOdDiv2",
+      "x": 1492,
+      "y": 504,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdDiv2",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gOdSummary",
+      "x": 1492,
+      "y": 520,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iOdSum1",
+          "kind": "listItem",
+          "label": "Subtotal",
+          "supporting": "MMK 15,800",
+          "icon": null,
+          "variant": "filled"
+        },
+        {
+          "id": "iOdSum2",
+          "kind": "listItem",
+          "label": "Discount",
+          "supporting": "-MMK 0",
+          "icon": null,
+          "variant": "filled"
+        },
+        {
+          "id": "iOdSum3",
+          "kind": "listItem",
+          "label": "Total",
+          "supporting": "MMK 15,800",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gOdActions",
+      "x": 1492,
+      "y": 752,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iOdPrint",
+          "kind": "button",
+          "label": "Print receipt",
+          "icon": "print",
+          "variant": "filled",
+          "size": 182,
+          "note": "重新打印该订单的小票。"
+        },
+        {
+          "id": "iOdRefund",
+          "kind": "button",
+          "label": "Refund",
+          "icon": "undo",
+          "variant": "outlined",
+          "size": 182,
+          "note": "按原收款方式（Kpay）退款，退款后订单标记为已退款。"
+        }
+      ]
+    },
+    {
+      "id": "gPrBar",
+      "x": 1968,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPrBar",
+          "kind": "topAppBar",
+          "label": "Products",
+          "icon": "menu",
+          "icon2": "add",
+          "variant": "filled",
+          "note": "右上角加号新增商品。",
+          "actions": { "icon2": { "to": "productEdit", "transition": "slideUp" } }
+        }
+      ]
+    },
+    {
+      "id": "gPrList",
+      "x": 1984,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iPr1",
+          "kind": "listItem",
+          "label": "Americano",
+          "supporting": "Stock 42 · MMK 3,500",
+          "icon": "local_cafe",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "productDetail", "transition": "slide" }
+        },
+        {
+          "id": "iPr2",
+          "kind": "listItem",
+          "label": "Latte",
+          "supporting": "Stock 30 · MMK 4,500",
+          "icon": "local_cafe",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "productDetail", "transition": "slide" }
+        },
+        {
+          "id": "iPr3",
+          "kind": "listItem",
+          "label": "Cheesecake",
+          "supporting": "Stock 8 · MMK 5,000",
+          "icon": "cake",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "productDetail", "transition": "slide" },
+          "note": "库存偏低，点开可补货。"
+        },
+        {
+          "id": "iPr4",
+          "kind": "listItem",
+          "label": "Croissant",
+          "supporting": "Stock 15 · MMK 2,800",
+          "icon": "bakery_dining",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "productDetail", "transition": "slide" }
+        },
+        {
+          "id": "iPr5",
+          "kind": "listItem",
+          "label": "Water",
+          "supporting": "Stock 60 · MMK 1,000",
+          "icon": "water_drop",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "productDetail", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gPrNav",
+      "x": 1968,
+      "y": 788,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPrNav",
+          "kind": "bottomNav",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 2,
+          "actions": {
+            "tab:0": { "to": "register", "transition": "fade" },
+            "tab:1": { "to": "orders", "transition": "fade" },
+            "tab:3": { "to": "settings", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gPdBar",
+      "x": 2460,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPdBar",
+          "kind": "topAppBar",
+          "label": "Product detail",
+          "icon": "arrow_back",
+          "icon2": "edit",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" },
+          "note": "右上角编辑进入编辑商品页。",
+          "actions": { "icon2": { "to": "productEdit", "transition": "slide" } }
+        }
+      ]
+    },
+    {
+      "id": "gPdName",
+      "x": 2476,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPdName",
+          "kind": "text",
+          "label": "Americano",
+          "icon": null,
+          "variant": "filled",
+          "size": 28,
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gPdPrice",
+      "x": 2476,
+      "y": 152,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPdPrice",
+          "kind": "text",
+          "label": "MMK 3,500 · Coffee",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gPdDiv",
+      "x": 2476,
+      "y": 196,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPdDiv",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gPdList",
+      "x": 2476,
+      "y": 212,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iPdStock",
+          "kind": "listItem",
+          "label": "Stock",
+          "supporting": "42 pcs",
+          "icon": "inventory_2",
+          "variant": "filled"
+        },
+        {
+          "id": "iPdCategory",
+          "kind": "listItem",
+          "label": "Category",
+          "supporting": "Coffee",
+          "icon": "category",
+          "variant": "filled"
+        },
+        {
+          "id": "iPdBarcode",
+          "kind": "listItem",
+          "label": "Barcode",
+          "supporting": "6901234567890",
+          "icon": "qr_code",
+          "variant": "filled"
+        },
+        {
+          "id": "iPdShelf",
+          "kind": "listItem",
+          "label": "On sale",
+          "icon": "visibility",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "关闭后该商品从收银台隐藏。"
+        }
+      ]
+    },
+    {
+      "id": "gPdEdit",
+      "x": 2476,
+      "y": 532,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPdEdit",
+          "kind": "button",
+          "label": "Edit product",
+          "icon": "edit",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "productEdit", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gPeBar",
+      "x": 2952,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeBar",
+          "kind": "topAppBar",
+          "label": "Edit product",
+          "icon": "close",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" },
+          "note": "从商品页加号进入时即为新增商品，表单为空。"
+        }
+      ]
+    },
+    {
+      "id": "gPeName",
+      "x": 2968,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeName",
+          "kind": "textField",
+          "label": "Product name",
+          "supporting": "e.g. Americano",
+          "icon": "label",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gPePrice",
+      "x": 2968,
+      "y": 176,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPePrice",
+          "kind": "textField",
+          "label": "Price",
+          "supporting": "Unit: MMK",
+          "icon": "payments",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gPeCategory",
+      "x": 2968,
+      "y": 248,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeCategory",
+          "kind": "select",
+          "label": "Category",
+          "icon": "category",
+          "variant": "outlined",
+          "tabs": [
+            { "label": "Coffee" },
+            { "label": "Bakery" },
+            { "label": "Drinks" },
+            { "label": "Other" }
+          ],
+          "selected": 0
+        }
+      ]
+    },
+    {
+      "id": "gPeStock",
+      "x": 2968,
+      "y": 320,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeStock",
+          "kind": "textField",
+          "label": "Stock",
+          "supporting": "Available quantity",
+          "icon": "inventory_2",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gPeBarcode",
+      "x": 2968,
+      "y": 392,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeBarcode",
+          "kind": "textField",
+          "label": "Barcode",
+          "icon": "qr_code",
+          "variant": "outlined"
+        }
+      ]
+    },
+    {
+      "id": "gPeShelf",
+      "x": 2968,
+      "y": 464,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeShelf",
+          "kind": "switch",
+          "label": "On sale",
+          "icon": null,
+          "variant": "filled",
+          "size": 380,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "gPeSave",
+      "x": 2968,
+      "y": 528,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeSave",
+          "kind": "button",
+          "label": "Save",
+          "icon": "save",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "products", "transition": "fade" },
+          "note": "校验名称与价格后保存商品并返回商品列表。"
+        }
+      ]
+    },
+    {
+      "id": "gPeDelete",
+      "x": 2968,
+      "y": 600,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPeDelete",
+          "kind": "button",
+          "label": "Delete product",
+          "icon": "delete",
+          "variant": "outlined",
+          "size": 380,
+          "note": "删除后不可恢复，已产生的订单不受影响。"
+        }
+      ]
+    },
+    {
+      "id": "gSeBar",
+      "x": 3444,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeBar",
+          "kind": "topAppBar",
+          "label": "Settings",
+          "icon": "menu",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gSeToggles",
+      "x": 3460,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iSeT1",
+          "kind": "listItem",
+          "label": "Print receipt",
+          "icon": "print",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "收款完成后自动打印一张小票。"
+        },
+        {
+          "id": "iSeT2",
+          "kind": "listItem",
+          "label": "Loyalty points",
+          "icon": "loyalty",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "结算时按金额为会员累计积分。"
+        },
+        {
+          "id": "iSeT3",
+          "kind": "listItem",
+          "label": "Offline mode",
+          "icon": "cloud_off",
+          "variant": "filled",
+          "switch": true,
+          "checked": false,
+          "note": "断网时先本地记录订单，联网后自动同步。"
+        }
+      ]
+    },
+    {
+      "id": "gSeStore",
+      "x": 3460,
+      "y": 328,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeStore",
+          "kind": "listItem",
+          "label": "Store info",
+          "supporting": "Wangjing Store",
+          "icon": "storefront",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "storeInfo", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gSeAccount",
+      "x": 3460,
+      "y": 400,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeAccount",
+          "kind": "listItem",
+          "label": "Payment accounts",
+          "supporting": "Kpay · Wave · Trusty · Cash",
+          "icon": "account_balance_wallet",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "paymentAccounts", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gSeShift",
+      "x": 3460,
+      "y": 472,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeShift",
+          "kind": "listItem",
+          "label": "Shift close",
+          "supporting": "Reconcile this shift",
+          "icon": "summarize",
+          "icon2": "chevron_right",
+          "variant": "filled",
+          "action": { "to": "shiftClose", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gSeAbout",
+      "x": 3460,
+      "y": 544,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeAbout",
+          "kind": "listItem",
+          "label": "About",
+          "supporting": "Cobra POS v1.2",
+          "icon": "info",
+          "icon2": "chevron_right",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gSeNav",
+      "x": 3444,
+      "y": 788,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iSeNav",
+          "kind": "bottomNav",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 3,
+          "actions": {
+            "tab:0": { "to": "register", "transition": "fade" },
+            "tab:1": { "to": "orders", "transition": "fade" },
+            "tab:2": { "to": "products", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gStBar",
+      "x": 3936,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iStBar",
+          "kind": "topAppBar",
+          "label": "Store info",
+          "icon": "arrow_back",
+          "icon2": "edit",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" },
+          "note": "右上角编辑可修改门店资料。"
+        }
+      ]
+    },
+    {
+      "id": "gStList",
+      "x": 3952,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iStName",
+          "kind": "listItem",
+          "label": "Store name",
+          "supporting": "Wangjing Store",
+          "icon": "storefront",
+          "variant": "filled"
+        },
+        {
+          "id": "iStAddr",
+          "kind": "listItem",
+          "label": "Address",
+          "supporting": "Wangjing SOHO T1, Chaoyang, Beijing",
+          "icon": "location_on",
+          "variant": "filled"
+        },
+        {
+          "id": "iStPhone",
+          "kind": "listItem",
+          "label": "Phone",
+          "supporting": "010-8888 6666",
+          "icon": "call",
+          "variant": "filled"
+        },
+        {
+          "id": "iStHours",
+          "kind": "listItem",
+          "label": "Hours",
+          "supporting": "Mon-Sun 08:00-22:00",
+          "icon": "schedule",
+          "variant": "filled"
+        },
+        {
+          "id": "iStCode",
+          "kind": "listItem",
+          "label": "Store ID",
+          "supporting": "BJ-001",
+          "icon": "tag",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gStMap",
+      "x": 3952,
+      "y": 480,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iStMap",
+          "kind": "map",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "size": 380,
+          "size2": 240,
+          "note": "显示门店所在位置。"
+        }
+      ]
+    },
+    {
+      "id": "gPaBar",
+      "x": 4428,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPaBar",
+          "kind": "topAppBar",
+          "label": "Payment accounts",
+          "icon": "arrow_back",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" }
+        }
+      ]
+    },
+    {
+      "id": "gPaIntro",
+      "x": 4444,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iPaIntro",
+          "kind": "text",
+          "label": "Enable the payment channels this store accepts. Bind a merchant ID before enabling.",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gPaList",
+      "x": 4444,
+      "y": 144,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iPaKpay",
+          "kind": "listItem",
+          "label": "Kpay",
+          "supporting": "Merchant K-8891",
+          "icon": "account_balance_wallet",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "结算页的 Kpay 收款方式是否可用。"
+        },
+        {
+          "id": "iPaWave",
+          "kind": "listItem",
+          "label": "Wave",
+          "supporting": "Merchant W-2037",
+          "icon": "waves",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "结算页的 Wave 收款方式是否可用。"
+        },
+        {
+          "id": "iPaTrusty",
+          "kind": "listItem",
+          "label": "Trusty",
+          "supporting": "Not bound",
+          "icon": "verified_user",
+          "variant": "filled",
+          "switch": true,
+          "checked": false,
+          "note": "开启前需先绑定 Trusty 商户号。"
+        },
+        {
+          "id": "iPaCash",
+          "kind": "listItem",
+          "label": "Cash",
+          "supporting": "Enabled by default",
+          "icon": "payments",
+          "variant": "filled",
+          "switch": true,
+          "checked": true,
+          "note": "结算页的现金收款方式是否可用。"
+        }
+      ]
+    },
+    {
+      "id": "gShBar",
+      "x": 4920,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShBar",
+          "kind": "topAppBar",
+          "label": "Shift close",
+          "icon": "arrow_back",
+          "variant": "filled",
+          "action": { "to": "back", "transition": "slide" },
+          "note": "从设置进入，交班时核对本班次收款。"
+        }
+      ]
+    },
+    {
+      "id": "gShMeta",
+      "x": 4936,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iShStaff",
+          "kind": "listItem",
+          "label": "Cashier",
+          "supporting": "Staff 0183 · 08:00-16:12",
+          "icon": "badge",
+          "variant": "filled"
+        },
+        {
+          "id": "iShOrders",
+          "kind": "listItem",
+          "label": "Orders",
+          "supporting": "63 receipts",
+          "icon": "receipt_long",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gShDiv1",
+      "x": 4936,
+      "y": 248,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShDiv1",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gShPayTitle",
+      "x": 4936,
+      "y": 268,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShPayTitle",
+          "kind": "text",
+          "label": "Sales by payment method",
+          "icon": null,
+          "variant": "filled",
+          "size": 16
+        }
+      ]
+    },
+    {
+      "id": "gShPay",
+      "x": 4936,
+      "y": 304,
+      "axis": "y",
+      "items": [
+        {
+          "id": "iShCash",
+          "kind": "listItem",
+          "label": "Cash",
+          "supporting": "MMK 480,000",
+          "icon": "payments",
+          "variant": "filled"
+        },
+        {
+          "id": "iShKpay",
+          "kind": "listItem",
+          "label": "Kpay",
+          "supporting": "MMK 620,000",
+          "icon": "account_balance_wallet",
+          "variant": "filled"
+        },
+        {
+          "id": "iShWave",
+          "kind": "listItem",
+          "label": "Wave",
+          "supporting": "MMK 310,000",
+          "icon": "waves",
+          "variant": "filled"
+        },
+        {
+          "id": "iShTrusty",
+          "kind": "listItem",
+          "label": "Trusty",
+          "supporting": "MMK 90,000",
+          "icon": "verified_user",
+          "variant": "filled"
+        },
+        {
+          "id": "iShRefund",
+          "kind": "listItem",
+          "label": "Refunds",
+          "supporting": "-MMK 45,000",
+          "icon": "undo",
+          "variant": "filled",
+          "note": "本班次已退款金额，按原收款方式扣减。"
+        }
+      ]
+    },
+    {
+      "id": "gShDiv2",
+      "x": 4936,
+      "y": 668,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShDiv2",
+          "kind": "divider",
+          "label": "",
+          "icon": null,
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gShCount",
+      "x": 4936,
+      "y": 688,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShCount",
+          "kind": "textField",
+          "label": "Cash counted",
+          "supporting": "Actual cash in the drawer",
+          "icon": "calculate",
+          "variant": "outlined",
+          "note": "收银员清点钱箱后填写实收现金，与应收现金比对。"
+        }
+      ]
+    },
+    {
+      "id": "gShTotal",
+      "x": 4936,
+      "y": 760,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShTotal",
+          "kind": "text",
+          "label": "Total collected MMK 1,455,000",
+          "icon": null,
+          "variant": "filled",
+          "size": 18,
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "gShConfirm",
+      "x": 4936,
+      "y": 804,
+      "axis": "x",
+      "items": [
+        {
+          "id": "iShConfirm",
+          "kind": "button",
+          "label": "Confirm shift close",
+          "icon": "check_circle",
+          "variant": "filled",
+          "size": 380,
+          "action": { "to": "back", "transition": "fade" },
+          "note": "确认交班：保存本班次对账结果并结束当班会话。"
+        }
+      ]
+    }
+  ]
+}

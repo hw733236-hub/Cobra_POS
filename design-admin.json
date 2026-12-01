@@ -1,0 +1,778 @@
+{
+  "title": "Cobra POS Admin",
+  "brief": "Store back office (desktop): inventory and stock movements, purchasing, suppliers, finance statements, and staff management.",
+  "frame": "phone",
+  "platform": "web",
+  "paletteKey": "blue",
+  "theme": {
+    "dark": false,
+    "bothModes": true,
+    "contrast": "standard",
+    "shape": "rounded",
+    "font": "roboto",
+    "emphasized": false,
+    "motion": "expressive"
+  },
+  "frames": [
+    {
+      "id": "inventory",
+      "name": "Inventory",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "note": "库存总览：可见库存、成本、库存金额与预警；顶部提供入库、出库、盘点操作。"
+    },
+    {
+      "id": "purchases",
+      "name": "Purchasing",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "note": "按状态查看采购单，右下角新建采购单；收货后自动入库并更新库存与成本。"
+    },
+    {
+      "id": "suppliers",
+      "name": "Suppliers",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "note": "供应商名录，支持新增与编辑、启用与停用。"
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "note": "利润表 / 资产负债表 / 现金流量表，按周期切换并可导出 CSV。"
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "x": 5440,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "note": "管理店长与店员账号；新增店员由系统生成 8 位数字账号与初始密码 12345678。"
+    }
+  ],
+  "groups": [
+    {
+      "id": "gRail1",
+      "x": 0,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "rail1",
+          "kind": "navRail",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "warehouse", "label": "Inventory" },
+            { "icon": "shopping_cart", "label": "Purchasing" },
+            { "icon": "account_balance", "label": "Finance" },
+            { "icon": "badge", "label": "Staff" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 3,
+          "railExpanded": true,
+          "size2": 800,
+          "actions": {
+            "tab:4": { "to": "purchases", "transition": "fade" },
+            "tab:5": { "to": "finance", "transition": "fade" },
+            "tab:6": { "to": "staff", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gBar1",
+      "x": 220,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "bar1",
+          "kind": "topAppBar",
+          "label": "Inventory",
+          "icon": null,
+          "icon2": "search",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gTools1",
+      "x": 236,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "tTools1",
+          "kind": "toolbar",
+          "label": "",
+          "icon": null,
+          "variant": "tonal",
+          "tabs": [
+            { "icon": "add", "label": "Stock in" },
+            { "icon": "remove", "label": "Stock out" },
+            { "icon": "checklist", "label": "Count" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gStat1",
+      "x": 236,
+      "y": 184,
+      "axis": "x",
+      "items": [
+        {
+          "id": "stat1",
+          "kind": "card",
+          "label": "Inventory value",
+          "supporting": "MMK 8,642,000",
+          "icon": "payments",
+          "variant": "filled",
+          "noImage": true,
+          "size": 330,
+          "size2": 100
+        }
+      ]
+    },
+    {
+      "id": "gStat2",
+      "x": 582,
+      "y": 184,
+      "axis": "x",
+      "items": [
+        {
+          "id": "stat2",
+          "kind": "card",
+          "label": "Low stock",
+          "supporting": "6 items below safety stock",
+          "icon": "warning",
+          "variant": "filled",
+          "noImage": true,
+          "size": 330,
+          "size2": 100,
+          "note": "点击进入库存预警筛选，可一键补货加入采购单。"
+        }
+      ]
+    },
+    {
+      "id": "gStat3",
+      "x": 928,
+      "y": 184,
+      "axis": "x",
+      "items": [
+        {
+          "id": "stat3",
+          "kind": "card",
+          "label": "Today's movements",
+          "supporting": "12 records",
+          "icon": "swap_vert",
+          "variant": "filled",
+          "noImage": true,
+          "size": 330,
+          "size2": 100
+        }
+      ]
+    },
+    {
+      "id": "gList1",
+      "x": 236,
+      "y": 300,
+      "axis": "y",
+      "items": [
+        {
+          "id": "inv1",
+          "kind": "listItem",
+          "label": "Americano",
+          "supporting": "Stock 128 · Cost MMK 2,000 · Safety 20",
+          "icon": "coffee",
+          "variant": "filled"
+        },
+        {
+          "id": "inv2",
+          "kind": "listItem",
+          "label": "Latte",
+          "supporting": "Stock 96 · Cost MMK 2,400 · Safety 20",
+          "icon": "coffee",
+          "variant": "filled"
+        },
+        {
+          "id": "inv3",
+          "kind": "listItem",
+          "label": "Croissant",
+          "supporting": "Stock 18 · Cost MMK 1,200 · Safety 30 (low)",
+          "icon": "bakery_dining",
+          "variant": "filled"
+        },
+        {
+          "id": "inv4",
+          "kind": "listItem",
+          "label": "Cheesecake",
+          "supporting": "Stock 42 · Cost MMK 3,000 · Safety 15",
+          "icon": "cake",
+          "variant": "filled"
+        },
+        {
+          "id": "inv5",
+          "kind": "listItem",
+          "label": "Water",
+          "supporting": "Stock 240 · Cost MMK 500 · Safety 60",
+          "icon": "water_drop",
+          "variant": "filled"
+        },
+        {
+          "id": "inv6",
+          "kind": "listItem",
+          "label": "Fresh orange juice",
+          "supporting": "Stock 12 · Cost MMK 1,500 · Safety 24 (low)",
+          "icon": "local_drink",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gRail2",
+      "x": 1360,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "rail2",
+          "kind": "navRail",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "warehouse", "label": "Inventory" },
+            { "icon": "shopping_cart", "label": "Purchasing" },
+            { "icon": "account_balance", "label": "Finance" },
+            { "icon": "badge", "label": "Staff" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 4,
+          "railExpanded": true,
+          "size2": 800,
+          "actions": {
+            "tab:3": { "to": "inventory", "transition": "fade" },
+            "tab:5": { "to": "finance", "transition": "fade" },
+            "tab:6": { "to": "staff", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gBar2",
+      "x": 1580,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "bar2",
+          "kind": "topAppBar",
+          "label": "Purchasing",
+          "icon": null,
+          "icon2": "search",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gTabs2",
+      "x": 1596,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "tabs2",
+          "kind": "tabs",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "label": "All" },
+            { "label": "To receive" },
+            { "label": "Partial" },
+            { "label": "Completed" },
+            { "label": "Cancelled" }
+          ],
+          "selected": 1
+        }
+      ]
+    },
+    {
+      "id": "gList2",
+      "x": 1596,
+      "y": 168,
+      "axis": "y",
+      "items": [
+        {
+          "id": "pur1",
+          "kind": "listItem",
+          "label": "PO-20261128-01",
+          "supporting": "Hangzhou Foods · MMK 128,000 · To receive",
+          "icon": "shopping_cart",
+          "variant": "filled",
+          "note": "打开采购单详情，可逐项收货入库。"
+        },
+        {
+          "id": "pur2",
+          "kind": "listItem",
+          "label": "PO-20261127-03",
+          "supporting": "Dairy Supplier · MMK 86,000 · Partial",
+          "icon": "shopping_cart",
+          "variant": "filled",
+          "note": "打开采购单详情，可继续收货。"
+        },
+        {
+          "id": "pur3",
+          "kind": "listItem",
+          "label": "PO-20261126-05",
+          "supporting": "Coffee Bean Trading · MMK 245,000 · Completed",
+          "icon": "shopping_cart",
+          "variant": "filled"
+        },
+        {
+          "id": "pur4",
+          "kind": "listItem",
+          "label": "PO-20261125-02",
+          "supporting": "Packaging Supplier · MMK 32,000 · Completed",
+          "icon": "shopping_cart",
+          "variant": "filled"
+        },
+        {
+          "id": "pur5",
+          "kind": "listItem",
+          "label": "PO-20261124-07",
+          "supporting": "Hangzhou Foods · MMK 105,000 · Cancelled",
+          "icon": "shopping_cart",
+          "variant": "filled"
+        },
+        {
+          "id": "pur6",
+          "kind": "listItem",
+          "label": "PO-20261123-01",
+          "supporting": "Dairy Supplier · MMK 78,000 · Completed",
+          "icon": "shopping_cart",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gFab2",
+      "x": 2440,
+      "y": 728,
+      "axis": "x",
+      "items": [
+        {
+          "id": "fab2",
+          "kind": "extendedFab",
+          "label": "New purchase order",
+          "icon": "add",
+          "variant": "filled",
+          "note": "打开新建采购单：选择供应商，添加采购商品、数量与进价，提交后可收货入库。"
+        }
+      ]
+    },
+    {
+      "id": "gRail3",
+      "x": 2720,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "rail3",
+          "kind": "navRail",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "warehouse", "label": "Inventory" },
+            { "icon": "shopping_cart", "label": "Purchasing" },
+            { "icon": "account_balance", "label": "Finance" },
+            { "icon": "badge", "label": "Staff" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 4,
+          "railExpanded": true,
+          "size2": 800,
+          "actions": {
+            "tab:3": { "to": "inventory", "transition": "fade" },
+            "tab:4": { "to": "purchases", "transition": "fade" },
+            "tab:5": { "to": "finance", "transition": "fade" },
+            "tab:6": { "to": "staff", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gBar3",
+      "x": 2940,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "bar3",
+          "kind": "topAppBar",
+          "label": "Suppliers",
+          "icon": null,
+          "icon2": "search",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gList3",
+      "x": 2956,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "sup1",
+          "kind": "listItem",
+          "label": "Hangzhou Foods",
+          "supporting": "Mr. Wang · 138****2211",
+          "icon": "business",
+          "variant": "filled"
+        },
+        {
+          "id": "sup2",
+          "kind": "listItem",
+          "label": "Dairy Supplier",
+          "supporting": "Ms. Li · 139****8802",
+          "icon": "business",
+          "variant": "filled"
+        },
+        {
+          "id": "sup3",
+          "kind": "listItem",
+          "label": "Coffee Bean Trading",
+          "supporting": "Mr. Chen · 137****3344",
+          "icon": "business",
+          "variant": "filled"
+        },
+        {
+          "id": "sup4",
+          "kind": "listItem",
+          "label": "Packaging Supplier",
+          "supporting": "Mr. Zhao · 136****6677",
+          "icon": "business",
+          "variant": "filled"
+        },
+        {
+          "id": "sup5",
+          "kind": "listItem",
+          "label": "Fresh Fruit Delivery",
+          "supporting": "Mr. Zhou · 135****1199",
+          "icon": "business",
+          "variant": "filled"
+        },
+        {
+          "id": "sup6",
+          "kind": "listItem",
+          "label": "Cleaning Supplies",
+          "supporting": "Ms. Wu · 134****5566",
+          "icon": "business",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gFab3",
+      "x": 3800,
+      "y": 728,
+      "axis": "x",
+      "items": [
+        {
+          "id": "fab3",
+          "kind": "extendedFab",
+          "label": "New supplier",
+          "icon": "add",
+          "variant": "filled",
+          "note": "打开新增供应商表单：名称、联系人、电话、地址、备注。"
+        }
+      ]
+    },
+    {
+      "id": "gRail4",
+      "x": 4080,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "rail4",
+          "kind": "navRail",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "warehouse", "label": "Inventory" },
+            { "icon": "shopping_cart", "label": "Purchasing" },
+            { "icon": "account_balance", "label": "Finance" },
+            { "icon": "badge", "label": "Staff" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 5,
+          "railExpanded": true,
+          "size2": 800,
+          "actions": {
+            "tab:3": { "to": "inventory", "transition": "fade" },
+            "tab:4": { "to": "purchases", "transition": "fade" },
+            "tab:6": { "to": "staff", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gBar4",
+      "x": 4300,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "bar4",
+          "kind": "topAppBar",
+          "label": "Finance",
+          "icon": null,
+          "icon2": "download",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gTabs4",
+      "x": 4316,
+      "y": 104,
+      "axis": "x",
+      "items": [
+        {
+          "id": "tabs4",
+          "kind": "tabs",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "label": "Profit & Loss" },
+            { "label": "Balance sheet" },
+            { "label": "Cash flow" }
+          ],
+          "selected": 0
+        }
+      ]
+    },
+    {
+      "id": "gChips4",
+      "x": 4316,
+      "y": 168,
+      "axis": "x",
+      "items": [
+        { "id": "ch4a", "kind": "chip", "label": "Today", "icon": null, "variant": "filled", "checked": false },
+        { "id": "ch4b", "kind": "chip", "label": "This week", "icon": null, "variant": "filled", "checked": false },
+        { "id": "ch4c", "kind": "chip", "label": "This month", "icon": null, "variant": "filled", "checked": true },
+        { "id": "ch4d", "kind": "chip", "label": "This year", "icon": null, "variant": "filled", "checked": false }
+      ]
+    },
+    {
+      "id": "gList4",
+      "x": 4316,
+      "y": 216,
+      "axis": "y",
+      "items": [
+        {
+          "id": "fin1",
+          "kind": "listItem",
+          "label": "Revenue",
+          "supporting": "MMK 12,345,000",
+          "icon": "trending_up",
+          "variant": "filled"
+        },
+        {
+          "id": "fin2",
+          "kind": "listItem",
+          "label": "Cost of sales",
+          "supporting": "-MMK 4,120,000",
+          "icon": "trending_down",
+          "variant": "filled"
+        },
+        {
+          "id": "fin3",
+          "kind": "listItem",
+          "label": "Gross profit",
+          "supporting": "MMK 8,225,000",
+          "icon": "savings",
+          "variant": "filled"
+        },
+        {
+          "id": "fin4",
+          "kind": "listItem",
+          "label": "Expenses",
+          "supporting": "-MMK 1,860,000",
+          "icon": "receipt",
+          "variant": "filled"
+        },
+        {
+          "id": "fin5",
+          "kind": "listItem",
+          "label": "Net profit",
+          "supporting": "MMK 6,365,000",
+          "icon": "account_balance_wallet",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gBtn4",
+      "x": 4316,
+      "y": 600,
+      "axis": "x",
+      "items": [
+        {
+          "id": "btn4",
+          "kind": "button",
+          "label": "Export CSV",
+          "icon": "download",
+          "variant": "tonal",
+          "size": 182,
+          "note": "按当前报表与所选周期导出 CSV。"
+        }
+      ]
+    },
+    {
+      "id": "gRail5",
+      "x": 5440,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "rail5",
+          "kind": "navRail",
+          "label": "",
+          "icon": null,
+          "variant": "filled",
+          "tabs": [
+            { "icon": "point_of_sale", "label": "Register" },
+            { "icon": "receipt_long", "label": "Orders" },
+            { "icon": "inventory_2", "label": "Products" },
+            { "icon": "warehouse", "label": "Inventory" },
+            { "icon": "shopping_cart", "label": "Purchasing" },
+            { "icon": "account_balance", "label": "Finance" },
+            { "icon": "badge", "label": "Staff" },
+            { "icon": "settings", "label": "Settings" }
+          ],
+          "selected": 6,
+          "railExpanded": true,
+          "size2": 800,
+          "actions": {
+            "tab:3": { "to": "inventory", "transition": "fade" },
+            "tab:4": { "to": "purchases", "transition": "fade" },
+            "tab:5": { "to": "finance", "transition": "fade" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gBar5",
+      "x": 5660,
+      "y": 0,
+      "axis": "x",
+      "items": [
+        {
+          "id": "bar5",
+          "kind": "topAppBar",
+          "label": "Staff",
+          "icon": null,
+          "icon2": "search",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gList5",
+      "x": 5676,
+      "y": 104,
+      "axis": "y",
+      "items": [
+        {
+          "id": "stf1",
+          "kind": "listItem",
+          "label": "Zhang Wei",
+          "supporting": "Manager · ID 10000001 · Last login today 09:12",
+          "icon": "star",
+          "variant": "filled",
+          "note": "店长账号唯一，不可删除。"
+        },
+        {
+          "id": "stf2",
+          "kind": "listItem",
+          "label": "Li Na",
+          "supporting": "Staff · ID 10000022 · Last login today 08:40",
+          "icon": "badge",
+          "variant": "filled",
+          "note": "打开后可重置密码或停用账号。"
+        },
+        {
+          "id": "stf3",
+          "kind": "listItem",
+          "label": "Wang Qiang",
+          "supporting": "Staff · ID 10000035 · Last login yesterday 18:20",
+          "icon": "badge",
+          "variant": "filled"
+        },
+        {
+          "id": "stf4",
+          "kind": "listItem",
+          "label": "Zhao Min",
+          "supporting": "Staff · ID 10000048 · Deactivated",
+          "icon": "badge",
+          "variant": "filled"
+        },
+        {
+          "id": "stf5",
+          "kind": "listItem",
+          "label": "Liu Yang",
+          "supporting": "Staff · ID 10000051 · Last login yesterday 14:05",
+          "icon": "badge",
+          "variant": "filled"
+        }
+      ]
+    },
+    {
+      "id": "gFab5",
+      "x": 6520,
+      "y": 728,
+      "axis": "x",
+      "items": [
+        {
+          "id": "fab5",
+          "kind": "extendedFab",
+          "label": "New staff",
+          "icon": "person_add",
+          "variant": "filled",
+          "note": "填写姓名后，系统自动生成 8 位数字账号与初始密码 12345678；店员首次登录须改密。"
+        }
+      ]
+    }
+  ]
+}
