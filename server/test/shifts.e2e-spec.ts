@@ -1,0 +1,271 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Role, UserStatus } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
+import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+const MANAGER_ACCOUNT = '91000030';
+const MANAGER_PASSWORD = 'Manager123';
+const STAFF_ACCOUNT = '91000031';
+const STAFF_PASSWORD = 'Staff1234';
+
+const BARCODE = '9100000000030';
+const PRICE_FEN = 3000;
+
+describe('Shifts / shift close (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let server: any;
+  let managerToken: string;
+  let staffToken: string;
+  const createdUserIds: number[] = [];
+  const createdCategoryIds: number[] = [];
+  const createdProductIds: number[] = [];
+  const createdOrderIds: number[] = [];
+
+  let productId: number;
+
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalInterceptors(new ResponseInterceptor());
+    app.useGlobalFilters(new AllExceptionsFilter());
+    await app.init();
+
+    prisma = app.get(PrismaService);
+    server = app.getHttpServer();
+
+    const managerHash = await bcrypt.hash(MANAGER_PASSWORD, 10);
+    const staffHash = await bcrypt.hash(STAFF_PASSWORD, 10);
+
+    const manager = await prisma.user.upsert({
+      where: { account: MANAGER_ACCOUNT },
+      update: {
+        passwordHash: managerHash,
+        mustChangePassword: false,
+        status: UserStatus.active,
+        role: Role.manager,
+      },
+      create: {
+        account: MANAGER_ACCOUNT,
+        name: 'E2E P0-7 Shift Manager',
+        passwordHash: managerHash,
+        mustChangePassword: false,
+        role: Role.manager,
+      },
+    });
+    const staff = await prisma.user.upsert({
+      where: { account: STAFF_ACCOUNT },
+      update: {
+        passwordHash: staffHash,
+        mustChangePassword: false,
+        status: UserStatus.active,
+        role: Role.staff,
+      },
+      create: {
+        account: STAFF_ACCOUNT,
+        name: 'E2E P0-7 Shift Staff',
+        passwordHash: staffHash,
+        mustChangePassword: false,
+        role: Role.staff,
+      },
+    });
+    createdUserIds.push(manager.id, staff.id);
+
+    const managerLogin = await request(server)
+      .post('/api/auth/login')
+      .send({ account: MANAGER_ACCOUNT, password: MANAGER_PASSWORD })
+      .expect(201);
+    managerToken = managerLogin.body.data.accessToken;
+
+    const staffLogin = await request(server)
+      .post('/api/auth/login')
+      .send({ account: STAFF_ACCOUNT, password: STAFF_PASSWORD })
+      .expect(201);
+    staffToken = staffLogin.body.data.accessToken;
+
+    // 确定性渠道状态：现金启用
+    await request(server)
+      .patch('/api/payment-accounts/cash')
+      .set(auth(managerToken))
+      .send({ enabled: true })
+      .expect(200);
+
+    const category = await request(server)
+      .post('/api/categories')
+      .set(auth(managerToken))
+      .send({ name: 'E2E Shift Category', sort: 41 })
+      .expect(201);
+    createdCategoryIds.push(category.body.data.id);
+
+    const product = await request(server)
+      .post('/api/products')
+      .set(auth(managerToken))
+      .send({
+        name: 'E2E Shift Product',
+        categoryId: category.body.data.id,
+        priceFen: PRICE_FEN,
+        stock: 50,
+        barcode: BARCODE,
+        onSale: true,
+      })
+      .expect(201);
+    productId = product.body.data.id;
+    createdProductIds.push(productId);
+  });
+
+  afterAll(async () => {
+    if (createdOrderIds.length > 0) {
+      await prisma.orderItem.deleteMany({
+        where: { orderId: { in: createdOrderIds } },
+      });
+      await prisma.order.deleteMany({
+        where: { id: { in: createdOrderIds } },
+      });
+    }
+    if (createdProductIds.length > 0) {
+      await prisma.product.deleteMany({
+        where: { id: { in: createdProductIds } },
+      });
+    }
+    if (createdCategoryIds.length > 0) {
+      await prisma.category.deleteMany({
+        where: { id: { in: createdCategoryIds } },
+      });
+    }
+    if (createdUserIds.length > 0) {
+      await prisma.order.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.shift.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    }
+    await app.close();
+  });
+
+  it('交班汇总包含现金应收并驱动现金差异计算', async () => {
+    await request(server)
+      .post('/api/shifts/start')
+      .set(auth(staffToken))
+      .expect(201);
+
+    const order = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 2 }],
+        payChannel: 'cash',
+      })
+      .expect(201);
+    createdOrderIds.push(order.body.data.id);
+    expect(order.body.data.payableFen).toBe(PRICE_FEN * 2);
+
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+
+    const summary = current.body.data;
+    expect(summary.cashFen).toBe(PRICE_FEN * 2);
+    expect(summary.refundFen).toBe(0);
+    expect(summary.cashRefundFen).toBe(0);
+    expect(summary.totalFen).toBe(PRICE_FEN * 2);
+    expect(summary.orderCount).toBe(1);
+    expect(summary.expectedCashFen).toBe(PRICE_FEN * 2);
+  });
+
+  it('未录入实盘现金返回 400', async () => {
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+
+    await request(server)
+      .patch(`/api/shifts/${current.body.data.shiftId}/end`)
+      .set(auth(staffToken))
+      .send({})
+      .expect(400);
+  });
+
+  it('存在差异但未填备注返回 400', async () => {
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+
+    await request(server)
+      .patch(`/api/shifts/${current.body.data.shiftId}/end`)
+      .set(auth(staffToken))
+      .send({ cashCountedFen: PRICE_FEN * 2 + 200 })
+      .expect(400);
+  });
+
+  it('差异 + 备注可交班并落库差异', async () => {
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+    const shiftId = current.body.data.shiftId;
+
+    const ended = await request(server)
+      .patch(`/api/shifts/${shiftId}/end`)
+      .set(auth(staffToken))
+      .send({ cashCountedFen: PRICE_FEN * 2 + 200, diffNote: 'Till over by 200' })
+      .expect(200);
+
+    expect(ended.body.data.shift.status).toBe('closed');
+    expect(ended.body.data.shift.cashCountedFen).toBe(PRICE_FEN * 2 + 200);
+    expect(ended.body.data.shift.cashDiffFen).toBe(200);
+    expect(ended.body.data.shift.diffNote).toBe('Till over by 200');
+    expect(ended.body.data.summary.totalFen).toBe(PRICE_FEN * 2);
+    expect(ended.body.data.summary.expectedCashFen).toBe(PRICE_FEN * 2);
+  });
+
+  it('重复交班返回 409', async () => {
+    const closed = await prisma.shift.findFirst({
+      where: { userId: { in: createdUserIds } },
+      orderBy: { id: 'desc' },
+    });
+    expect(closed).not.toBeNull();
+
+    await request(server)
+      .patch(`/api/shifts/${closed!.id}/end`)
+      .set(auth(staffToken))
+      .send({ cashCountedFen: 0 })
+      .expect(409);
+  });
+
+  it('非本人班次拒绝操作', async () => {
+    // 店长开始当班，店员尝试结束店长的班次
+    const managerShift = await request(server)
+      .post('/api/shifts/start')
+      .set(auth(managerToken))
+      .expect(201);
+    const managerShiftId = managerShift.body.data.id;
+
+    await request(server)
+      .patch(`/api/shifts/${managerShiftId}/end`)
+      .set(auth(staffToken))
+      .send({ cashCountedFen: 0 })
+      .expect(403);
+  });
+
+  it('未携带 token 返回 401', async () => {
+    await request(server).get('/api/shifts/current').expect(401);
+  });
+});

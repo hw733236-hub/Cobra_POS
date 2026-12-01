@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
@@ -12,6 +13,7 @@ import {
   CurrentUser,
 } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { EndShiftDto } from './dto/end-shift.dto';
 import { ShiftsService } from './shifts.service';
 
 @Controller('shifts')
@@ -30,7 +32,11 @@ export class ShiftsController {
   }
 
   @Patch(':id/end')
-  end(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.shiftsService.end(user.id, id);
+  end(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EndShiftDto,
+  ) {
+    return this.shiftsService.end(user.id, id, dto);
   }
 }

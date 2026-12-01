@@ -1,0 +1,45 @@
+import http from './http';
+
+export type UserRole = 'manager' | 'staff';
+export type UserAccountStatus = 'active' | 'disabled';
+
+export interface UserDto {
+  id: number;
+  account: string;
+  name: string;
+  role: UserRole;
+  status: UserAccountStatus;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+/** 新增店员 / 重置密码会返回一次性的初始密码 */
+export interface UserWithPasswordDto extends UserDto {
+  initialPassword: string;
+}
+
+/** 员工列表（仅店长） */
+export function listUsers(): Promise<UserDto[]> {
+  return http.get('/users') as unknown as Promise<UserDto[]>;
+}
+
+/** 新增店员：系统生成 8 位账号 + 初始密码（仅店长） */
+export function createUser(name: string): Promise<UserWithPasswordDto> {
+  return http.post('/users', { name }) as unknown as Promise<UserWithPasswordDto>;
+}
+
+/** 更新店员姓名 / 启用停用（仅店长） */
+export function updateUser(
+  id: number,
+  payload: { name?: string; status?: UserAccountStatus },
+): Promise<UserDto> {
+  return http.patch(`/users/${id}`, payload) as unknown as Promise<UserDto>;
+}
+
+/** 重置密码（仅店长） */
+export function resetUserPassword(id: number): Promise<UserWithPasswordDto> {
+  return http.post(
+    `/users/${id}/reset-password`,
+  ) as unknown as Promise<UserWithPasswordDto>;
+}

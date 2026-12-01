@@ -9,6 +9,7 @@ import { PaymentAccountsModule } from './payment-accounts/payment-accounts.modul
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { ShiftsModule } from './shifts/shifts.module';
+import { StoreModule } from './store/store.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { UsersModule } from './users/users.module';
 
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     CatalogModule,
     OrdersModule,
     PaymentAccountsModule,
+    StoreModule,
   ],
 })
 export class AppModule {}

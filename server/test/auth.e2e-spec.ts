@@ -204,8 +204,10 @@ describe('Auth / Users / Shifts (e2e)', () => {
     const ended = await request(server)
       .patch(`/api/shifts/${shiftId}/end`)
       .set('Authorization', `Bearer ${staffToken}`)
+      .send({ cashCountedFen: 0 })
       .expect(200);
     expect(ended.body.data.shift.status).toBe('closed');
     expect(ended.body.data.summary.totalFen).toBe(0);
+    expect(ended.body.data.shift.cashDiffFen).toBe(0);
   });
 });

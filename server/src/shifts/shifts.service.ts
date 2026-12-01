@@ -1,10 +1,13 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { OrderStatus, PayChannel, Shift, ShiftStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { EndShiftDto } from './dto/end-shift.dto';
 
 @Injectable()
 export class ShiftsService {
@@ -31,15 +34,28 @@ export class ShiftsService {
     return this.buildSummary(shift);
   }
 
-  async end(userId: number, id: number) {
+  /**
+   * 交班对账：录入实盘现金 → 计算差异 → 落库汇总并置为 closed。
+   * 差异非 0 时必须填写备注（PRD 4.20）。
+   */
+  async end(userId: number, id: number, dto: EndShiftDto) {
     const shift = await this.prisma.shift.findUnique({ where: { id } });
-    if (!shift || shift.userId !== userId) {
+    if (!shift) {
       throw new NotFoundException('班次不存在');
+    }
+    if (shift.userId !== userId) {
+      throw new ForbiddenException('无权操作他人班次');
     }
     if (shift.status === ShiftStatus.closed) {
       throw new ConflictException('班次已结束');
     }
+
     const summary = await this.buildSummary(shift);
+    const cashDiffFen = dto.cashCountedFen - summary.expectedCashFen;
+    if (cashDiffFen !== 0 && !dto.diffNote?.trim()) {
+      throw new BadRequestException('请填写差异备注');
+    }
+
     const closed = await this.prisma.shift.update({
       where: { id },
       data: {
@@ -52,21 +68,35 @@ export class ShiftsService {
         refundFen: summary.refundFen,
         totalFen: summary.totalFen,
         orderCount: summary.orderCount,
+        cashCountedFen: dto.cashCountedFen,
+        cashDiffFen,
+        diffNote: dto.diffNote?.trim() || null,
       },
     });
-    return { shift: closed, summary };
+    return {
+      shift: closed,
+      summary: {
+        ...summary,
+        cashCountedFen: dto.cashCountedFen,
+        cashDiffFen,
+      },
+    };
   }
 
-  /** 按收款渠道汇总当前班次（订单模块上线前为 0） */
+  /**
+   * 按收款渠道汇总当前班次：各渠道收款与笔数、退款（含现金退款）与合计。
+   * `expectedCashFen` = 现金收款 − 现金退款，供交班现金清点比对。
+   */
   private async buildSummary(shift: Shift) {
-    const [grouped, refundAgg] = await Promise.all([
+    const [grouped, refundGrouped] = await Promise.all([
       this.prisma.order.groupBy({
         by: ['payChannel'],
         where: { shiftId: shift.id, status: OrderStatus.completed },
         _sum: { payableFen: true },
         _count: { _all: true },
       }),
-      this.prisma.order.aggregate({
+      this.prisma.order.groupBy({
+        by: ['payChannel'],
         where: { shiftId: shift.id, status: OrderStatus.refunded },
         _sum: { payableFen: true },
       }),
@@ -84,6 +114,18 @@ export class ShiftsService {
       orderCount += row._count._all;
     }
 
+    const refundByChannel: Record<PayChannel, number> = {
+      cash: 0,
+      kpay: 0,
+      wave: 0,
+      trusty: 0,
+    };
+    let refundFen = 0;
+    for (const row of refundGrouped) {
+      refundByChannel[row.payChannel] = row._sum.payableFen ?? 0;
+      refundFen += row._sum.payableFen ?? 0;
+    }
+
     return {
       shiftId: shift.id,
       startedAt: shift.startedAt,
@@ -92,13 +134,15 @@ export class ShiftsService {
       kpayFen: byChannel.kpay,
       waveFen: byChannel.wave,
       trustyFen: byChannel.trusty,
-      refundFen: refundAgg._sum.payableFen ?? 0,
+      refundFen,
+      cashRefundFen: refundByChannel.cash,
       totalFen:
         byChannel.cash +
         byChannel.kpay +
         byChannel.wave +
         byChannel.trusty,
       orderCount,
+      expectedCashFen: byChannel.cash - refundByChannel.cash,
     };
   }
 }

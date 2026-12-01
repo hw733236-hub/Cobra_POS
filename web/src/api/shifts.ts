@@ -9,8 +9,11 @@ export interface ShiftSummaryDto {
   waveFen: number;
   trustyFen: number;
   refundFen: number;
+  cashRefundFen: number;
   totalFen: number;
   orderCount: number;
+  /** 系统应收现金 = 现金收款 − 现金退款 */
+  expectedCashFen: number;
 }
 
 export interface ShiftDto {
@@ -19,6 +22,19 @@ export interface ShiftDto {
   status: 'open' | 'closed';
   startedAt: string;
   endedAt: string | null;
+  cashCountedFen: number | null;
+  cashDiffFen: number | null;
+  diffNote: string | null;
+}
+
+export interface ShiftCloseResultDto {
+  shift: ShiftDto;
+  summary: ShiftSummaryDto & { cashCountedFen: number; cashDiffFen: number };
+}
+
+export interface EndShiftPayload {
+  cashCountedFen: number;
+  diffNote?: string;
 }
 
 /** 当前进行中的班次；无班次时返回 null */
@@ -31,4 +47,15 @@ export function getCurrentShift(): Promise<ShiftSummaryDto | null> {
 /** 开始当班；已有进行中的班次则直接返回该班次（幂等） */
 export function startShift(): Promise<ShiftDto> {
   return http.post('/shifts/start') as unknown as Promise<ShiftDto>;
+}
+
+/** 交班对账：录入实盘现金并结束当前班次 */
+export function endShift(
+  id: number,
+  payload: EndShiftPayload,
+): Promise<ShiftCloseResultDto> {
+  return http.patch(
+    `/shifts/${id}/end`,
+    payload,
+  ) as unknown as Promise<ShiftCloseResultDto>;
 }
