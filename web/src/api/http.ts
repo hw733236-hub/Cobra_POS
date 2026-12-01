@@ -36,17 +36,45 @@ http.interceptors.response.use(
   },
   (error: unknown) => {
     const err = error as {
-      response?: { status?: number; data?: { message?: string } };
+      response?: { status?: number; data?: unknown };
       message?: string;
     };
     const status = err?.response?.status;
-    const message = err?.response?.data?.message || err?.message || 'Request failed';
+    const data = err?.response?.data;
 
-    if (status === 401) {
+    const handleUnauthorized = () => {
       clearSession();
       if (!window.location.pathname.startsWith('/login')) {
         window.location.assign('/login');
       }
+    };
+
+    // 二进制响应（如 CSV 导出）出错时错误体是 Blob，需先读文本再解析后端提示
+    if (typeof Blob !== 'undefined' && data instanceof Blob) {
+      return data.text().then((text) => {
+        if (status === 401) {
+          handleUnauthorized();
+        }
+        let blobMessage = 'Request failed';
+        try {
+          const parsed = JSON.parse(text) as { message?: string };
+          if (parsed?.message) {
+            blobMessage = parsed.message;
+          }
+        } catch {
+          // 非 JSON 错误体，保留默认提示
+        }
+        throw new Error(blobMessage);
+      });
+    }
+
+    const message =
+      (data as { message?: string } | undefined)?.message ||
+      err?.message ||
+      'Request failed';
+
+    if (status === 401) {
+      handleUnauthorized();
     }
     return Promise.reject(new Error(message));
   },

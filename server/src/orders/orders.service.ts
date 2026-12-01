@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, ShiftStatus } from '@prisma/client';
+import { PayChannel, Prisma, ShiftStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { QueryOrdersDto, OrderRange } from './dto/query-orders.dto';
@@ -13,6 +13,34 @@ const ORDER_INCLUDE = {
   items: true,
   user: USER_SELECT,
 } satisfies Prisma.OrderInclude;
+
+/** 单次导出上限，超过提示分段导出 */
+const EXPORT_LIMIT = 10000;
+
+const CHANNEL_LABELS: Record<PayChannel, string> = {
+  cash: 'Cash',
+  kpay: 'Kpay',
+  wave: 'Wave',
+  trusty: 'Trusty',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  completed: 'Completed',
+  refunded: 'Refunded',
+};
+
+const CSV_HEADER = [
+  'Order No',
+  'Time',
+  'Cashier',
+  'Items',
+  'Subtotal',
+  'Discount',
+  'Payable',
+  'Payment',
+  'Proof',
+  'Status',
+];
 
 @Injectable()
 export class OrdersService {
@@ -81,7 +109,7 @@ export class OrdersService {
     }
   }
 
-  /** 分页查询：时间段 + 收款渠道过滤 */
+  /** 分页查询：时间段 + 收款渠道 + 应收金额区间过滤 */
   async findAll(query: QueryOrdersDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
@@ -93,6 +121,12 @@ export class OrdersService {
     const createdAt = resolveRange(query.range);
     if (createdAt) {
       where.createdAt = createdAt;
+    }
+    if (query.minFen !== undefined || query.maxFen !== undefined) {
+      where.payableFen = {
+        ...(query.minFen !== undefined ? { gte: query.minFen } : {}),
+        ...(query.maxFen !== undefined ? { lte: query.maxFen } : {}),
+      };
     }
 
     const [total, items] = await this.prisma.$transaction([
@@ -118,6 +152,62 @@ export class OrdersService {
       throw new NotFoundException('订单不存在');
     }
     return order;
+  }
+
+  /**
+   * 导出指定时间段的订单为 CSV（UTF-8 with BOM，Excel 可直接打开）。
+   * 空时间段不生成空文件，返回 400 提示。
+   */
+  async exportCsv(from: string, to: string) {
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+    if (fromDate.getTime() > toDate.getTime()) {
+      throw new BadRequestException('起始时间不能晚于结束时间');
+    }
+
+    const where: Prisma.OrderWhereInput = {
+      createdAt: { gte: fromDate, lte: toDate },
+    };
+
+    const total = await this.prisma.order.count({ where });
+    if (total === 0) {
+      throw new BadRequestException('该时间段暂无订单');
+    }
+    if (total > EXPORT_LIMIT) {
+      throw new BadRequestException('订单数量过多，请分段导出');
+    }
+
+    const orders = await this.prisma.order.findMany({
+      where,
+      include: ORDER_INCLUDE,
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const lines = [CSV_HEADER.map(csvCell).join(',')];
+    for (const order of orders) {
+      lines.push(
+        [
+          order.orderNo,
+          formatDateTime(order.createdAt),
+          order.user?.name ?? '',
+          order.items
+            .map((item) => `${item.name} x${item.qty} @${item.priceFen}`)
+            .join(' | '),
+          order.subtotalFen,
+          order.discountFen,
+          order.payableFen,
+          CHANNEL_LABELS[order.payChannel] ?? order.payChannel,
+          order.proofUrl ?? '',
+          STATUS_LABELS[order.status] ?? order.status,
+        ]
+          .map(csvCell)
+          .join(','),
+      );
+    }
+
+    const csv = `\uFEFF${lines.join('\r\n')}\r\n`;
+    const filename = `orders_${datePart(fromDate)}_${datePart(toDate)}.csv`;
+    return { filename, csv };
   }
 
   /** clientOrderNo 唯一约束冲突时返回既有订单，实现幂等 */
@@ -154,7 +244,7 @@ function buildOrderNo(): string {
   return `SO${stamp}${random}`;
 }
 
-/** today：今日 00:00 起；week：近 7 天（含今日）00:00 起；all：不限 */
+/** today：今日 00:00 起；week：本周一 00:00 起；all：不限 */
 function resolveRange(
   range?: OrderRange,
 ): Prisma.DateTimeFilter | undefined {
@@ -164,7 +254,34 @@ function resolveRange(
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (range === 'week') {
-    start.setDate(start.getDate() - 6);
+    // 周一为一周起点（getDay: 0=周日），对齐 PRD 4.5
+    const day = start.getDay();
+    const diff = (day + 6) % 7;
+    start.setDate(start.getDate() - diff);
   }
   return { gte: start };
+}
+
+/** CSV 单元格转义：含逗号 / 引号 / 换行时用双引号包裹，内部引号翻倍 */
+function csvCell(value: string | number): string {
+  const text = String(value ?? '');
+  if (/[",\r\n]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+
+/** 输出本地时间 yyyy-MM-dd HH:mm:ss */
+function formatDateTime(date: Date): string {
+  const pad = (value: number) => value.toString().padStart(2, '0');
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  );
+}
+
+/** 取日期部分 yyyy-MM-dd */
+function datePart(date: Date): string {
+  const pad = (value: number) => value.toString().padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

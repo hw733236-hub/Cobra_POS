@@ -28,6 +28,7 @@ describe('Orders (e2e)', () => {
   const createdCategoryIds: number[] = [];
   const createdProductIds: number[] = [];
   const createdOrderIds: number[] = [];
+  const createdOrderNos: string[] = [];
 
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
@@ -167,8 +168,11 @@ describe('Orders (e2e)', () => {
     await app.close();
   });
 
-  function remember(order: { id: number }) {
+  function remember(order: { id: number; orderNo?: string }) {
     createdOrderIds.push(order.id);
+    if (order.orderNo) {
+      createdOrderNos.push(order.orderNo);
+    }
   }
 
   describe('POST /api/orders', () => {
@@ -340,6 +344,72 @@ describe('Orders (e2e)', () => {
       );
       expect(channels.length).toBeGreaterThanOrEqual(1);
       expect(channels.every((c: string) => c === 'kpay')).toBe(true);
+    });
+
+    it('按应收金额区间过滤', async () => {
+      const res = await request(server)
+        .get('/api/orders')
+        .query({ minFen: PRICE_FEN * 2, maxFen: PRICE_FEN * 2, pageSize: 50 })
+        .set(auth(staffToken))
+        .expect(200);
+
+      const amounts = res.body.data.items.map(
+        (o: { payableFen: number }) => o.payableFen,
+      );
+      expect(amounts.length).toBeGreaterThanOrEqual(1);
+      expect(amounts.every((a: number) => a === PRICE_FEN * 2)).toBe(true);
+      const ids = res.body.data.items.map((o: { id: number }) => o.id);
+      expect(ids).toEqual(expect.arrayContaining([createdOrderIds[0]]));
+    });
+  });
+
+  describe('GET /api/orders/export', () => {
+    const now = Date.now();
+    const from = new Date(now - 86_400_000).toISOString();
+    const to = new Date(now + 86_400_000).toISOString();
+
+    it('导出 CSV：UTF-8 BOM、含表头与订单号', async () => {
+      const res = await request(server)
+        .get('/api/orders/export')
+        .query({ from, to })
+        .set(auth(staffToken))
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('text/csv');
+      expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('.csv');
+      expect(res.text.charCodeAt(0)).toBe(0xfeff);
+      expect(res.text).toContain('Order No');
+      expect(res.text).toContain(createdOrderNos[0]);
+    });
+
+    it('空时间段返回 400 提示', async () => {
+      await request(server)
+        .get('/api/orders/export')
+        .query({
+          from: '1970-01-02T00:00:00.000Z',
+          to: '1970-01-03T00:00:00.000Z',
+        })
+        .set(auth(staffToken))
+        .expect(400);
+    });
+
+    it('起始时间晚于结束时间返回 400', async () => {
+      await request(server)
+        .get('/api/orders/export')
+        .query({
+          from: '2026-12-02T00:00:00.000Z',
+          to: '2026-12-01T00:00:00.000Z',
+        })
+        .set(auth(staffToken))
+        .expect(400);
+    });
+
+    it('未携带 token 返回 401', async () => {
+      await request(server)
+        .get('/api/orders/export')
+        .query({ from, to })
+        .expect(401);
     });
   });
 

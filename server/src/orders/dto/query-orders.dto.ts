@@ -24,4 +24,16 @@ export class QueryOrdersDto {
   @IsOptional()
   @IsEnum(PayChannel)
   payChannel?: PayChannel;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  minFen?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  maxFen?: number;
 }

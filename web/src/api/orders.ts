@@ -1,3 +1,4 @@
+import type { AxiosResponse } from 'axios';
 import http from './http';
 import type { PayChannel } from './payment-accounts';
 
@@ -40,6 +41,13 @@ export interface OrderQuery {
   pageSize?: number;
   range?: 'today' | 'week' | 'all';
   payChannel?: PayChannel;
+  minFen?: number;
+  maxFen?: number;
+}
+
+export interface ExportedFile {
+  blob: Blob;
+  filename: string;
 }
 
 export interface CreateOrderPayload {
@@ -63,4 +71,22 @@ export function listOrders(query: OrderQuery = {}): Promise<OrderPageDto> {
 
 export function getOrder(id: number): Promise<OrderDto> {
   return http.get(`/orders/${id}`) as unknown as Promise<OrderDto>;
+}
+
+/** 导出指定时间段的订单 CSV（from / to 为 ISO 日期字符串） */
+export async function exportOrders(
+  from: string,
+  to: string,
+): Promise<ExportedFile> {
+  const response = (await http.get('/orders/export', {
+    params: { from, to },
+    responseType: 'blob',
+  })) as unknown as AxiosResponse<Blob>;
+
+  const disposition = String(response.headers['content-disposition'] ?? '');
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  return {
+    blob: response.data,
+    filename: match ? match[1] : 'orders.csv',
+  };
 }

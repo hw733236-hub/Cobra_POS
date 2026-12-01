@@ -144,7 +144,7 @@ async function submitOrder(): Promise<void> {
     showQrPopup.value = false;
     cart.clear();
     showSuccessToast(`Order ${order.orderNo} paid`);
-    await router.replace('/register');
+    await router.replace(`/orders/${order.id}`);
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Payment failed');
   } finally {
