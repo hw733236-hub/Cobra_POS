@@ -13,7 +13,7 @@ import {
 import type { CategoryDto } from '@/api/categories';
 import { getCatalog } from '@/api/catalog';
 import { getProductByBarcode, type ProductDto } from '@/api/products';
-import { getCurrentShift } from '@/api/shifts';
+import { getCurrentShift, startShift } from '@/api/shifts';
 import BarcodeScanner from '@/components/BarcodeScanner.vue';
 import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -75,8 +75,18 @@ async function loadCatalog(): Promise<void> {
 
 onMounted(() => {
   void loadCatalog();
+  void ensureShift();
   window.addEventListener('keydown', onKeydown);
 });
+
+// 进入收银台即开始当班（幂等），保证订单能归属当前班次
+async function ensureShift(): Promise<void> {
+  try {
+    await startShift();
+  } catch {
+    // 班次创建失败不阻塞收银
+  }
+}
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown);

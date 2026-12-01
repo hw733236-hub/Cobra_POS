@@ -4,6 +4,8 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CategoriesModule } from './categories/categories.module';
 import { HealthModule } from './health/health.module';
+import { OrdersModule } from './orders/orders.module';
+import { PaymentAccountsModule } from './payment-accounts/payment-accounts.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { ShiftsModule } from './shifts/shifts.module';
@@ -22,6 +24,8 @@ import { UsersModule } from './users/users.module';
     ProductsModule,
     UploadsModule,
     CatalogModule,
+    OrdersModule,
+    PaymentAccountsModule,
   ],
 })
 export class AppModule {}
