@@ -1,0 +1,288 @@
+// Cobra POS 数据模型（单门店；金额统一为 MMK 最小货币单位，整数 fen）
+// 依据 POS-PRD.md 第 6 章
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  manager
+  staff
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum ShiftStatus {
+  open
+  closed
+}
+
+enum PurchaseStatus {
+  pending
+  partial
+  done
+  canceled
+}
+
+enum StockLogType {
+  purchase_in
+  manual_in
+  manual_out
+  sale_out
+  check
+}
+
+enum PayChannel {
+  cash
+  kpay
+  wave
+  trusty
+}
+
+enum OrderStatus {
+  completed
+  refunded
+}
+
+// 门店（单条配置记录）
+model Store {
+  id            Int     @id @default(autoincrement())
+  name          String  @db.VarChar(80)
+  address       String? @db.VarChar(255)
+  phone         String? @db.VarChar(40)
+  businessHours String? @map("business_hours") @db.VarChar(80)
+  code          String? @db.VarChar(40)
+  status        Boolean @default(true)
+
+  @@map("store")
+}
+
+// 用户（店长唯一 + 店员）
+model User {
+  id                 Int        @id @default(autoincrement())
+  account            String     @unique @db.VarChar(8)
+  name               String     @db.VarChar(40)
+  passwordHash       String     @map("password_hash") @db.VarChar(100)
+  mustChangePassword Boolean    @default(true) @map("must_change_password")
+  role               Role       @default(staff)
+  status             UserStatus @default(active)
+  lastLoginAt        DateTime?  @map("last_login_at")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  shifts    Shift[]
+  orders    Order[]
+  stockLogs StockLog[]
+  purchases PurchaseOrder[]
+
+  @@map("user")
+}
+
+// 班次（交班对账）
+model Shift {
+  id             Int         @id @default(autoincrement())
+  userId         Int         @map("user_id")
+  startedAt      DateTime    @default(now()) @map("started_at")
+  endedAt        DateTime?   @map("ended_at")
+  status         ShiftStatus @default(open)
+  cashFen        Int         @default(0) @map("cash_fen")
+  kpayFen        Int         @default(0) @map("kpay_fen")
+  waveFen        Int         @default(0) @map("wave_fen")
+  trustyFen      Int         @default(0) @map("trusty_fen")
+  refundFen      Int         @default(0) @map("refund_fen")
+  totalFen       Int         @default(0) @map("total_fen")
+  orderCount     Int         @default(0) @map("order_count")
+  cashCountedFen Int?        @map("cash_counted_fen")
+  cashDiffFen    Int?        @map("cash_diff_fen")
+  diffNote       String?     @map("diff_note") @db.VarChar(255)
+
+  user   User    @relation(fields: [userId], references: [id])
+  orders Order[]
+
+  @@index([userId])
+  @@map("shift")
+}
+
+// 分类
+model Category {
+  id     Int     @id @default(autoincrement())
+  name   String  @db.VarChar(40)
+  sort   Int     @default(0)
+  status Boolean @default(true)
+
+  products Product[]
+
+  @@map("category")
+}
+
+// 商品
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(80)
+  categoryId  Int?     @map("category_id")
+  priceFen    Int      @map("price_fen")
+  costFen     Int      @default(0) @map("cost_fen")
+  stock       Int      @default(0)
+  safetyStock Int      @default(0) @map("safety_stock")
+  unit        String?  @db.VarChar(20)
+  barcode     String?  @unique @db.VarChar(64)
+  imageUrl    String   @map("image_url") @db.VarChar(255)
+  onSale      Boolean  @default(true) @map("on_sale")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  category      Category?      @relation(fields: [categoryId], references: [id])
+  orderItems    OrderItem[]
+  stockLogs     StockLog[]
+  purchaseItems PurchaseItem[]
+
+  @@index([categoryId])
+  @@map("product")
+}
+
+// 供应商
+model Supplier {
+  id      Int     @id @default(autoincrement())
+  name    String  @db.VarChar(80)
+  contact String? @db.VarChar(40)
+  phone   String? @db.VarChar(40)
+  address String? @db.VarChar(255)
+  note    String? @db.VarChar(255)
+  status  Boolean @default(true)
+
+  purchaseOrders PurchaseOrder[]
+
+  @@map("supplier")
+}
+
+// 采购单
+model PurchaseOrder {
+  id         Int            @id @default(autoincrement())
+  no         String         @unique @db.VarChar(32)
+  supplierId Int            @map("supplier_id")
+  status     PurchaseStatus @default(pending)
+  totalFen   Int            @default(0) @map("total_fen")
+  createdBy  Int            @map("created_by")
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id])
+  operator User           @relation(fields: [createdBy], references: [id])
+  items    PurchaseItem[]
+
+  @@map("purchase_order")
+}
+
+// 采购明细
+model PurchaseItem {
+  id              Int @id @default(autoincrement())
+  purchaseOrderId Int @map("purchase_order_id")
+  productId       Int @map("product_id")
+  qty             Int
+  priceFen        Int @map("price_fen")
+  receivedQty     Int @default(0) @map("received_qty")
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@map("purchase_item")
+}
+
+// 库存流水
+model StockLog {
+  id         Int          @id @default(autoincrement())
+  productId  Int          @map("product_id")
+  type       StockLogType
+  qty        Int
+  balance    Int
+  refType    String?      @map("ref_type") @db.VarChar(20)
+  refId      Int?         @map("ref_id")
+  operatorId Int          @map("operator_id")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  product  Product @relation(fields: [productId], references: [id])
+  operator User    @relation(fields: [operatorId], references: [id])
+
+  @@index([productId])
+  @@map("stock_log")
+}
+
+// 订单
+model Order {
+  id            Int         @id @default(autoincrement())
+  orderNo       String      @unique @map("order_no") @db.VarChar(32)
+  userId        Int         @map("user_id")
+  shiftId       Int?        @map("shift_id")
+  subtotalFen   Int         @map("subtotal_fen")
+  discountFen   Int         @default(0) @map("discount_fen")
+  payableFen    Int         @map("payable_fen")
+  payChannel    PayChannel  @map("pay_channel")
+  proofUrl      String?     @map("proof_url") @db.VarChar(255)
+  status        OrderStatus @default(completed)
+  clientOrderNo String      @unique @map("client_order_no") @db.VarChar(64)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  syncedAt      DateTime?   @map("synced_at")
+
+  user  User        @relation(fields: [userId], references: [id])
+  shift Shift?      @relation(fields: [shiftId], references: [id])
+  items OrderItem[]
+
+  @@index([createdAt])
+  @@index([payChannel])
+  @@map("order")
+}
+
+// 订单明细（快照商品名与价格）
+model OrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   Int    @map("order_id")
+  productId Int    @map("product_id")
+  name      String @db.VarChar(80)
+  priceFen  Int    @map("price_fen")
+  qty       Int
+  amountFen Int    @map("amount_fen")
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_item")
+}
+
+// 收款渠道配置
+model PaymentAccount {
+  id         Int        @id @default(autoincrement())
+  channel    PayChannel @unique
+  merchantNo String?    @map("merchant_no") @db.VarChar(64)
+  qrCodeUrl  String?    @map("qr_code_url") @db.VarChar(255)
+  enabled    Boolean    @default(false)
+
+  @@map("payment_account")
+}
+
+// 费用（财务三表用）
+model FinanceExpense {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(80)
+  amountFen Int      @map("amount_fen")
+  date      DateTime
+  note      String?  @db.VarChar(255)
+
+  @@map("finance_expense")
+}
+
+// 系统设置（单条）
+model Setting {
+  id           Int      @id @default(1)
+  printReceipt Boolean  @default(true) @map("print_receipt")
+  offlineMode  Boolean  @default(false) @map("offline_mode")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("setting")
+}
