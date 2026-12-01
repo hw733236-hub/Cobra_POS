@@ -1,0 +1,133 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/SignInView.vue'),
+    meta: { title: 'Sign In' },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/RegisterView.vue'),
+    meta: { title: 'Register' },
+  },
+  {
+    path: '/checkout',
+    name: 'checkout',
+    component: () => import('@/views/CheckoutView.vue'),
+    meta: { title: 'Checkout' },
+  },
+  {
+    path: '/orders',
+    name: 'orders',
+    component: () => import('@/views/OrdersView.vue'),
+    meta: { title: 'Orders' },
+  },
+  {
+    path: '/orders/:id',
+    name: 'order-detail',
+    component: () => import('@/views/OrderDetailView.vue'),
+    meta: { title: 'Order Detail' },
+  },
+  {
+    path: '/products',
+    name: 'products',
+    component: () => import('@/views/ProductsView.vue'),
+    meta: { title: 'Products' },
+  },
+  {
+    path: '/products/new',
+    name: 'product-new',
+    component: () => import('@/views/ProductEditView.vue'),
+    meta: { title: 'New Product' },
+  },
+  {
+    path: '/products/:id',
+    name: 'product-detail',
+    component: () => import('@/views/ProductDetailView.vue'),
+    meta: { title: 'Product Detail' },
+  },
+  {
+    path: '/products/:id/edit',
+    name: 'product-edit',
+    component: () => import('@/views/ProductEditView.vue'),
+    meta: { title: 'Edit Product' },
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/views/SettingsView.vue'),
+    meta: { title: 'Settings' },
+  },
+  {
+    path: '/settings/store',
+    name: 'settings-store',
+    component: () => import('@/views/StoreInfoView.vue'),
+    meta: { title: 'Store Information' },
+  },
+  {
+    path: '/settings/payment-accounts',
+    name: 'settings-payment-accounts',
+    component: () => import('@/views/PaymentAccountsView.vue'),
+    meta: { title: 'Payment Accounts' },
+  },
+  {
+    path: '/settings/shift-close',
+    name: 'settings-shift-close',
+    component: () => import('@/views/ShiftCloseView.vue'),
+    meta: { title: 'Shift Close' },
+  },
+  {
+    path: '/inventory',
+    name: 'inventory',
+    component: () => import('@/views/InventoryView.vue'),
+    meta: { title: 'Inventory' },
+  },
+  {
+    path: '/purchases',
+    name: 'purchases',
+    component: () => import('@/views/PurchasesView.vue'),
+    meta: { title: 'Purchases' },
+  },
+  {
+    path: '/suppliers',
+    name: 'suppliers',
+    component: () => import('@/views/SuppliersView.vue'),
+    meta: { title: 'Suppliers' },
+  },
+  {
+    path: '/finance',
+    name: 'finance',
+    component: () => import('@/views/FinanceView.vue'),
+    meta: { title: 'Finance' },
+  },
+  {
+    path: '/staff',
+    name: 'staff',
+    component: () => import('@/views/StaffView.vue'),
+    meta: { title: 'Staff' },
+  },
+  {
+    path: '/',
+    redirect: '/register',
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/register',
+  },
+];
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+});
+
+router.afterEach((to) => {
+  const title = typeof to.meta.title === 'string' ? to.meta.title : 'Cobra POS';
+  document.title = `${title} - Cobra POS`;
+});
+
+export default router;

@@ -1,0 +1,8 @@
+<template>
+  <div class="page">
+    <van-nav-bar title="Purchases" left-arrow />
+    <div class="page__body">
+      <p>Purchases screen - to be implemented</p>
+    </div>
+  </div>
+</template>
