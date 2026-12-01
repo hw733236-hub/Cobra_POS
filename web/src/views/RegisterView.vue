@@ -1,13 +1,426 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import type { ActionSheetAction } from 'vant';
+import {
+  showConfirmDialog,
+  showDialog,
+  showFailToast,
+  showSuccessToast,
+  showToast,
+} from 'vant';
+
+import type { CategoryDto } from '@/api/categories';
+import { getCatalog } from '@/api/catalog';
+import { getProductByBarcode, type ProductDto } from '@/api/products';
+import { getCurrentShift } from '@/api/shifts';
+import BarcodeScanner from '@/components/BarcodeScanner.vue';
 import TabBar from '@/components/TabBar.vue';
+import { useAuthStore } from '@/stores/auth';
+import { useCartStore } from '@/stores/cart';
+import { formatMoney } from '@/utils/money';
+
+const auth = useAuthStore();
+const cart = useCartStore();
+const router = useRouter();
+
+const categories = ref<CategoryDto[]>([]);
+const products = ref<ProductDto[]>([]);
+const loading = ref(false);
+const keyword = ref('');
+const activeCategory = ref<number | null>(null);
+const showScanner = ref(false);
+const showMenu = ref(false);
+
+const menuActions: ActionSheetAction[] = [
+  { name: 'Current shift' },
+  { name: 'Sign out' },
+];
+
+// 收银台预加载全量在售商品，分类/关键词在当前班次内本地过滤（便于离线）
+const visibleProducts = computed(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  return products.value.filter((product) => {
+    if (
+      activeCategory.value !== null &&
+      product.categoryId !== activeCategory.value
+    ) {
+      return false;
+    }
+    if (kw && !product.name.toLowerCase().includes(kw)) {
+      return false;
+    }
+    return true;
+  });
+});
+
+function isSoldOut(product: ProductDto): boolean {
+  return product.stock <= 0;
+}
+
+async function loadCatalog(): Promise<void> {
+  loading.value = true;
+  try {
+    const data = await getCatalog();
+    categories.value = data.categories;
+    products.value = data.products;
+  } catch (error) {
+    showFailToast(
+      error instanceof Error ? error.message : 'Failed to load catalog',
+    );
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadCatalog();
+  window.addEventListener('keydown', onKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown);
+  if (bufferTimer) {
+    window.clearTimeout(bufferTimer);
+  }
+});
+
+function selectCategory(id: number | null): void {
+  activeCategory.value = id;
+}
+
+function addProduct(product: ProductDto): void {
+  if (isSoldOut(product)) {
+    showToast('Sold out');
+    return;
+  }
+  cart.add({
+    productId: product.id,
+    name: product.name,
+    priceFen: product.priceFen,
+  });
+  showToast(`${product.name} added`);
+}
+
+async function addByBarcode(rawCode: string): Promise<void> {
+  const code = rawCode.trim();
+  if (!code) {
+    return;
+  }
+  try {
+    const product = await getProductByBarcode(code);
+    if (!product.onSale || isSoldOut(product)) {
+      showFailToast('Product unavailable');
+      return;
+    }
+    cart.add({
+      productId: product.id,
+      name: product.name,
+      priceFen: product.priceFen,
+    });
+    showSuccessToast(`${product.name} added`);
+  } catch {
+    showFailToast('Product not found');
+  }
+}
+
+// 扫码枪（HID 键盘）：快速连续输入 + 回车，命中条码自动加购
+let buffer = '';
+let bufferTimer: number | undefined;
+
+function onKeydown(event: KeyboardEvent): void {
+  const target = event.target as HTMLElement | null;
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+    return;
+  }
+  if (event.key === 'Enter') {
+    const code = buffer;
+    buffer = '';
+    if (bufferTimer) {
+      window.clearTimeout(bufferTimer);
+      bufferTimer = undefined;
+    }
+    if (code.length >= 4) {
+      void addByBarcode(code);
+    }
+    return;
+  }
+  if (event.key.length === 1) {
+    buffer += event.key;
+    if (bufferTimer) {
+      window.clearTimeout(bufferTimer);
+    }
+    bufferTimer = window.setTimeout(() => {
+      buffer = '';
+    }, 400);
+  }
+}
+
+function goCheckout(): void {
+  if (cart.count === 0) {
+    showToast('Please add items first');
+    return;
+  }
+  void router.push('/checkout');
+}
+
+function onScanError(message: string): void {
+  showFailToast(message || 'Camera unavailable');
+}
+
+async function onMenuSelect(action: ActionSheetAction): Promise<void> {
+  showMenu.value = false;
+  if (action.name === 'Sign out') {
+    await signOut();
+    return;
+  }
+  try {
+    const shift = await getCurrentShift();
+    if (!shift) {
+      showDialog({ title: 'Current shift', message: 'No active shift' });
+      return;
+    }
+    const startedAt = new Date(shift.startedAt).toLocaleString();
+    showDialog({
+      title: 'Current shift',
+      message: `Started ${startedAt} · ${shift.orderCount} orders · ${formatMoney(shift.totalFen)}`,
+    });
+  } catch (error) {
+    showFailToast(
+      error instanceof Error ? error.message : 'Failed to load shift',
+    );
+  }
+}
+
+async function signOut(): Promise<void> {
+  try {
+    await showConfirmDialog({
+      title: 'Sign out',
+      message: 'Sign out of Cobra POS?',
+    });
+  } catch {
+    return;
+  }
+  cart.clear();
+  auth.clear();
+  await router.replace('/login');
+}
 </script>
 
 <template>
-  <div class="page">
-    <van-nav-bar title="Register" />
-    <div class="page__body">
-      <p>Register screen - to be implemented</p>
+  <div class="page register">
+    <van-nav-bar title="Register">
+      <template #left>
+        <van-icon name="wap-nav" size="20" @click="showMenu = true" />
+      </template>
+    </van-nav-bar>
+
+    <van-search v-model="keyword" placeholder="Search products" shape="round">
+      <template #right-icon>
+        <van-icon
+          name="scan"
+          size="22"
+          class="register__scan"
+          @click="showScanner = true"
+        />
+      </template>
+    </van-search>
+
+    <div class="chips">
+      <van-tag
+        round
+        size="large"
+        class="chip"
+        :type="activeCategory === null ? 'primary' : 'default'"
+        @click="selectCategory(null)"
+      >
+        All
+      </van-tag>
+      <van-tag
+        v-for="category in categories"
+        :key="category.id"
+        round
+        size="large"
+        class="chip"
+        :type="activeCategory === category.id ? 'primary' : 'default'"
+        @click="selectCategory(category.id)"
+      >
+        {{ category.name }}
+      </van-tag>
     </div>
+
+    <div class="grid">
+      <div
+        v-for="product in visibleProducts"
+        :key="product.id"
+        class="card"
+        :class="{ 'card--off': isSoldOut(product) }"
+        @click="addProduct(product)"
+      >
+        <div class="card__img">
+          <img
+            v-if="product.imageUrl"
+            :src="product.imageUrl"
+            :alt="product.name"
+          />
+          <span v-else class="card__noimg">No Image</span>
+          <van-tag v-if="isSoldOut(product)" type="danger" class="card__badge">
+            Sold out
+          </van-tag>
+        </div>
+        <div class="card__body">
+          <div class="card__name">{{ product.name }}</div>
+          <div class="card__price">{{ formatMoney(product.priceFen) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <van-empty
+      v-if="!loading && visibleProducts.length === 0"
+      description="No products found"
+    />
+
+    <div class="cartbar">
+      <div class="cartbar__info">
+        <div class="cartbar__count">{{ cart.count }} item(s)</div>
+        <div class="cartbar__total">{{ formatMoney(cart.subtotalFen) }}</div>
+      </div>
+      <van-button
+        type="primary"
+        round
+        :disabled="cart.count === 0"
+        @click="goCheckout"
+      >
+        Checkout
+      </van-button>
+    </div>
+
+    <van-action-sheet
+      v-model:show="showMenu"
+      :actions="menuActions"
+      cancel-text="Cancel"
+      @select="onMenuSelect"
+    />
+
+    <BarcodeScanner
+      v-model:show="showScanner"
+      @detected="addByBarcode"
+      @error="onScanError"
+    />
+
     <TabBar />
   </div>
 </template>
+
+<style scoped>
+.register {
+  padding-bottom: calc(112px + var(--cobra-safe-bottom));
+}
+
+.register__scan {
+  color: var(--cobra-primary);
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  padding: 4px 16px 12px;
+  overflow-x: auto;
+}
+
+.chip {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.card {
+  background: var(--cobra-surface);
+  border: 1px solid var(--cobra-border);
+  border-radius: var(--cobra-radius);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.card--off {
+  opacity: 0.5;
+}
+
+.card__img {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f3f5;
+}
+
+.card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card__noimg {
+  color: var(--cobra-text-muted);
+  font-size: 12px;
+}
+
+.card__badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.card__body {
+  padding: 8px 10px 10px;
+}
+
+.card__name {
+  font-weight: 600;
+  color: var(--cobra-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__price {
+  margin-top: 6px;
+  font-weight: 600;
+  color: var(--cobra-primary);
+}
+
+.cartbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(50px + var(--cobra-safe-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--cobra-surface);
+  border-top: 1px solid var(--cobra-border);
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.cartbar__count {
+  font-size: 12px;
+  color: var(--cobra-text-muted);
+}
+
+.cartbar__total {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--cobra-text);
+}
+</style>
