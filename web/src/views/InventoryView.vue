@@ -64,6 +64,9 @@ const actions = computed<ActionSheetAction[]>(() => {
     list.push({ name: 'Stock in' }, { name: 'Stock out' }, { name: 'Stock check' });
   }
   list.push({ name: 'Stock logs' });
+  if (isManager.value) {
+    list.push({ name: 'Add to purchase' });
+  }
   return list;
 });
 
@@ -130,6 +133,15 @@ function onSelectAction(action: ActionSheetAction): void {
     case 'Stock logs':
       void openLogs(item);
       break;
+    case 'Add to purchase': {
+      // 建议数量 = 安全库存 - 当前库存，至少 1
+      const suggested = Math.max(item.safetyStock - item.stock, 1);
+      void router.push({
+        path: '/purchases',
+        query: { productId: String(item.id), qty: String(suggested) },
+      });
+      break;
+    }
     default:
       break;
   }
