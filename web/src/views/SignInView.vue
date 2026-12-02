@@ -61,8 +61,10 @@ import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { useAuthStore } from '@/stores/auth';
+import { useOfflineStore } from '@/stores/offline';
 
 const auth = useAuthStore();
+const offline = useOfflineStore();
 const router = useRouter();
 const route = useRoute();
 
@@ -75,6 +77,7 @@ async function onSubmit(): Promise<void> {
   loading.value = true;
   try {
     const user = await auth.login(account.value, password.value, remember.value);
+    void offline.syncNow();
     showSuccessToast('Signed in');
     if (user.mustChangePassword) {
       await router.replace({ name: 'change-password' });

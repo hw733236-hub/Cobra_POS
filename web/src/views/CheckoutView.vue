@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import type { UploaderFileListItem } from 'vant';
 import {
   showConfirmDialog,
+  showDialog,
   showFailToast,
   showSuccessToast,
 } from 'vant';
@@ -14,8 +15,18 @@ import {
   type PaymentAccountDto,
 } from '@/api/payment-accounts';
 import { createOrder } from '@/api/orders';
+import type { CreateOrderPayload } from '@/api/orders';
 import { uploadImage } from '@/api/uploads';
+import {
+  enqueueOrder,
+  readPaymentAccountsSnapshot,
+  savePaymentAccountsSnapshot,
+} from '@/offline/db';
+import type { OfflineOrderSummary } from '@/offline/db';
+import { errorMessage, isNetworkFailure } from '@/offline/errors';
+import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
+import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
@@ -26,6 +37,8 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
 };
 
 const cart = useCartStore();
+const auth = useAuthStore();
+const offline = useOfflineStore();
 const router = useRouter();
 
 const accounts = ref<PaymentAccountDto[]>([]);
@@ -62,13 +75,23 @@ async function loadAccounts(): Promise<void> {
   try {
     const list = await listPaymentAccounts();
     accounts.value = list;
-    const firstEnabled = list.find((account) => account.enabled);
-    selectedChannel.value = firstEnabled ? firstEnabled.channel : null;
+    selectDefaultChannel(list);
+    void savePaymentAccountsSnapshot(list);
   } catch (error) {
-    showFailToast(
-      error instanceof Error ? error.message : 'Failed to load payment methods',
-    );
+    // 离线时使用上次成功加载的收款渠道快照
+    const snapshot = await readPaymentAccountsSnapshot();
+    if (snapshot) {
+      accounts.value = snapshot.data;
+      selectDefaultChannel(snapshot.data);
+    } else {
+      showFailToast(errorMessage(error));
+    }
   }
+}
+
+function selectDefaultChannel(list: PaymentAccountDto[]): void {
+  const firstEnabled = list.find((account) => account.enabled);
+  selectedChannel.value = firstEnabled ? firstEnabled.channel : null;
 }
 
 function channelLabel(channel: PayChannel | null): string {
@@ -126,30 +149,102 @@ function onProofDelete(): boolean {
 }
 
 async function submitOrder(): Promise<void> {
-  if (!selectedChannel.value) {
+  if (!selectedChannel.value || submitting.value) {
     return;
   }
+  const payChannel = selectedChannel.value;
+
+  // 离线时无法上传收款凭证：仅二维码渠道需要二次确认
+  if (!offline.online && payChannel !== 'cash' && !proofUrl.value) {
+    try {
+      await showConfirmDialog({
+        title: 'No payment proof',
+        message:
+          'You are offline. This order will be saved and uploaded without a payment proof. Continue?',
+      });
+    } catch {
+      return;
+    }
+  }
+
+  const summary: OfflineOrderSummary = {
+    items: cart.items.map((item) => ({
+      productId: item.productId,
+      name: item.name,
+      priceFen: item.priceFen,
+      qty: item.qty,
+    })),
+    payableFen: payableFen.value,
+    payChannel,
+  };
+  const payload: CreateOrderPayload = {
+    clientOrderNo: generateClientOrderNo(),
+    items: cart.items.map((item) => ({
+      productId: item.productId,
+      qty: item.qty,
+    })),
+    payChannel,
+    proofUrl: proofUrl.value || undefined,
+  };
+
   submitting.value = true;
   try {
-    const order = await createOrder({
-      clientOrderNo: generateClientOrderNo(),
-      items: cart.items.map((item) => ({
-        productId: item.productId,
-        qty: item.qty,
-      })),
-      payChannel: selectedChannel.value,
-      proofUrl: proofUrl.value || undefined,
-    });
-    showCashPopup.value = false;
-    showQrPopup.value = false;
-    cart.clear();
-    showSuccessToast(`Order ${order.orderNo} paid`);
-    await router.replace(`/orders/${order.id}`);
-  } catch (error) {
-    showFailToast(error instanceof Error ? error.message : 'Payment failed');
+    if (!offline.online) {
+      await saveOffline(payload, summary);
+      return;
+    }
+    try {
+      const order = await createOrder(payload);
+      showCashPopup.value = false;
+      showQrPopup.value = false;
+      cart.clear();
+      showSuccessToast(`Order ${order.orderNo} paid`);
+      await router.replace(`/orders/${order.id}`);
+    } catch (error) {
+      // 网络中断 / 超时：订单入队，clientOrderNo 幂等保证补传不会重复
+      if (isNetworkFailure(error)) {
+        await saveOffline(payload, summary);
+        return;
+      }
+      showFailToast(errorMessage(error));
+    }
   } finally {
     submitting.value = false;
   }
+}
+
+async function saveOffline(
+  payload: CreateOrderPayload,
+  summary: OfflineOrderSummary,
+): Promise<void> {
+  try {
+    await enqueueOrder({
+      clientOrderNo: payload.clientOrderNo,
+      payload,
+      summary,
+      ownerId: auth.profile?.id ?? null,
+      ownerName: auth.displayName || 'Unknown cashier',
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+      lastError: null,
+      lastAttemptAt: null,
+      status: 'pending',
+    });
+    await offline.refreshCounts();
+  } catch {
+    showFailToast('Failed to save the order offline');
+    return;
+  }
+
+  showCashPopup.value = false;
+  showQrPopup.value = false;
+  await showDialog({
+    title: 'Saved offline',
+    message: `${formatMoney(summary.payableFen)} order saved. It will upload automatically when the connection returns.`,
+    confirmButtonText: 'OK',
+  });
+  cart.clear();
+  await router.replace('/register');
 }
 
 async function onCancel(): Promise<void> {
@@ -301,10 +396,15 @@ function generateClientOrderNo(): string {
           <span>Amount due</span>
           <strong>{{ formatMoney(payableFen) }}</strong>
         </div>
+        <div v-if="!offline.online" class="popup__note">
+          Offline — proof upload is unavailable. The order will be saved and
+          synced without a proof.
+        </div>
         <div class="popup__label">Payment proof</div>
         <van-uploader
           v-model="proofList"
           :max-count="1"
+          :disabled="!offline.online"
           :after-read="onProofRead"
           @delete="onProofDelete"
         />
@@ -312,7 +412,7 @@ function generateClientOrderNo(): string {
           round
           block
           type="primary"
-          :disabled="!proofUrl"
+          :disabled="offline.online && !proofUrl"
           :loading="submitting"
           @click="submitOrder"
         >
@@ -450,5 +550,15 @@ function generateClientOrderNo(): string {
   margin: 8px 0;
   font-size: 13px;
   color: var(--cobra-text-muted);
+}
+
+.popup__note {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

@@ -89,6 +89,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Shift Close' },
   },
   {
+    path: '/settings/offline-orders',
+    name: 'settings-offline-orders',
+    component: () => import('@/views/OfflineOrdersView.vue'),
+    meta: { title: 'Offline Orders' },
+  },
+  {
     path: '/inventory',
     name: 'inventory',
     component: () => import('@/views/InventoryView.vue'),

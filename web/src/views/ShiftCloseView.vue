@@ -14,11 +14,13 @@ import {
 } from '@/api/shifts';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
+import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
 
 const router = useRouter();
 const auth = useAuthStore();
 const cart = useCartStore();
+const offline = useOfflineStore();
 
 const summary = ref<ShiftSummaryDto | null>(null);
 const loading = ref(true);
@@ -59,8 +61,14 @@ const diffType = computed(() => {
 });
 
 onMounted(() => {
-  void load();
+  void init();
 });
+
+async function init(): Promise<void> {
+  // 先补传离线订单，确保班次汇总包含刚恢复网络的订单
+  await offline.syncNow();
+  await load();
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -97,6 +105,17 @@ async function onConfirmClose(): Promise<void> {
   if (diffFen.value !== 0 && !diffNote.value.trim()) {
     showFailToast('Please add a difference note');
     return;
+  }
+
+  if (offline.queuedTotal > 0) {
+    try {
+      await showConfirmDialog({
+        title: 'Unsaved offline orders',
+        message: `${offline.queuedTotal} offline order(s) are still waiting to upload and will not be counted in this shift. Close anyway?`,
+      });
+    } catch {
+      return;
+    }
   }
 
   try {

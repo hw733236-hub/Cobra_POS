@@ -10,6 +10,17 @@ import type { ApiResult } from './types';
  * backend envelope `{ code, message, data }` and resolves with `data` on success.
  * A 401 clears the local session and redirects to the sign-in page.
  */
+/** 带 HTTP 状态码的错误，供离线队列区分 4xx 业务失败与网络中断 */
+export class HttpError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 15000,
@@ -30,7 +41,9 @@ http.interceptors.response.use(
       if (result.code === 0) {
         return result.data as unknown as AxiosResponse;
       }
-      return Promise.reject(new Error(result.message || 'Request failed'));
+      return Promise.reject(
+        new HttpError(result.message || 'Request failed', response.status),
+      );
     }
     return response;
   },
@@ -64,7 +77,7 @@ http.interceptors.response.use(
         } catch {
           // 非 JSON 错误体，保留默认提示
         }
-        throw new Error(blobMessage);
+        throw new HttpError(blobMessage, status);
       });
     }
 
@@ -76,7 +89,7 @@ http.interceptors.response.use(
     if (status === 401) {
       handleUnauthorized();
     }
-    return Promise.reject(new Error(message));
+    return Promise.reject(new HttpError(message, status));
   },
 );
 

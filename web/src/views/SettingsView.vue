@@ -1,25 +1,38 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { getStore } from '@/api/store';
 import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useOfflineStore } from '@/stores/offline';
 
 const PRINT_KEY = 'cobra_print_receipt';
 const OFFLINE_KEY = 'cobra_offline_mode';
 
 const router = useRouter();
 const auth = useAuthStore();
+const offline = useOfflineStore();
 
 const printReceipt = ref(true);
 const offlineMode = ref(false);
 const storeName = ref('');
 const version = '0.0.1';
 
+const offlineValue = computed(() => {
+  if (offline.queuedTotal === 0) {
+    return 'All synced';
+  }
+  if (offline.failedCount > 0) {
+    return `${offline.pendingCount} waiting · ${offline.failedCount} failed`;
+  }
+  return `${offline.pendingCount} waiting`;
+});
+
 onMounted(() => {
   printReceipt.value = localStorage.getItem(PRINT_KEY) !== '0';
   offlineMode.value = localStorage.getItem(OFFLINE_KEY) === '1';
+  void offline.refreshCounts();
   void loadStoreName();
 });
 
@@ -87,6 +100,12 @@ function go(path: string): void {
         title="Shift close"
         is-link
         @click="go('/settings/shift-close')"
+      />
+      <van-cell
+        title="Offline orders"
+        :value="offlineValue"
+        is-link
+        @click="go('/settings/offline-orders')"
       />
       <van-cell title="Inventory" is-link @click="go('/inventory')" />
       <van-cell title="Purchases" is-link @click="go('/purchases')" />

@@ -16,12 +16,18 @@ import { getProductByBarcode, type ProductDto } from '@/api/products';
 import { getCurrentShift, startShift } from '@/api/shifts';
 import BarcodeScanner from '@/components/BarcodeScanner.vue';
 import TabBar from '@/components/TabBar.vue';
+import {
+  readCatalogSnapshot,
+  saveCatalogSnapshot,
+} from '@/offline/db';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
+import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
 
 const auth = useAuthStore();
 const cart = useCartStore();
+const offline = useOfflineStore();
 const router = useRouter();
 
 const categories = ref<CategoryDto[]>([]);
@@ -64,10 +70,19 @@ async function loadCatalog(): Promise<void> {
     const data = await getCatalog();
     categories.value = data.categories;
     products.value = data.products;
+    void saveCatalogSnapshot(data);
   } catch (error) {
-    showFailToast(
-      error instanceof Error ? error.message : 'Failed to load catalog',
-    );
+    // 断网 / 接口不可用时回落到 IndexedDB 快照，收银台仍可浏览与下单
+    const snapshot = await readCatalogSnapshot();
+    if (snapshot) {
+      categories.value = snapshot.data.categories;
+      products.value = snapshot.data.products;
+      showToast('Offline — showing saved catalog');
+    } else {
+      showFailToast(
+        error instanceof Error ? error.message : 'Failed to load catalog',
+      );
+    }
   } finally {
     loading.value = false;
   }
@@ -130,6 +145,19 @@ async function addByBarcode(rawCode: string): Promise<void> {
     });
     showSuccessToast(`${product.name} added`);
   } catch {
+    // 离线时按本地快照条码兜底，避免扫码完全失效
+    if (!offline.online) {
+      const local = products.value.find((product) => product.barcode === code);
+      if (local && local.onSale && !isSoldOut(local)) {
+        cart.add({
+          productId: local.id,
+          name: local.name,
+          priceFen: local.priceFen,
+        });
+        showSuccessToast(`${local.name} added`);
+        return;
+      }
+    }
     showFailToast('Product not found');
   }
 }
@@ -203,6 +231,16 @@ async function onMenuSelect(action: ActionSheetAction): Promise<void> {
 }
 
 async function signOut(): Promise<void> {
+  if (offline.queuedTotal > 0) {
+    try {
+      await showConfirmDialog({
+        title: 'Offline orders pending',
+        message: `${offline.queuedTotal} order(s) are waiting to upload. Sign out anyway? They will upload next time you sign in to this account.`,
+      });
+    } catch {
+      return;
+    }
+  }
   try {
     await showConfirmDialog({
       title: 'Sign out',
@@ -224,6 +262,15 @@ async function signOut(): Promise<void> {
         <van-icon name="wap-nav" size="20" @click="showMenu = true" />
       </template>
     </van-nav-bar>
+
+    <div v-if="!offline.online" class="register__offline">
+      <van-icon name="warning-o" />
+      <span>
+        Offline — cached catalog<span v-if="offline.queuedTotal > 0"
+          > · {{ offline.queuedTotal }} order(s) queued</span
+        >
+      </span>
+    </div>
 
     <van-search v-model="keyword" placeholder="Search products" shape="round">
       <template #right-icon>
@@ -371,6 +418,17 @@ async function signOut(): Promise<void> {
 
 .register__scan {
   color: var(--cobra-primary);
+}
+
+.register__offline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #fff7ed;
+  border-bottom: 1px solid #fed7aa;
+  color: #b45309;
+  font-size: 13px;
 }
 
 .register__body {
