@@ -97,7 +97,7 @@
 - `cd server && npm run test:e2e`：10 套件 **124/124** 通过（其中财务 13 项）。
 - `cd web && npm test`：5 文件 **28/28** 通过。
 - `cd server && npm run build`、`cd web && npm run build` 通过（PWA 59 项预缓存）。
-- 本轮以自动化验证为准，未做浏览器人工验收。
+- 已用本机 Chrome + Playwright 做浏览器手工验收（桌面 1280×900 / 移动 390×844）：三个 tab 切换、日期范围、费用录入、CSV 下载（UTF-8 BOM / 金额 / 日期）均正常，控制台无错误；验收后修正 Balance 页仅显示 `As of`（避免无关 From 干扰）、货币资金改称 `Cash & equivalents`，并补充成本与期初余额口径提示。
 
 # 后续计划
 
@@ -105,7 +105,7 @@ P2-1 为 PRD 阶段三的首个模块；其余阶段三扩展项（真实聚合�
 
 # 变更日志
 
-- **P2-1**：财务三表（简化口径）落地（对齐 PRD 4.17）。后端新增 `FinanceModule`，提供利润表 / 资产负债表 / 现金流量表、费用查询与录入 5 个接口，全部仅店长；利润表按期间毛销售 − 退款，成本按商品当前成本价并扣除退款成本，费用手工录入后计入净利润；现金流量表汇总订单收款、退款、已完成采购与费用；资产负债表按时间点计算货币资金、按库存流水回推的存货、未结采购应付与所有者权益。前端新增 `FinanceView`（三 tab、日期范围、分渠道明细、费用录入、CSV 导出）并在设置页加入店长入口；新增 `api/finance.ts`、`utils/csv.ts`、`utils/date.ts`。验证：后端 e2e **124/124**（财务 13 项）、前端单测 **28/28**、前后端构建通过。限制：无期初余额 / 应收 / 税费，成本用当前 `costFen`，采购以 `done + createdAt` 作为付款，退款仅整单且跨期不追溯，存货依赖库存流水。
+- **P2-1**：财务三表（简化口径）落地（对齐 PRD 4.17）。后端新增 `FinanceModule`，提供利润表 / 资产负债表 / 现金流量表、费用查询与录入 5 个接口，全部仅店长；利润表按期间毛销售 − 退款，成本按商品当前成本价并扣除退款成本，费用手工录入后计入净利润；现金流量表汇总订单收款、退款、已完成采购与费用；资产负债表按时间点计算货币资金、按库存流水回推的存货、未结采购应付与所有者权益。前端新增 `FinanceView`（三 tab、日期范围、分渠道明细、费用录入、CSV 导出）并在设置页加入店长入口；新增 `api/finance.ts`、`utils/csv.ts`、`utils/date.ts`。验证：后端 e2e **124/124**（财务 13 项）、前端单测 **28/28**、前后端构建通过；本机 Chrome 手工验收三表、费用录入与 CSV 导出通过，验收后修正 Balance 页日期标签与 `Cash & equivalents` 口径提示。限制：无期初余额 / 应收 / 税费，成本用当前 `costFen`，采购以 `done + createdAt` 作为付款，退款仅整单且跨期不追溯，存货依赖库存流水。
 - **P1-5**：整单退款落地（对齐 PRD 4.6 / 4.15）。新增迁移 `2_add_order_refund_fields`：`Order` 增加 `refunded_at` / `refund_reason` / `refunded_by` / `restocked` 与退款人外键，`StockLogType` 增加 `refund_in`。后端新增 `POST /api/orders/:id/refund`（`@Roles(Role.manager)`，原因必填、默认回补库存、可关闭），事务内条件更新防重复退款，行锁回补库存并写 `refund_in` 流水；订单置 `refunded` 后现有班次汇总自动计算 `refundFen` / `cashRefundFen` / `expectedCashFen`。前端订单详情新增店长退款入口、原因与回补开关、二次确认及退款信息展示；库存流水增加 `Refund in`。验证：后端 e2e **111/111**、前端单测 **23/23**、`npm run build` 通过。限制：本期仅整单退款；闭班后再退款不回溯已落库的闭班汇总，需异常订单人工对账。
 - **P1-4**：蓝牙热敏打印落地（对齐 PRD 4.12）。新增 `web/src/printer/escpos.ts`（ESC/POS 初始化 / 对齐 / 加粗 / 字号 / 走纸 / 切纸）、`receipt.ts`（58mm 32 字符 / 80mm 48 字符小票与 HTML 回退）、`bluetooth.ts`（Web Bluetooth 设备选择、GATT 服务枚举、可写特征自动发现、20 字节分块、断线回调、`getDevices` 免选择重连）与 `stores/printer.ts`（缓存 `deviceId` / 名称 / 纸宽 / 自动打印开关、串行打印队列）。设置页新增 Printer 子页（配对 / 重连 / 断开 / 测试打印 / 忘记设备 / 自动打印 / 纸宽 / 实际 service 与 characteristic UUID / 兼容性提示）；结算成功后自动打印（失败只 toast，不阻塞下单）；订单详情支持蓝牙补打与浏览器打印 / PDF；离线队列补传成功后自动补打（`SyncResult.syncedOrders`）。兼容常见 BLE 打印服务 0xFF00 / 0xFFE0 / 0x18F0 / 0xFEE7 / Microchip，但真机 RPB 300 若为 Classic SPP 则无法被 Web Bluetooth 发现，需 BLE 机型或浏览器打印。验证：前端单测 **23/23**、`npm run build` 通过；Playwright 注入假 BLE 设备跑通配对 → 测试打印 → 刷新重连 → 断开，并以 mock API 跑通加购 → 现金结算 → 自动出票（含单号 / 店名 / 找零）。**真机打印未验收**（打印机不在身边）。
 - **P1-3**：PWA 离线与同步落地（对齐 PRD 4.17）。`vite-plugin-pwa`（autoUpdate / manifest / 192·512 图标 / 预缓存 58 项壳层 / `/uploads` CacheFirst）+ 纯前端离线层：IndexedDB 存 `catalog`、`payment_accounts` 快照与 `pending_orders` 队列（`clientOrderNo` 主键，含明细/金额/经办人/attempts/lastError/status）；收银台断网回落快照并显示 Offline 横幅，条码支持本地兜底；结算离线或请求超时自动入队并提示「联网后自动上传」，二维码渠道离线时明确提示无凭证；同步引擎在启动 / `online` / 30s 轮询时串行补传，成功出队、4xx 标记 failed、401 停止、网络错误保留 pending；设置页新增 Offline Orders（待传/失败计数、最近错误、单条重试/放弃、全部失败重试、他班次归属提示），交班与退出登录前提示未上传订单。新增 `web/src/offline/db.ts`、`sync.ts`、`errors.ts`、`stores/offline.ts`、`views/OfflineOrdersView.vue`，`http.ts` 错误附带状态码；新增 Vitest + fake-indexeddb 单测 12 项。验收：`npm test` 12/12、后端 e2e 103/103、`npm run build` 通过；Playwright 实测断网刷新仍可浏览/收银/入队，恢复网络后 1 单自动补传且服务端仅落一单、库存流水正确。
