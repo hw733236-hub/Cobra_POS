@@ -126,6 +126,7 @@ function go(path: string): void {
     </van-cell-group>
 
     <van-cell-group v-if="auth.role === 'manager'" inset class="settings__group">
+      <van-cell title="Finance" is-link @click="go('/finance')" />
       <van-cell
         title="Staff management"
         is-link
