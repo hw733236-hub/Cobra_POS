@@ -22,6 +22,7 @@ import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
 import {
   isProductSoldOut,
+  matchesProductKeyword,
   productCategoryName,
   productStockLabel,
 } from '@/utils/product';
@@ -41,18 +42,21 @@ const selectedProduct = ref<ProductDto | null>(null);
 
 // 收银台预加载全量在售商品，分类/关键词在当前班次内本地过滤（便于离线）
 const visibleProducts = computed(() => {
-  const kw = keyword.value.trim().toLowerCase();
-  return products.value.filter((product) => {
+  const kw = keyword.value.trim();
+  const code = Number(kw.replace(/^#/, ''));
+  const exactProduct =
+    kw && Number.isInteger(code) && code > 0
+      ? products.value.find((product) => product.id === code)
+      : undefined;
+  const source = exactProduct ? [exactProduct] : products.value;
+  return source.filter((product) => {
     if (
       activeCategory.value !== null &&
       product.categoryId !== activeCategory.value
     ) {
       return false;
     }
-    if (kw && !product.name.toLowerCase().includes(kw)) {
-      return false;
-    }
-    return true;
+    return matchesProductKeyword(product, kw);
   });
 });
 
@@ -266,8 +270,8 @@ function onScanError(message: string): void {
         v-model="keyword"
         type="search"
         class="register__search-input"
-        placeholder="Search product or scan"
-        aria-label="Search products"
+        placeholder="Search name, barcode or product #"
+        aria-label="Search products by name, barcode or product number"
       />
       <button
         type="button"
@@ -477,6 +481,10 @@ function onScanError(message: string): void {
           </span>
 
           <div class="productinfo__specs">
+            <div class="productinfo__spec productinfo__spec--wide">
+              <span class="productinfo__spec-label">Product #</span>
+              <span class="productinfo__spec-value">#{{ selectedProduct.id }}</span>
+            </div>
             <div class="productinfo__spec">
               <span class="productinfo__spec-label">Unit</span>
               <span class="productinfo__spec-value">{{ selectedProduct.unit || 'pc' }}</span>
@@ -1262,6 +1270,10 @@ function onScanError(message: string): void {
   padding: 10px 12px;
   border-radius: var(--md-shape-md);
   background: var(--md-surface-container);
+}
+
+.productinfo__spec--wide {
+  grid-column: 1 / -1;
 }
 
 .productinfo__spec-label {

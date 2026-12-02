@@ -140,6 +140,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **商品搜索支持名称 / 条码 / 商品编号**：收银台与 Products 搜索框提示统一为 `Search name, barcode or product #`；收银台本地搜索新增条码与商品编号匹配，纯数字或 `#<id>` 命中商品编号时优先只返回该商品，避免条码子串干扰；Products 接口 `keyword` 先按商品编号精确匹配（存在即只返回该商品），否则继续按名称 / 条码模糊查询；Products 卡片副标题展示 `#<id>`，收银台商品详情新增 `Product #`。验证：前端单测 **35/35**、后端 e2e **125/125**、前后端 `npm run build` 通过（PWA 70 项 2431.82 KiB）；Playwright 以 Americano（id 1、条码 `6901234567890`）实测名称 / 条码 / `1` / `#1` 均只命中 1 条、无匹配为 0 条，两页占位文案正确，控制台无错误。
+
 - **Orders / Products 列表卡片化**：Orders 按参考图改为浅蓝 `Download today's orders` 胶囊按钮（`primary-container`、56px 高）、独立 24px 圆角订单卡、12px 卡间距；卡内显示 `Order #<id>`、`时间 · MMK 金额 · 收款方式` 与右侧箭头，退款标签保留；`This Week` 文案改为 `This week`。Products 同步改为独立圆角卡、12px 外留白与 12px 卡间距，搜索框与分类 chips 左右对齐 12px；桌面端两页列表统一为 976px 内容宽、24px 外边距。验证：前端单测 **34/34**、后端 e2e **124/124**、`npm run build` 通过（PWA 70 项 2431.19 KiB）；Playwright 在 390×844 与 1280×900 下确认订单卡 366×76 / 桌面 976×76、24px 圆角、12px 间隙、下载按钮 56px 高，Products 卡片同宽同间距，控制台无错误。
 
 - **悬浮导航与页面精简**：桌面顶部导航改为悬浮胶囊条（距顶 12px、最大宽 1180px、`border-radius: 50px`、描边与投影），移动端底部导航同步改为左右各留 12px 的悬浮胶囊（高 64px、`border-radius: 50px`），并按新高度调整 `page--tabbed` 顶部留白；新增 `--cobra-nav-shadow` 明暗主题投影。Orders 与 Products 页面删除重复的 `Open navigation` 汉堡按钮及对应 action sheet（导航已由顶部/底部导航承担）。验证：前端单测 **34/34**、后端 e2e **124/124**、`npm run build` 通过（PWA 70 项 2431.13 KiB）；Playwright 在 1280×900、1024×768、390×844 下确认导航位置、圆角 50px、阴影与无溢出，Orders / Products 无汉堡按钮，控制台无错误。

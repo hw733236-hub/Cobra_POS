@@ -178,8 +178,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
         v-model="keyword"
         type="search"
         class="products__search-input"
-        placeholder="Search name or barcode"
-        aria-label="Search products"
+        placeholder="Search name, barcode or product #"
+        aria-label="Search products by name, barcode or product number"
       />
     </div>
 
@@ -232,7 +232,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
         <span class="product__body">
           <span class="product__name">{{ product.name }}</span>
           <span class="product__meta">
-            {{ product.category?.name || 'Uncategorized' }}
+            #{{ product.id }} · {{ product.category?.name || 'Uncategorized' }}
             <span v-if="!product.onSale" class="product__off">Off sale</span>
           </span>
         </span>

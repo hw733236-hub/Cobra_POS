@@ -29,9 +29,20 @@ export class ProductsService {
       where.onSale = query.onSale;
     }
     if (query.keyword) {
+      const keyword = query.keyword.trim();
+      const productNo = Number(keyword.replace(/^#/, ''));
+      if (Number.isInteger(productNo) && productNo > 0) {
+        const exactProduct = await this.prisma.product.findFirst({
+          where: { ...where, id: productNo },
+          include: { category: CATEGORY_SELECT },
+        });
+        if (exactProduct) {
+          return { items: [exactProduct], total: 1, page, pageSize };
+        }
+      }
       where.OR = [
-        { name: { contains: query.keyword } },
-        { barcode: { contains: query.keyword } },
+        { name: { contains: keyword } },
+        { barcode: { contains: keyword } },
       ];
     }
 

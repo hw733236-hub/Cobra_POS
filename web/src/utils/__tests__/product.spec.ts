@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isProductSoldOut,
+  matchesProductKeyword,
   productCategoryName,
   productStockLabel,
 } from '@/utils/product';
@@ -34,5 +35,15 @@ describe('product card helpers', () => {
   it('formats the stock line for the product detail sheet', () => {
     expect(productStockLabel({ stock: 127 })).toBe('127 in stock');
     expect(productStockLabel({ stock: 0 })).toBe('Sold out');
+  });
+
+  it('matches products by name, barcode or product number', () => {
+    const product = { id: 12, name: 'Caffe Latte', barcode: '9000000000022' };
+    expect(matchesProductKeyword(product, 'latte')).toBe(true);
+    expect(matchesProductKeyword(product, '9000000')).toBe(true);
+    expect(matchesProductKeyword(product, '12')).toBe(true);
+    expect(matchesProductKeyword(product, '#12')).toBe(true);
+    expect(matchesProductKeyword(product, '1')).toBe(false);
+    expect(matchesProductKeyword(product, '')).toBe(true);
   });
 });

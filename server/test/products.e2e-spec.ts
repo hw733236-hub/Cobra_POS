@@ -230,6 +230,39 @@ describe('Categories / Products / Uploads (e2e)', () => {
       expect(res.body.data.items[0].name).toBe('E2E Product');
     });
 
+    it('关键词支持商品名称、条码与商品编号', async () => {
+      const byName = await request(server)
+        .get('/api/products')
+        .query({ categoryId, keyword: 'E2E Product' })
+        .set(auth(staffToken))
+        .expect(200);
+      expect(byName.body.data.items[0].name).toBe('E2E Product');
+
+      const byBarcode = await request(server)
+        .get('/api/products')
+        .query({ categoryId, keyword: '9000000000001' })
+        .set(auth(staffToken))
+        .expect(200);
+      expect(byBarcode.body.data.items[0].id).toBe(productId);
+      expect(byBarcode.body.data.total).toBe(1);
+
+      const byProductNo = await request(server)
+        .get('/api/products')
+        .query({ categoryId, keyword: String(productId) })
+        .set(auth(staffToken))
+        .expect(200);
+      expect(byProductNo.body.data.items[0].id).toBe(productId);
+      expect(byProductNo.body.data.total).toBe(1);
+
+      const byHashProductNo = await request(server)
+        .get('/api/products')
+        .query({ categoryId, keyword: `#${productId}` })
+        .set(auth(staffToken))
+        .expect(200);
+      expect(byHashProductNo.body.data.items[0].id).toBe(productId);
+      expect(byHashProductNo.body.data.total).toBe(1);
+    });
+
     it('按 id 与条码查询商品', async () => {
       const byId = await request(server)
         .get(`/api/products/${productId}`)
