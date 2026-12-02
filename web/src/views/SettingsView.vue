@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { showConfirmDialog } from 'vant';
 
 import { getStore } from '@/api/store';
 import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { usePrinterStore } from '@/stores/printer';
 
@@ -12,6 +14,7 @@ const OFFLINE_KEY = 'cobra_offline_mode';
 
 const router = useRouter();
 const auth = useAuthStore();
+const cart = useCartStore();
 const offline = useOfflineStore();
 const printer = usePrinterStore();
 
@@ -123,6 +126,30 @@ function syncNow(): void {
 
 function go(path: string): void {
   void router.push(path);
+}
+
+async function signOut(): Promise<void> {
+  if (offline.queuedTotal > 0) {
+    try {
+      await showConfirmDialog({
+        title: 'Offline orders pending',
+        message: `${offline.queuedTotal} order(s) are waiting to upload. Sign out anyway? They will upload next time you sign in to this account.`,
+      });
+    } catch {
+      return;
+    }
+  }
+  try {
+    await showConfirmDialog({
+      title: 'Sign out',
+      message: 'Sign out of Cobra POS?',
+    });
+  } catch {
+    return;
+  }
+  cart.clear();
+  auth.clear();
+  await router.replace('/login');
 }
 </script>
 
@@ -349,6 +376,20 @@ function go(path: string): void {
           <button
             type="button"
             class="settings__row"
+            @click="go('/settings/categories')"
+          >
+            <span class="settings__row-icon md-icon">category</span>
+            <span class="settings__row-body">
+              <span class="settings__row-title">Categories</span>
+              <span class="settings__row-support"
+                >Add, rename and reorder product tabs</span
+              >
+            </span>
+            <span class="md-icon settings__chevron">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            class="settings__row"
             @click="go('/finance')"
           >
             <span class="settings__row-icon md-icon">monitoring</span>
@@ -367,6 +408,28 @@ function go(path: string): void {
             <span class="settings__row-body">
               <span class="settings__row-title">Staff management</span>
               <span class="settings__row-support">Accounts and access</span>
+            </span>
+            <span class="md-icon settings__chevron">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="settings__section">
+        <div class="settings__section-head">
+          <h2>Account</h2>
+        </div>
+        <div class="settings__group">
+          <button
+            type="button"
+            class="settings__row settings__row--danger"
+            @click="signOut"
+          >
+            <span class="settings__row-icon md-icon">logout</span>
+            <span class="settings__row-body">
+              <span class="settings__row-title">Sign out</span>
+              <span class="settings__row-support"
+                >Signed in as {{ auth.displayName || 'current user' }}</span
+              >
             </span>
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
@@ -628,6 +691,15 @@ function go(path: string): void {
 
 .settings__row--static:hover {
   background: transparent;
+}
+
+.settings__row--danger .settings__row-icon {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.settings__row--danger .settings__row-title {
+  color: var(--md-error);
 }
 
 .settings__row-icon {

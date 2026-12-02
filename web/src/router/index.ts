@@ -71,6 +71,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Settings' },
   },
   {
+    path: '/settings/categories',
+    name: 'settings-categories',
+    component: () => import('@/views/CategoriesView.vue'),
+    meta: { title: 'Categories' },
+  },
+  {
     path: '/settings/store',
     name: 'settings-store',
     component: () => import('@/views/StoreInfoView.vue'),

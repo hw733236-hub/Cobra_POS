@@ -6,7 +6,7 @@ const route = useRoute();
 const router = useRouter();
 
 const tabs = [
-  { label: 'Register', to: '/register', icon: 'point_of_sale' },
+  { label: 'POS', to: '/register', icon: 'point_of_sale' },
   { label: 'Orders', to: '/orders', icon: 'receipt_long' },
   { label: 'Products', to: '/products', icon: 'inventory_2' },
   { label: 'Settings', to: '/settings', icon: 'settings' },

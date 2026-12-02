@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import type { ActionSheetAction } from 'vant';
 import {
-  showConfirmDialog,
-  showDialog,
   showFailToast,
   showSuccessToast,
   showToast,
@@ -13,19 +10,17 @@ import {
 import type { CategoryDto } from '@/api/categories';
 import { getCatalog } from '@/api/catalog';
 import { getProductByBarcode, type ProductDto } from '@/api/products';
-import { getCurrentShift, startShift } from '@/api/shifts';
+import { startShift } from '@/api/shifts';
 import BarcodeScanner from '@/components/BarcodeScanner.vue';
 import TabBar from '@/components/TabBar.vue';
 import {
   readCatalogSnapshot,
   saveCatalogSnapshot,
 } from '@/offline/db';
-import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
 
-const auth = useAuthStore();
 const cart = useCartStore();
 const offline = useOfflineStore();
 const router = useRouter();
@@ -36,12 +31,6 @@ const loading = ref(false);
 const keyword = ref('');
 const activeCategory = ref<number | null>(null);
 const showScanner = ref(false);
-const showMenu = ref(false);
-
-const menuActions: ActionSheetAction[] = [
-  { name: 'Current shift' },
-  { name: 'Sign out' },
-];
 
 // 收银台预加载全量在售商品，分类/关键词在当前班次内本地过滤（便于离线）
 const visibleProducts = computed(() => {
@@ -223,88 +212,15 @@ function goCheckout(): void {
 function onScanError(message: string): void {
   showFailToast(message || 'Camera unavailable');
 }
-
-function onAddMember(): void {
-  void showDialog({
-    title: 'Add member',
-    message:
-      'Member accounts and loyalty points are not configured for this store yet. Ask the owner to enable the customer programme first.',
-    confirmButtonText: 'Got it',
-  });
-}
-
-async function onMenuSelect(action: ActionSheetAction): Promise<void> {
-  showMenu.value = false;
-  if (action.name === 'Sign out') {
-    await signOut();
-    return;
-  }
-  try {
-    const shift = await getCurrentShift();
-    if (!shift) {
-      showDialog({ title: 'Current shift', message: 'No active shift' });
-      return;
-    }
-    const startedAt = new Date(shift.startedAt).toLocaleString();
-    showDialog({
-      title: 'Current shift',
-      message: `Started ${startedAt} · ${shift.orderCount} orders · ${formatMoney(shift.totalFen)}`,
-    });
-  } catch (error) {
-    showFailToast(
-      error instanceof Error ? error.message : 'Failed to load shift',
-    );
-  }
-}
-
-async function signOut(): Promise<void> {
-  if (offline.queuedTotal > 0) {
-    try {
-      await showConfirmDialog({
-        title: 'Offline orders pending',
-        message: `${offline.queuedTotal} order(s) are waiting to upload. Sign out anyway? They will upload next time you sign in to this account.`,
-      });
-    } catch {
-      return;
-    }
-  }
-  try {
-    await showConfirmDialog({
-      title: 'Sign out',
-      message: 'Sign out of Cobra POS?',
-    });
-  } catch {
-    return;
-  }
-  cart.clear();
-  auth.clear();
-  await router.replace('/login');
-}
 </script>
 
 <template>
   <div class="page register page--tabbed">
     <header class="register__appbar">
-      <button
-        type="button"
-        class="m3-icon-btn"
-        aria-label="Open shift menu"
-        @click="showMenu = true"
-      >
-        <span class="md-icon">menu</span>
-      </button>
       <div class="register__appbar-title">
-        <h1>Register</h1>
+        <h1>Cobra POS</h1>
         <span>Main store</span>
       </div>
-      <button
-        type="button"
-        class="m3-icon-btn"
-        aria-label="Add member"
-        @click="onAddMember"
-      >
-        <span class="md-icon">person_add</span>
-      </button>
     </header>
 
     <div v-if="!offline.online" class="register__offline">
@@ -471,13 +387,6 @@ async function signOut(): Promise<void> {
         Checkout
       </button>
     </div>
-
-    <van-action-sheet
-      v-model:show="showMenu"
-      :actions="menuActions"
-      cancel-text="Cancel"
-      @select="onMenuSelect"
-    />
 
     <BarcodeScanner
       v-model:show="showScanner"
