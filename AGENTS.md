@@ -12,7 +12,8 @@
 - 并发保障：订单号唯一 + 库存扣减走服务端事务与行锁；离线订单以 `client_order_no` 幂等去重。
 - 部署环境：单门店、本地内网部署；PWA / 摄像头 / 蓝牙需内网 HTTPS。
 - 已知环境适配：本机 Windows Application Control 策略会拦截 Rollup 原生命令，`web` 暂以 `rollup` 的 WASM 别名（`npm:@rollup/wasm-node`）替代，普通环境亦可正常工作。
-- Prisma 迁移：`server/prisma/migrations/0_init` 为初始迁移；本地库 `cobra_pos`（WAMP MySQL 8.4.7，`D:\wamp64`）已执行迁移并灌入种子数据，新增迁移后执行 `npx prisma migrate deploy` 与 `npm run prisma:seed`。
+- Prisma 迁移：`server/prisma/migrations/0_init` 为初始迁移，`1_add_foreign_keys` 补齐 12 条外键（幂等，约束已存在时跳过）；本地库 `cobra_pos` 已执行迁移并灌入种子数据，新增迁移后执行 `npx prisma migrate deploy` 与 `npm run prisma:seed`。
+- 本机 MySQL 端口冲突：WAMP MySQL 8.4.7（`D:\wamp64`）与 Laragon MySQL（`C:\laragon`）均配置 3306，`laragon.exe` 会自动拉起其 MySQL 抢占端口。当前 `cobra_pos` 位于 Laragon 实例（`C:/laragon/data/mysql-8`）；如需改回 WAMP，先停止 Laragon 的 MySQL 再启动 `wampmysqld64`（需管理员），并执行 `npx prisma migrate deploy`。
 
 # 里程碑进度
 
@@ -28,42 +29,36 @@
 | P0-7 | 设置 / 门店信息 / 交班对账 | ✅ 已完成 |
 | P0-8 | 桌面端响应式布局 | ✅ 已完成 |
 | P1-1 | 库存与进销存 | ✅ 已完成 |
-| P1-2 | 采购与供应链 | ⏭ 下一步 |
-| P1-3 | PWA 离线与同步 | ⬜ 待开始 |
+| P1-2 | 采购与供应链 | ✅ 已完成 |
+| P1-3 | PWA 离线与同步 | ⏭ 下一步 |
 | P1-4 | 蓝牙热敏打印 | ⬜ 待开始 |
 | P1-5 | 退款 | ⬜ 待开始 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P1-2（采购与供应链）
+# 下一步计划：P1-3（PWA 离线与同步）
 
-**目标**：管理供应商与采购流程，采购到货自动入库，对齐 PRD 4.16。数据模型 `Supplier`（`name/contact/phone/address/note/status`）、`PurchaseOrder`（`no/supplierId/status/totalFen/createdBy`）、`PurchaseItem`（`productId/qty/priceFen/receivedQty`）与 `PurchaseStatus`（`pending/partial/done/canceled`）已就绪，无需新增迁移；到货入库复用 P1-1 的 `lockProduct` 行锁助手与 `StockLog(purchase_in)`。
+**目标**：断网时收银台仍可浏览商品并下单，恢复网络后自动补传，对齐 PRD 4.17（及 AGENTS 环境约定：PWA 需内网 HTTPS）。
 
-**后端（server/）**
-1. 新增 `SuppliersModule`：
-   - `GET /api/suppliers`：供应商列表（分页 + 关键词 + `status` 过滤），登录可读。
-   - `POST /api/suppliers` / `PATCH /api/suppliers/:id`：新增 / 编辑（名称、联系人、电话、地址、备注、启用状态），写操作限 `manager`。
-   - `PATCH /api/suppliers/:id/status`（或并入 PATCH）：启用 / 停用。
-2. 新增 `PurchasesModule`（采购单）：
-   - `POST /api/purchases`：创建采购单 `{ supplierId, items: [{ productId, qty, priceFen }] }` → 生成唯一单号、`totalFen = Σ(qty × priceFen)`、状态 `pending`，限 `manager`。
-   - `GET /api/purchases`：分页 + 供应商 / 状态 / 时间过滤（含供应商与明细）。
-   - `GET /api/purchases/:id`：详情（含明细与商品名）。
-   - `POST /api/purchases/:id/receive`：到货收货 `{ items: [{ productId, qty }] }`（支持部分收货）→ **事务 + 行锁**下 `product.stock += qty`、按进价更新 `costFen`、写 `StockLog(purchase_in, refType='purchase', refId)`、累加 `PurchaseItem.receivedQty`，并按收货情况推进状态为 `partial` / `done`；已 `done` / `canceled` 不可再收（409）。
-   - `POST /api/purchases/:id/cancel`：取消未收货或部分收货的采购单（已完成不可取消，409）。
-   - `GET /api/purchases/export`：按时间范围导出 CSV（沿用 P0-6 的 UTF-8 BOM 写法）。
-   - 写操作限 `manager`；查询登录可读。
-3. 测试：e2e 覆盖供应商 CRUD 与启用/停用、采购单创建与金额计算、部分收货/全部收货后库存与 `purchase_in` 流水正确、成本价更新、状态流转（pending → partial → done）、超量收货 400、已取消/已完成再收货 409、CSV 导出、店员写操作 403 / 无 token 401。
+**接入与缓存**
+1. `vite-plugin-pwa`：`manifest`（店名 / 图标 / `standalone` / 主题色）、`registerType: autoUpdate`，Service Worker 预缓存壳层（HTML / JS / CSS / 字体）。
+2. 数据缓存：`catalog` 与 `GET /api/products` 响应写入 IndexedDB（Catalog 快照 + 更新时间），Switcher 离线时回落快照；`/uploads` 商品图走 CacheFirst。
+3. 在线 / 离线状态：`useOnline` 组合 `navigator.onLine` 与请求失败探测，收银台顶部显示 Offline 横幅，结算按钮不禁用。
 
-**前端（web/）**
-1. `SuppliersView`（替换占位页）：供应商列表（名称 / 联系人 / 电话 / 状态）+ 关键词搜索 + 启用或停用；新增 / 编辑浮层（`manager` 可写，店员只读）。
-2. `PurchasesView`（替换占位页）：采购单列表（单号 / 供应商 / 金额 / 状态 / 时间）+ 状态与供应商筛选；新建采购单（选供应商 → 选商品 / 数量 / 进价 → 显示合计）；详情浮层含明细与收货入口。
-3. 收货浮层：逐项录入本次收货数量（≤ 未收数量），部分收货后状态显示 `Partial`，全部收完显示 `Done`。
-4. `web/src/api/suppliers.ts` / `web/src/api/purchases.ts`；设置页新增「Suppliers」「Purchases」入口（或并入库存区）。
-5. 补货联动：库存总览低库存项可「一键加入采购单」（跳转新建采购单并预填商品）；宽屏沿用 `page--narrow`。
+**离线订单队列**
+1. IndexedDB（推荐 `idb`）建 `pending_orders` 表：`clientOrderNo`（UUID，作主键）+ 订单快照 + `createdAt` + `attempts` / `lastError`。
+2. 离线结算：沿用现有 `clientOrderNo` 幂等（服务端 P0-5 已支持），本地落队列后立即清空购物车并提示「已保存，联网后自动上传」；离线订单归属 `pending`，不扣本地库存（仅展示预警）。
+3. 同步：`online` 事件 + 启动时 + 每 30s 轮询，逐条 `POST /api/orders`；成功删除队列项，`200/201` 幂等视为成功；`400`（库存不足 / 数据非法）转「失败待处理」，`401` 暂停同步并提示重新登录。
+4. 同步结果提示与重试入口（设置页或收银台角标），展示待传 / 失败条数与最近错误；失败项支持手动重试 / 放弃。
 
-**验收**：可维护供应商并启用 / 停用；可创建采购单并按单收货（支持部分收货）后库存、成本与 `purchase_in` 流水一致；采购单状态随收货流转；可按供应商 / 状态 / 时间查询并导出 CSV；低库存商品可一键加入采购单。
+**验收**
+1. 断网后刷新页面仍可进入收银台、浏览快照商品并完成结算，订单进入队列。
+2. 恢复网络后队列自动补传，订单号与 `clientOrderNo` 一致、服务端仅落一单，库存与流水正确。
+3. 待传 / 失败数量与错误可查看，可手动重试；重复刷新不丢队列。
+4. 在线路径回归不受影响（e2e 全绿 + `npm run build` 通过）。
 
 # 变更日志
 
+- **P1-2**：采购与供应链落地（对齐 PRD 4.16）。后端新增 `SuppliersModule`（`GET /api/suppliers` 分页 + 关键词 / 状态过滤，`POST` / `PATCH` 新增编辑与启停，写操作限 `manager`）与 `PurchasesModule`（`POST /api/purchases` 生成唯一单号并服务端算合计、`GET /api/purchases` 分页 + 供应商 / 状态 / 时间过滤、`GET /:id`、`POST /:id/receive` 事务内**行锁**增库存 + 按进价更新 `costFen` + 写 `StockLog(purchase_in)` + 累加 `receivedQty` 并推进 `pending → partial → done`、`POST /:id/cancel`、`GET /export` UTF-8 BOM CSV）。新增幂等迁移 `1_add_foreign_keys` 补齐 12 条外键（修复本地库历史 MyISAM 建表导致外键缺失），并修正 orders / inventory / shifts 套件清理逻辑（兜底删除测试用户名下订单、删商品前清理 `stock_log`、开班前清理遗留未结束班次）。前端重写 `SuppliersView`（列表 / 搜索 / 启停 / 新增编辑浮层）与 `PurchasesView`（状态与供应商筛选、新建采购单、详情、部分收货「Fill all」、取消、CSV 导出、低库存跳转预填），新增 `api/suppliers.ts` / `api/purchases.ts`，设置页加入 Purchases / Suppliers 入口，`InventoryView` 行操作新增「Add to purchase」。后端 e2e **103/103**（9 套件，新增 `purchases.e2e-spec.ts` 18 项，连续两轮全绿），前端 `npm run build` 通过。
 - **P1-1**：库存与进销存落地（对齐 PRD 4.15，基础版单仓库）。后端新增 `InventoryModule`（`GET /api/inventory` 总览含当前库存 / 成本价 / 库存金额 = 成本价 × 库存 / 安全库存，分页 + 关键词 / 分类 / `lowStock` 过滤且低库存标记 `lowStock`；`POST /api/inventory/in|out|check` 写操作限 `manager`，入库可同步更新成本价、出库不足 400「库存不足」、盘点仅对差异项写流水；`GET /api/inventory/logs` 流水含商品与经办人，按 `productId` / `type` / 时间过滤），新增行锁助手 `common/prisma-lock.ts`（`SELECT ... FOR UPDATE`）；`OrdersService.create` 改造为事务内**行锁扣减库存**并写 `StockLog(sale_out, refType='order')`，库存不足整单回滚。前端重写 `InventoryView`（库存总览列表 + 低于安全库存高亮 / `Low` 角标 + 关键词搜索 + `Low stock only` 过滤 + 行操作浮层：手动入库 / 出库 / 盘点 / 库存流水）、新增 `api/inventory.ts`，设置页新增「Inventory」入口。后端 e2e **85/85**（8 套件，新增 `inventory.e2e-spec.ts` 16 项）通过，前端 `npm run build` 通过。
 - **P0-8**：桌面端响应式布局落地（对齐 PRD 4.19）。以纯 CSS 媒体查询（`@media (min-width: 1024px)`）实现同一套 Web 的桌面适配，不改动任何脚本逻辑：`global.css` 桌面外壳改为 `#app` 全宽并新增 `.page--tabbed`（固定顶栏预留 56px）与 `.page--narrow`（内容限宽 1024px 居中）；`TabBar` 在移动端维持底部 `van-tabbar`，桌面端隐藏底部栏并切换为固定顶部导航 `topnav`；`RegisterView` 收银台桌面端改为三栏（左分类 200px 纵向列表 / 中商品网格 `repeat(auto-fill, minmax(150px, 1fr))` 多列 / 右常驻购物车 340px 含明细 + 合计 + 结算，移动端保留底部 `.cartbar`）；`OrdersView`/`ProductsView`/`SettingsView` 加 `page--tabbed page--narrow`，其余子页（订单详情、结算、商品详情/编辑、门店信息、收款账号、交班对账、员工、修改密码等）加 `page--narrow`。无后端改动；前端 `npm run build` 通过。
 - **P0-7**：设置 / 门店信息 / 交班对账落地。后端新增 `StoreModule`（`GET /api/store` 登录可读、`PATCH /api/store` 限 manager，空白字段落 null，`Store` 单条记录 `findFirst orderBy id asc`）；`ShiftsModule.end()` 改造为**交班对账**（入参 `{ cashCountedFen, diffNote? }`，实盘现金为空 400、差异非 0 无备注 400、重复交班 409、非本人 403；`buildSummary` 新增 `cashRefundFen`/`expectedCashFen`，落库各渠道收款 + 退款 + 订单数 + `cashCountedFen`/`cashDiffFen`/`diffNote`）。前端重写 `SettingsView`（打印小票 / 离线模式开关 + 门店信息 / 收款账号 / 交班对账入口 + 仅店长可见员工管理 + 关于版本号）、`StoreInfoView`（只读展示 + 复制地址 + 店长编辑浮层）、`ShiftCloseView`（本班次汇总 → 录入实盘现金 → 实时差异 Matched/Over/Short → 备注校验 → 二次确认交班 → 清会话回登录）、`StaffView`（员工列表 + 新增店员展示账号/初始密码 + 重置密码 / 启用停用，店长行不可操作）、`PaymentAccountsView`（4 渠道开关 + 商户号 / 二维码上传，店员只读）；新增 `api/store.ts`、`api/users.ts`，`api/shifts.ts` 补 `endShift`/`ShiftCloseResultDto`。后端 e2e **69/69**（7 套件）通过，前端 `npm run build` 通过。
