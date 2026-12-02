@@ -11,6 +11,7 @@
 - 权限校验以服务端为准，前端仅做展示控制。
 - 并发保障：订单号唯一 + 库存扣减走服务端事务与行锁；离线订单以 `client_order_no` 幂等去重。
 - 部署环境：单门店、本地内网部署；PWA / 摄像头 / 蓝牙需内网 HTTPS。
+- 离线能力：`vite-plugin-pwa` 生成 Service Worker（HTTPS 或 localhost 生效），IndexedDB 保存目录 / 收款渠道快照与 `pending_orders` 队列；前端单测 `cd web && npm test`（Vitest + fake-indexeddb）。
 - 已知环境适配：本机 Windows Application Control 策略会拦截 Rollup 原生命令，`web` 暂以 `rollup` 的 WASM 别名（`npm:@rollup/wasm-node`）替代，普通环境亦可正常工作。
 - Prisma 迁移：`server/prisma/migrations/0_init` 为初始迁移，`1_add_foreign_keys` 补齐 12 条外键（幂等，约束已存在时跳过）；本地库 `cobra_pos` 已执行迁移并灌入种子数据，新增迁移后执行 `npx prisma migrate deploy` 与 `npm run prisma:seed`。
 - 本机 MySQL 端口冲突：WAMP MySQL 8.4.7（`D:\wamp64`）与 Laragon MySQL（`C:\laragon`）均配置 3306，`laragon.exe` 会自动拉起其 MySQL 抢占端口。当前 `cobra_pos` 位于 Laragon 实例（`C:/laragon/data/mysql-8`）；如需改回 WAMP，先停止 Laragon 的 MySQL 再启动 `wampmysqld64`（需管理员），并执行 `npx prisma migrate deploy`。
@@ -30,34 +31,29 @@
 | P0-8 | 桌面端响应式布局 | ✅ 已完成 |
 | P1-1 | 库存与进销存 | ✅ 已完成 |
 | P1-2 | 采购与供应链 | ✅ 已完成 |
-| P1-3 | PWA 离线与同步 | ⏭ 下一步 |
-| P1-4 | 蓝牙热敏打印 | ⬜ 待开始 |
+| P1-3 | PWA 离线与同步 | ✅ 已完成 |
+| P1-4 | 蓝牙热敏打印 | ⏭ 下一步 |
 | P1-5 | 退款 | ⬜ 待开始 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P1-3（PWA 离线与同步）
+# 下一步计划：P1-4（蓝牙热敏打印）
 
-**目标**：断网时收银台仍可浏览商品并下单，恢复网络后自动补传，对齐 PRD 4.17（及 AGENTS 环境约定：PWA 需内网 HTTPS）。
+**目标**：结算成功后通过 Web Bluetooth 连接 58mm ESC/POS 热敏打印机打印小票，对齐 PRD 4.18；需内网 HTTPS。
 
-**接入与缓存**
-1. `vite-plugin-pwa`：`manifest`（店名 / 图标 / `standalone` / 主题色）、`registerType: autoUpdate`，Service Worker 预缓存壳层（HTML / JS / CSS / 字体）。
-2. 数据缓存：`catalog` 与 `GET /api/products` 响应写入 IndexedDB（Catalog 快照 + 更新时间），Switcher 离线时回落快照；`/uploads` 商品图走 CacheFirst。
-3. 在线 / 离线状态：`useOnline` 组合 `navigator.onLine` 与请求失败探测，收银台顶部显示 Offline 横幅，结算按钮不禁用。
-
-**离线订单队列**
-1. IndexedDB（推荐 `idb`）建 `pending_orders` 表：`clientOrderNo`（UUID，作主键）+ 订单快照 + `createdAt` + `attempts` / `lastError`。
-2. 离线结算：沿用现有 `clientOrderNo` 幂等（服务端 P0-5 已支持），本地落队列后立即清空购物车并提示「已保存，联网后自动上传」；离线订单归属 `pending`，不扣本地库存（仅展示预警）。
-3. 同步：`online` 事件 + 启动时 + 每 30s 轮询，逐条 `POST /api/orders`；成功删除队列项，`200/201` 幂等视为成功；`400`（库存不足 / 数据非法）转「失败待处理」，`401` 暂停同步并提示重新登录。
-4. 同步结果提示与重试入口（设置页或收银台角标），展示待传 / 失败条数与最近错误；失败项支持手动重试 / 放弃。
+**范围**
+1. 打印服务：封装 ESC/POS 指令（初始化 / 对齐 / 加粗 / 切纸），首次从设置页选择设备并缓存 `deviceId`，断线可重连。
+2. 小票内容：店名 / 地址 / 单号 / 时间 / 收银员 / 明细（名称 × 数量 金额）/ 合计 / 收款方式 / 找零；离线订单补传成功后同样可打印。
+3. 触发与降级：结算成功自动打印（设置页可开关），失败仅 toast 不阻塞下单；不支持 Web Bluetooth 的浏览器回退 `window.print()` 或提示。
+4. 设置页新增 “Printer”：配对 / 测试打印 / 断开，显示当前连接状态。
 
 **验收**
-1. 断网后刷新页面仍可进入收银台、浏览快照商品并完成结算，订单进入队列。
-2. 恢复网络后队列自动补传，订单号与 `clientOrderNo` 一致、服务端仅落一单，库存与流水正确。
-3. 待传 / 失败数量与错误可查看，可手动重试；重复刷新不丢队列。
-4. 在线路径回归不受影响（e2e 全绿 + `npm run build` 通过）。
+1. Android Chrome + 58mm 蓝牙打印机可配对、测试打印与结算自动出票，文字与金额对齐正确。
+2. 打印失败 / 断连不阻塞订单创建，可手动重打。
+3. 在线与离线结算路径回归通过（e2e 全绿 + `npm run build` 通过）。
 
 # 变更日志
 
+- **P1-3**：PWA 离线与同步落地（对齐 PRD 4.17）。`vite-plugin-pwa`（autoUpdate / manifest / 192·512 图标 / 预缓存 58 项壳层 / `/uploads` CacheFirst）+ 纯前端离线层：IndexedDB 存 `catalog`、`payment_accounts` 快照与 `pending_orders` 队列（`clientOrderNo` 主键，含明细/金额/经办人/attempts/lastError/status）；收银台断网回落快照并显示 Offline 横幅，条码支持本地兜底；结算离线或请求超时自动入队并提示「联网后自动上传」，二维码渠道离线时明确提示无凭证；同步引擎在启动 / `online` / 30s 轮询时串行补传，成功出队、4xx 标记 failed、401 停止、网络错误保留 pending；设置页新增 Offline Orders（待传/失败计数、最近错误、单条重试/放弃、全部失败重试、他班次归属提示），交班与退出登录前提示未上传订单。新增 `web/src/offline/db.ts`、`sync.ts`、`errors.ts`、`stores/offline.ts`、`views/OfflineOrdersView.vue`，`http.ts` 错误附带状态码；新增 Vitest + fake-indexeddb 单测 12 项。验收：`npm test` 12/12、后端 e2e 103/103、`npm run build` 通过；Playwright 实测断网刷新仍可浏览/收银/入队，恢复网络后 1 单自动补传且服务端仅落一单、库存流水正确。
 - **P1-2**：采购与供应链落地（对齐 PRD 4.16）。后端新增 `SuppliersModule`（`GET /api/suppliers` 分页 + 关键词 / 状态过滤，`POST` / `PATCH` 新增编辑与启停，写操作限 `manager`）与 `PurchasesModule`（`POST /api/purchases` 生成唯一单号并服务端算合计、`GET /api/purchases` 分页 + 供应商 / 状态 / 时间过滤、`GET /:id`、`POST /:id/receive` 事务内**行锁**增库存 + 按进价更新 `costFen` + 写 `StockLog(purchase_in)` + 累加 `receivedQty` 并推进 `pending → partial → done`、`POST /:id/cancel`、`GET /export` UTF-8 BOM CSV）。新增幂等迁移 `1_add_foreign_keys` 补齐 12 条外键（修复本地库历史 MyISAM 建表导致外键缺失），并修正 orders / inventory / shifts 套件清理逻辑（兜底删除测试用户名下订单、删商品前清理 `stock_log`、开班前清理遗留未结束班次）。前端重写 `SuppliersView`（列表 / 搜索 / 启停 / 新增编辑浮层）与 `PurchasesView`（状态与供应商筛选、新建采购单、详情、部分收货「Fill all」、取消、CSV 导出、低库存跳转预填），新增 `api/suppliers.ts` / `api/purchases.ts`，设置页加入 Purchases / Suppliers 入口，`InventoryView` 行操作新增「Add to purchase」。后端 e2e **103/103**（9 套件，新增 `purchases.e2e-spec.ts` 18 项，连续两轮全绿），前端 `npm run build` 通过。
 - **P1-1**：库存与进销存落地（对齐 PRD 4.15，基础版单仓库）。后端新增 `InventoryModule`（`GET /api/inventory` 总览含当前库存 / 成本价 / 库存金额 = 成本价 × 库存 / 安全库存，分页 + 关键词 / 分类 / `lowStock` 过滤且低库存标记 `lowStock`；`POST /api/inventory/in|out|check` 写操作限 `manager`，入库可同步更新成本价、出库不足 400「库存不足」、盘点仅对差异项写流水；`GET /api/inventory/logs` 流水含商品与经办人，按 `productId` / `type` / 时间过滤），新增行锁助手 `common/prisma-lock.ts`（`SELECT ... FOR UPDATE`）；`OrdersService.create` 改造为事务内**行锁扣减库存**并写 `StockLog(sale_out, refType='order')`，库存不足整单回滚。前端重写 `InventoryView`（库存总览列表 + 低于安全库存高亮 / `Low` 角标 + 关键词搜索 + `Low stock only` 过滤 + 行操作浮层：手动入库 / 出库 / 盘点 / 库存流水）、新增 `api/inventory.ts`，设置页新增「Inventory」入口。后端 e2e **85/85**（8 套件，新增 `inventory.e2e-spec.ts` 16 项）通过，前端 `npm run build` 通过。
 - **P0-8**：桌面端响应式布局落地（对齐 PRD 4.19）。以纯 CSS 媒体查询（`@media (min-width: 1024px)`）实现同一套 Web 的桌面适配，不改动任何脚本逻辑：`global.css` 桌面外壳改为 `#app` 全宽并新增 `.page--tabbed`（固定顶栏预留 56px）与 `.page--narrow`（内容限宽 1024px 居中）；`TabBar` 在移动端维持底部 `van-tabbar`，桌面端隐藏底部栏并切换为固定顶部导航 `topnav`；`RegisterView` 收银台桌面端改为三栏（左分类 200px 纵向列表 / 中商品网格 `repeat(auto-fill, minmax(150px, 1fr))` 多列 / 右常驻购物车 340px 含明细 + 合计 + 结算，移动端保留底部 `.cartbar`）；`OrdersView`/`ProductsView`/`SettingsView` 加 `page--tabbed page--narrow`，其余子页（订单详情、结算、商品详情/编辑、门店信息、收款账号、交班对账、员工、修改密码等）加 `page--narrow`。无后端改动；前端 `npm run build` 通过。
