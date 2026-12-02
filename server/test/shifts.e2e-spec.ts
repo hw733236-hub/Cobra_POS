@@ -84,6 +84,11 @@ describe('Shifts / shift close (e2e)', () => {
     });
     createdUserIds.push(manager.id, staff.id);
 
+    // 清理历史运行可能遗留的未结束班次，保证本套件能重新开班
+    await prisma.shift.deleteMany({
+      where: { userId: { in: [manager.id, staff.id] }, status: 'open' },
+    });
+
     const managerLogin = await request(server)
       .post('/api/auth/login')
       .send({ account: MANAGER_ACCOUNT, password: MANAGER_PASSWORD })
@@ -127,12 +132,35 @@ describe('Shifts / shift close (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (createdOrderIds.length > 0) {
+    // 兜底清理归属本套件用户的订单（含明细），避免外键与孤儿数据。
+    const strayOrders =
+      createdUserIds.length > 0
+        ? await prisma.order.findMany({
+            where: { userId: { in: createdUserIds } },
+            select: { id: true },
+          })
+        : [];
+    const allOrderIds = [
+      ...new Set([...createdOrderIds, ...strayOrders.map((order) => order.id)]),
+    ];
+    if (allOrderIds.length > 0) {
       await prisma.orderItem.deleteMany({
-        where: { orderId: { in: createdOrderIds } },
+        where: { orderId: { in: allOrderIds } },
       });
-      await prisma.order.deleteMany({
-        where: { id: { in: createdOrderIds } },
+      await prisma.order.deleteMany({ where: { id: { in: allOrderIds } } });
+    }
+    if (createdProductIds.length > 0 || createdUserIds.length > 0) {
+      await prisma.stockLog.deleteMany({
+        where: {
+          OR: [
+            ...(createdProductIds.length > 0
+              ? [{ productId: { in: createdProductIds } }]
+              : []),
+            ...(createdUserIds.length > 0
+              ? [{ operatorId: { in: createdUserIds } }]
+              : []),
+          ],
+        },
       });
     }
     if (createdProductIds.length > 0) {
@@ -146,9 +174,6 @@ describe('Shifts / shift close (e2e)', () => {
       });
     }
     if (createdUserIds.length > 0) {
-      await prisma.order.deleteMany({
-        where: { userId: { in: createdUserIds } },
-      });
       await prisma.shift.deleteMany({
         where: { userId: { in: createdUserIds } },
       });

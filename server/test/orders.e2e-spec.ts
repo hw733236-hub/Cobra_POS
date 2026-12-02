@@ -141,12 +141,36 @@ describe('Orders (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (createdOrderIds.length > 0) {
+    // 除本套件记录的订单外，兜底清理归属本套件用户的所有订单，
+    // 避免测试用户被删除后留下孤儿订单（外键 order_user_id_fkey 也会拦截）。
+    const strayOrders =
+      createdUserIds.length > 0
+        ? await prisma.order.findMany({
+            where: { userId: { in: createdUserIds } },
+            select: { id: true },
+          })
+        : [];
+    const allOrderIds = [
+      ...new Set([...createdOrderIds, ...strayOrders.map((order) => order.id)]),
+    ];
+    if (allOrderIds.length > 0) {
       await prisma.orderItem.deleteMany({
-        where: { orderId: { in: createdOrderIds } },
+        where: { orderId: { in: allOrderIds } },
       });
-      await prisma.order.deleteMany({
-        where: { id: { in: createdOrderIds } },
+      await prisma.order.deleteMany({ where: { id: { in: allOrderIds } } });
+    }
+    if (createdProductIds.length > 0 || createdUserIds.length > 0) {
+      await prisma.stockLog.deleteMany({
+        where: {
+          OR: [
+            ...(createdProductIds.length > 0
+              ? [{ productId: { in: createdProductIds } }]
+              : []),
+            ...(createdUserIds.length > 0
+              ? [{ operatorId: { in: createdUserIds } }]
+              : []),
+          ],
+        },
       });
     }
     if (createdProductIds.length > 0) {
