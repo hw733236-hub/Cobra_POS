@@ -168,7 +168,7 @@ function exportBalance(): void {
   if (!balance.value) return;
   const rows: (string | number)[][] = [
     ['Balance sheet', formatReportDate(balance.value.asOf)],
-    ['Cash', balance.value.cashFen],
+    ['Cash & equivalents', balance.value.cashFen],
     ['Inventory', balance.value.inventoryFen],
     ['Total assets', balance.value.totalAssetsFen],
     ['Accounts payable', balance.value.accountsPayableFen],
@@ -235,12 +235,12 @@ onMounted(() => {
 
     <template v-if="isManager">
       <div class="finance__range">
-        <label>
+        <label v-if="activeTab !== 'balance'">
           <span>From</span>
           <input v-model="fromDate" type="date" @change="loadAll" />
         </label>
         <label>
-          <span>To</span>
+          <span>{{ activeTab === 'balance' ? 'As of' : 'To' }}</span>
           <input v-model="toDate" type="date" @change="loadAll" />
         </label>
       </div>
@@ -315,6 +315,9 @@ onMounted(() => {
                 Add expense
               </van-button>
             </div>
+            <p class="finance__note">
+              Costs use the current product cost; historical cost snapshots are not kept.
+            </p>
           </template>
         </van-tab>
 
@@ -322,7 +325,7 @@ onMounted(() => {
           <van-loading v-if="loading" class="finance__loading" />
           <template v-else-if="balance">
             <van-cell-group inset title="Assets">
-              <van-cell title="Cash" :value="formatMoney(balance.cashFen)" />
+              <van-cell title="Cash & equivalents" :value="formatMoney(balance.cashFen)" />
               <van-cell title="Inventory" :value="formatMoney(balance.inventoryFen)" />
               <van-cell title="Total assets">
                 <template #value>
@@ -378,7 +381,8 @@ onMounted(() => {
 
             <p class="finance__note">
               As of {{ formatReportDate(balance.asOf) }}. Inventory is valued at current cost.
-              Unfinished purchase orders are shown as accounts payable.
+              Unfinished purchase orders are shown as accounts payable. Opening balances and
+              capital contributions are not tracked.
             </p>
           </template>
         </van-tab>
