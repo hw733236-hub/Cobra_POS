@@ -6,7 +6,7 @@
         <span class="signin__brand-name">Cobra POS</span>
       </div>
 
-      <p class="signin__eyebrow">Staff sign in</p>
+      <p class="signin__eyebrow">Sign In</p>
 
       <form class="signin__form" novalidate @submit.prevent="onSubmit">
         <label
@@ -74,7 +74,7 @@
       </form>
 
       <button type="button" class="signin__forgot" @click="onForgot">
-        Forgot password?
+        Forgot Password? Ask Manager
       </button>
 
       <div class="signin__footer">
