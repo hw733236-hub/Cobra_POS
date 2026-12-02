@@ -20,6 +20,11 @@ import {
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
+import {
+  isProductSoldOut,
+  productCategoryName,
+  productStockLabel,
+} from '@/utils/product';
 
 const cart = useCartStore();
 const offline = useOfflineStore();
@@ -31,6 +36,8 @@ const loading = ref(false);
 const keyword = ref('');
 const activeCategory = ref<number | null>(null);
 const showScanner = ref(false);
+const showProductInfo = ref(false);
+const selectedProduct = ref<ProductDto | null>(null);
 
 // 收银台预加载全量在售商品，分类/关键词在当前班次内本地过滤（便于离线）
 const visibleProducts = computed(() => {
@@ -50,7 +57,7 @@ const visibleProducts = computed(() => {
 });
 
 function isSoldOut(product: ProductDto): boolean {
-  return product.stock <= 0;
+  return isProductSoldOut(product);
 }
 
 function categoryIcon(categoryId: number | null): string {
@@ -69,6 +76,27 @@ function categoryIcon(categoryId: number | null): string {
     return 'water_drop';
   }
   return 'shopping_bag';
+}
+
+function categoryName(product: ProductDto): string {
+  return productCategoryName(product, categories.value);
+}
+
+function openProductInfo(product: ProductDto): void {
+  selectedProduct.value = product;
+  showProductInfo.value = true;
+}
+
+function addFromProductInfo(): void {
+  if (!selectedProduct.value) {
+    return;
+  }
+  if (isSoldOut(selectedProduct.value)) {
+    showToast('Sold out');
+    return;
+  }
+  addProduct(selectedProduct.value);
+  showProductInfo.value = false;
 }
 
 async function loadCatalog(): Promise<void> {
@@ -278,34 +306,52 @@ function onScanError(message: string): void {
 
       <div class="gridwrap">
         <div class="grid">
-          <button
+          <article
             v-for="product in visibleProducts"
             :key="product.id"
-            type="button"
             class="card"
             :class="{ 'card--off': isSoldOut(product) }"
-            :disabled="isSoldOut(product)"
-            @click="addProduct(product)"
           >
-            <div class="card__img">
+            <button
+              type="button"
+              class="card__img"
+              :aria-label="`View ${product.name} details`"
+              @click="openProductInfo(product)"
+            >
               <img
                 v-if="product.imageUrl"
                 :src="product.imageUrl"
                 :alt="product.name"
+                loading="lazy"
               />
               <span v-else class="card__icon material-symbols-rounded">
                 {{ categoryIcon(product.categoryId) }}
               </span>
               <span v-if="isSoldOut(product)" class="card__badge">Sold out</span>
-            </div>
+            </button>
             <div class="card__body">
-              <span class="card__name">{{ product.name }}</span>
-              <span class="card__meta">
+              <button
+                type="button"
+                class="card__name"
+                :title="product.name"
+                @click="openProductInfo(product)"
+              >
+                {{ product.name }}
+              </button>
+              <div class="card__meta">
                 <span class="card__price">{{ formatMoney(product.priceFen) }}</span>
-                <span class="card__add material-symbols-rounded">add</span>
-              </span>
+                <button
+                  type="button"
+                  class="card__add"
+                  :aria-label="`Add ${product.name} to cart`"
+                  :disabled="isSoldOut(product)"
+                  @click="addProduct(product)"
+                >
+                  <span class="material-symbols-rounded">add</span>
+                </button>
+              </div>
             </div>
-          </button>
+          </article>
         </div>
 
         <van-empty
@@ -342,7 +388,7 @@ function onScanError(message: string): void {
           <div v-if="cart.count === 0" class="cartpanel__empty">
             <span class="md-icon">shopping_cart</span>
             <span>Cart is empty</span>
-            <span>Tap a product to add it.</span>
+            <span>Use + on a product to add it.</span>
           </div>
         </div>
         <div class="cartpanel__foot">
@@ -387,6 +433,80 @@ function onScanError(message: string): void {
         Checkout
       </button>
     </div>
+
+    <van-popup
+      v-model:show="showProductInfo"
+      class="productinfo-popup"
+      position="bottom"
+      round
+    >
+      <div v-if="selectedProduct" class="productinfo">
+        <span class="productinfo__handle" />
+        <div class="productinfo__hero">
+          <img
+            v-if="selectedProduct.imageUrl"
+            :src="selectedProduct.imageUrl"
+            :alt="selectedProduct.name"
+          />
+          <span v-else class="productinfo__icon material-symbols-rounded">
+            {{ categoryIcon(selectedProduct.categoryId) }}
+          </span>
+          <button
+            type="button"
+            class="m3-icon-btn productinfo__close"
+            aria-label="Close product details"
+            @click="showProductInfo = false"
+          >
+            <span class="md-icon">close</span>
+          </button>
+        </div>
+
+        <div class="productinfo__body">
+          <div class="productinfo__eyebrow">
+            {{ categoryName(selectedProduct) }}
+          </div>
+          <h2 class="productinfo__title">{{ selectedProduct.name }}</h2>
+          <div class="productinfo__price">
+            {{ formatMoney(selectedProduct.priceFen) }}
+          </div>
+          <span
+            class="productinfo__stock"
+            :class="{ 'productinfo__stock--out': isSoldOut(selectedProduct) }"
+          >
+            {{ productStockLabel(selectedProduct) }}
+          </span>
+
+          <div class="productinfo__specs">
+            <div class="productinfo__spec">
+              <span class="productinfo__spec-label">Unit</span>
+              <span class="productinfo__spec-value">{{ selectedProduct.unit || 'pc' }}</span>
+            </div>
+            <div class="productinfo__spec">
+              <span class="productinfo__spec-label">Barcode</span>
+              <span class="productinfo__spec-value">{{ selectedProduct.barcode || '—' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="productinfo__actions">
+          <button
+            type="button"
+            class="m3-btn m3-btn--text"
+            @click="showProductInfo = false"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled"
+            :disabled="isSoldOut(selectedProduct)"
+            @click="addFromProductInfo"
+          >
+            Add to cart
+          </button>
+        </div>
+      </div>
+    </van-popup>
 
     <BarcodeScanner
       v-model:show="showScanner"
@@ -744,9 +864,9 @@ function onScanError(message: string): void {
 }
 
 .grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 12px 16px 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 12px 20px;
 }
 
 .card {
@@ -759,7 +879,6 @@ function onScanError(message: string): void {
   text-align: left;
   font-family: inherit;
   overflow: hidden;
-  cursor: pointer;
   box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
   transition:
     transform var(--md-duration-short) var(--md-ease-spring),
@@ -771,85 +890,121 @@ function onScanError(message: string): void {
   box-shadow: 0 3px 12px rgb(0 0 0 / 10%);
 }
 
-.card:active {
-  transform: scale(0.975);
-}
-
 .card--off {
   opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .card__img {
-  height: 116px;
+  position: relative;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
   background: var(--md-surface-container-high);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--md-duration-medium) var(--md-ease-standard);
+}
+
+.card__img:hover img {
+  transform: scale(1.04);
 }
 
 .card__icon {
-  font-size: 44px;
+  font-size: 40px;
   color: var(--md-on-surface-variant);
   opacity: 0.65;
 }
 
 .card__badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 4px 8px;
+  top: 6px;
+  right: 6px;
+  padding: 3px 6px;
   border-radius: var(--md-shape-xs);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 11px;
+  font-size: 9px;
+  line-height: 12px;
   font-weight: 600;
 }
 
 .card__body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 12px 14px;
+  gap: 4px;
+  padding: 7px 7px 8px;
 }
 
 .card__name {
-  min-height: 40px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--md-on-surface);
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 500;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-align: left;
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .card__meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 3px;
 }
 
 .card__price {
+  min-width: 0;
   margin: 0;
   color: var(--md-primary);
-  font-size: 14px;
+  font-size: 10px;
+  line-height: 14px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .card__add {
-  width: 28px;
-  height: 28px;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
   border-radius: var(--md-shape-full);
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
-  font-size: 20px;
+  cursor: pointer;
+}
+
+.card__add .material-symbols-rounded {
+  font-size: 16px;
+}
+
+.card__add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .cartbar {
@@ -989,6 +1144,151 @@ function onScanError(message: string): void {
   font-size: 22px;
 }
 
+.productinfo {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  background: var(--md-surface-container-low);
+  border-radius: 28px 28px 0 0;
+  overflow: hidden;
+}
+
+.productinfo__handle {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 8px;
+  border-radius: 999px;
+  background: var(--md-outline-variant);
+}
+
+.productinfo__hero {
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(100% - 32px);
+  max-height: 260px;
+  margin: 0 16px;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-high);
+  overflow: hidden;
+}
+
+.productinfo__hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.productinfo__icon {
+  font-size: 72px;
+  color: var(--md-on-surface-variant);
+  opacity: 0.6;
+}
+
+.productinfo__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  background: rgb(255 255 255 / 82%);
+  color: var(--md-on-surface);
+  backdrop-filter: blur(8px);
+}
+
+.productinfo__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 20px 6px;
+  overflow-y: auto;
+}
+
+.productinfo__eyebrow {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.productinfo__title {
+  margin: 2px 0 4px;
+  color: var(--md-on-surface);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.productinfo__price {
+  color: var(--md-primary);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+}
+
+.productinfo__stock {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.productinfo__stock--out {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.productinfo__specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.productinfo__spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+}
+
+.productinfo__spec-label {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.productinfo__spec-value {
+  color: var(--md-on-surface);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.productinfo__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px calc(16px + var(--cobra-safe-bottom));
+  border-top: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container-low);
+}
+
 @media (min-width: 1024px) {
   .register {
     height: 100vh;
@@ -1059,12 +1359,39 @@ function onScanError(message: string): void {
   }
 
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
     padding: 0;
   }
 
   .card__img {
-    height: 132px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+
+  .card__body {
+    gap: 6px;
+    padding: 10px 10px 12px;
+  }
+
+  .card__name {
+    min-height: 38px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+
+  .card__price {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .card__add {
+    width: 28px;
+    height: 28px;
+  }
+
+  .card__add .material-symbols-rounded {
+    font-size: 20px;
   }
 
   .cartpanel {
@@ -1078,5 +1405,14 @@ function onScanError(message: string): void {
   .cartbar {
     display: none;
   }
+}
+</style>
+
+<style>
+.productinfo-popup {
+  right: 0;
+  max-width: 720px;
+  margin-right: auto;
+  margin-left: auto;
 }
 </style>

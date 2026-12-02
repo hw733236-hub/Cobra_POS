@@ -44,12 +44,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // 商品（图片走统一文生图接口，demo 数据）
-  const img = (prompt: string): string =>
-    `https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=${encodeURIComponent(
-      prompt,
-    )}&image_size=square`;
-
+  // 商品（demo 图片随前端静态资源发布，避免依赖外部文生图接口）
   const products = [
     {
       name: 'Americano',
@@ -59,7 +54,7 @@ async function main(): Promise<void> {
       safetyStock: 20,
       categoryId: 1,
       barcode: '6901234567890',
-      imageUrl: img('product photo of an americano coffee cup on a clean white background, studio lighting'),
+      imageUrl: '/products/americano.jpg',
     },
     {
       name: 'Latte',
@@ -69,7 +64,7 @@ async function main(): Promise<void> {
       safetyStock: 20,
       categoryId: 1,
       barcode: '6901234567891',
-      imageUrl: img('product photo of a latte coffee cup with latte art on a clean white background, studio lighting'),
+      imageUrl: '/products/latte.jpg',
     },
     {
       name: 'Cheesecake',
@@ -79,7 +74,7 @@ async function main(): Promise<void> {
       safetyStock: 15,
       categoryId: 2,
       barcode: '6901234567892',
-      imageUrl: img('product photo of a slice of cheesecake on a clean white background, studio lighting'),
+      imageUrl: '/products/cheesecake.jpg',
     },
     {
       name: 'Croissant',
@@ -89,7 +84,7 @@ async function main(): Promise<void> {
       safetyStock: 30,
       categoryId: 2,
       barcode: '6901234567893',
-      imageUrl: img('product photo of a golden croissant on a clean white background, studio lighting'),
+      imageUrl: '/products/croissant.jpg',
     },
     {
       name: 'Water',
@@ -99,14 +94,14 @@ async function main(): Promise<void> {
       safetyStock: 60,
       categoryId: 3,
       barcode: '6901234567894',
-      imageUrl: img('product photo of a bottle of mineral water on a clean white background, studio lighting'),
+      imageUrl: '/products/water.jpg',
     },
   ];
 
   for (const p of products) {
     await prisma.product.upsert({
       where: { barcode: p.barcode },
-      update: {},
+      update: { imageUrl: p.imageUrl },
       create: { ...p, unit: 'pc', onSale: true },
     });
   }
