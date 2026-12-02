@@ -17,7 +17,7 @@ type RangeTab = 'today' | 'week' | 'all';
 
 const RANGE_TABS: { label: string; value: RangeTab }[] = [
   { label: 'Today', value: 'today' },
-  { label: 'This Week', value: 'week' },
+  { label: 'This week', value: 'week' },
   { label: 'All', value: 'all' },
 ];
 
@@ -79,13 +79,14 @@ const exportLabel = computed(() => {
   return 'Download orders';
 });
 
-function formatDateTime(iso: string): string {
+function formatOrderTime(iso: string): string {
   const d = new Date(iso);
   const pad = (v: number) => v.toString().padStart(2, '0');
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-    `${pad(d.getHours())}:${pad(d.getMinutes())}`
-  );
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (range.value === 'today') {
+    return time;
+  }
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
 }
 
 function buildQuery(p: number): OrderQuery {
@@ -288,7 +289,7 @@ function triggerDownload(blob: Blob, filename: string): void {
     <div class="orders__export">
       <button
         type="button"
-        class="m3-btn m3-btn--outlined m3-btn--block orders__export-btn"
+        class="m3-btn m3-btn--block orders__export-btn"
         :disabled="exporting"
         @click="onExport"
       >
@@ -320,17 +321,17 @@ function triggerDownload(blob: Blob, filename: string): void {
             </span>
             <span class="order__body">
               <span class="order__headline">
-                <span class="order__no">{{ order.orderNo }}</span>
+                <span class="order__no">Order #{{ order.id }}</span>
                 <span v-if="order.status === 'refunded'" class="order__tag"
                   >Refunded</span
                 >
               </span>
               <span class="order__meta"
-                >{{ formatDateTime(order.createdAt) }} ·
+                >{{ formatOrderTime(order.createdAt) }} ·
+                {{ formatMoney(order.payableFen) }} ·
                 {{ CHANNEL_LABELS[order.payChannel] }}</span
               >
             </span>
-            <span class="order__amount">{{ formatMoney(order.payableFen) }}</span>
             <span class="md-icon order__chevron">chevron_right</span>
           </button>
         </div>
@@ -562,20 +563,26 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 .orders__export {
-  padding: 12px 16px;
+  padding: 16px 12px 12px;
 }
 
 .orders__export-btn {
-  min-height: 48px;
-  font-size: 14px;
+  min-height: 56px;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.orders__export-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--md-primary-container) 88%, var(--md-primary) 12%);
 }
 
 .orders__list {
-  margin: 0 16px;
-  padding: 4px;
-  border-radius: var(--md-shape-xl);
-  background: var(--md-surface-container-low);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 12px;
 }
 
 .order {
@@ -583,11 +590,11 @@ function triggerDownload(blob: Blob, filename: string): void {
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 72px;
-  padding: 14px 12px;
+  min-height: 76px;
+  padding: 14px 16px;
   border: 0;
-  border-radius: var(--md-shape-md);
-  background: transparent;
+  border-radius: 24px;
+  background: var(--md-surface-container-low);
   color: var(--md-on-surface);
   font-family: inherit;
   text-align: left;
@@ -626,7 +633,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .order__headline {
@@ -638,8 +645,9 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .order__no {
   color: var(--md-on-surface);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -659,18 +667,11 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .order__meta {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 17px;
+  font-size: 13px;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.order__amount {
-  flex: 0 0 auto;
-  color: var(--md-on-surface);
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .order__chevron {
@@ -801,8 +802,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   }
 
   .orders__export {
-    padding: 12px 24px;
-    max-width: 760px;
+    padding: 16px 24px 12px;
   }
 
   .orders__tabs {

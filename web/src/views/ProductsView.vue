@@ -511,7 +511,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   align-items: center;
   gap: 8px;
   height: 56px;
-  margin: 4px 16px 8px;
+  margin: 4px 12px 8px;
   padding: 0 16px;
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
@@ -541,7 +541,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 .products__chips {
   display: flex;
   gap: 8px;
-  padding: 4px 16px 12px;
+  padding: 4px 12px 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -561,10 +561,10 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 }
 
 .products__list {
-  margin: 0 16px;
-  padding: 4px;
-  border-radius: var(--md-shape-xl);
-  background: var(--md-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 12px;
 }
 
 .product {
@@ -573,10 +573,10 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   gap: 12px;
   width: 100%;
   min-height: 80px;
-  padding: 12px;
+  padding: 12px 14px;
   border: 0;
-  border-radius: var(--md-shape-md);
-  background: transparent;
+  border-radius: 24px;
+  background: var(--md-surface-container-low);
   color: var(--md-on-surface);
   font-family: inherit;
   text-align: left;
@@ -818,8 +818,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   .products__search,
   .products__chips,
   .products__list {
-    width: min(820px, calc(100% - 32px));
-    max-width: 820px;
+    width: calc(100% - 48px);
+    max-width: 976px;
     margin-left: auto;
     margin-right: auto;
   }
