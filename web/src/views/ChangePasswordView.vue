@@ -1,66 +1,90 @@
 <template>
-  <div class="page page--narrow">
-    <van-nav-bar title="Change Password" />
-    <div class="page__body">
-      <van-notice-bar
-        wrapable
-        :scrollable="false"
-        text="For security, please change the initial password before using the register."
-      />
+  <div class="page page--narrow password">
+    <header class="m3-appbar">
+      <div class="m3-appbar__title">
+        Change password
+        <div class="m3-appbar__subtitle">Set a password before using the register</div>
+      </div>
+      <span class="m3-avatar password__avatar">CP</span>
+    </header>
 
-      <van-form @submit="onSubmit">
-        <van-cell-group inset>
-          <van-field
-            v-model="oldPassword"
-            type="password"
-            label="Current"
-            placeholder="Current password"
-            :rules="[{ required: true, message: 'Enter current password' }]"
-          />
-          <van-field
-            v-model="newPassword"
-            type="password"
-            label="New"
-            placeholder="8-20 chars, letters and digits"
-            :rules="newPasswordRules"
-          />
-          <van-field
-            v-model="confirmPassword"
-            type="password"
-            label="Confirm"
-            placeholder="Repeat the new password"
-            :rules="confirmRules"
-          />
-        </van-cell-group>
+    <main class="password__body">
+      <section class="password__intro m3-card m3-card--primary">
+        <span class="material-symbols-rounded password__intro-icon">lock</span>
+        <div>
+          <p class="password__intro-title">Secure your shift</p>
+          <p class="password__intro-text">
+            For security, replace the initial password before opening the register.
+          </p>
+        </div>
+      </section>
 
-        <div class="page__actions">
-          <van-button
-            round
-            block
-            type="primary"
-            native-type="submit"
-            :loading="loading"
-          >
-            Confirm
-          </van-button>
-          <van-button
-            round
-            block
-            plain
-            type="default"
+      <form class="password__form" novalidate @submit.prevent="onSubmit">
+        <label class="m3-field password__field" :class="{ 'm3-field--error': errors.current }">
+          <span class="m3-field__icon material-symbols-rounded">lock</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Current password</span>
+            <input
+              v-model="oldPassword"
+              class="m3-field__input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Current password"
+            />
+          </span>
+        </label>
+        <p v-if="errors.current" class="password__error">{{ errors.current }}</p>
+
+        <label class="m3-field password__field" :class="{ 'm3-field--error': errors.next }">
+          <span class="m3-field__icon material-symbols-rounded">lock</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">New password</span>
+            <input
+              v-model="newPassword"
+              class="m3-field__input"
+              type="password"
+              autocomplete="new-password"
+              placeholder="8–20 chars, letters and digits"
+            />
+          </span>
+        </label>
+        <p v-if="errors.next" class="password__error">{{ errors.next }}</p>
+
+        <label class="m3-field password__field" :class="{ 'm3-field--error': errors.confirm }">
+          <span class="m3-field__icon material-symbols-rounded">check_circle</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Confirm password</span>
+            <input
+              v-model="confirmPassword"
+              class="m3-field__input"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Repeat the new password"
+            />
+          </span>
+        </label>
+        <p v-if="errors.confirm" class="password__error">{{ errors.confirm }}</p>
+
+        <div class="password__actions m3-btn-group">
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined"
             :disabled="loading"
             @click="onSignOut"
           >
             Sign out
-          </van-button>
+          </button>
+          <button type="submit" class="m3-btn m3-btn--filled" :disabled="loading">
+            {{ loading ? 'Updating…' : 'Confirm' }}
+          </button>
         </div>
-      </van-form>
-    </div>
+      </form>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showFailToast, showSuccessToast } from 'vant';
 import { useAuthStore } from '@/stores/auth';
@@ -74,25 +98,25 @@ const oldPassword = ref('');
 const newPassword = ref('');
 const confirmPassword = ref('');
 const loading = ref(false);
-
-const newPasswordRules = [
-  { required: true, message: 'Enter the new password' },
-  {
-    validator: (value: string) =>
-      NEW_PASSWORD_RULE.test(value) ||
-      '8-20 chars, must include letters and digits',
-  },
-];
-
-const confirmRules = [
-  { required: true, message: 'Repeat the new password' },
-  {
-    validator: (value: string) =>
-      value === newPassword.value || 'The two passwords do not match',
-  },
-];
+const errors = reactive({ current: '', next: '', confirm: '' });
 
 async function onSubmit(): Promise<void> {
+  errors.current = '';
+  errors.next = '';
+  errors.confirm = '';
+  if (!oldPassword.value) {
+    errors.current = 'Enter your current password.';
+  }
+  if (!NEW_PASSWORD_RULE.test(newPassword.value)) {
+    errors.next = 'Use 8–20 letters and digits.';
+  }
+  if (confirmPassword.value !== newPassword.value) {
+    errors.confirm = 'The two passwords do not match.';
+  }
+  if (errors.current || errors.next || errors.confirm) {
+    return;
+  }
+
   loading.value = true;
   try {
     await auth.changePassword(oldPassword.value, newPassword.value);
@@ -110,3 +134,78 @@ async function onSignOut(): Promise<void> {
   await router.replace({ name: 'login' });
 }
 </script>
+
+<style scoped>
+.password {
+  padding-bottom: calc(24px + var(--cobra-safe-bottom));
+}
+
+.password__body {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.password__avatar {
+  font-size: 14px;
+  letter-spacing: 0.4px;
+}
+
+.password__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--md-shape-xl);
+}
+
+.password__intro-icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-size: 22px;
+}
+
+.password__intro-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--md-on-primary-container);
+}
+
+.password__intro-text {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--md-on-primary-container);
+  opacity: 0.86;
+}
+
+.password__form {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.password__field + .password__field,
+.password__error + .password__field {
+  margin-top: 16px;
+}
+
+.password__error {
+  margin: 6px 4px 0;
+  color: var(--md-error);
+  font-size: 12px;
+}
+
+.password__actions {
+  margin-top: 32px;
+}
+</style>

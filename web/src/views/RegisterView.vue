@@ -64,6 +64,24 @@ function isSoldOut(product: ProductDto): boolean {
   return product.stock <= 0;
 }
 
+function categoryIcon(categoryId: number | null): string {
+  const category = categories.value.find((item) => item.id === categoryId);
+  const name = category?.name.toLowerCase() ?? '';
+  if (name.includes('coffee')) {
+    return 'local_cafe';
+  }
+  if (name.includes('bakery') || name.includes('bread')) {
+    return 'bakery_dining';
+  }
+  if (name.includes('cake')) {
+    return 'cake';
+  }
+  if (name.includes('drink') || name.includes('water') || name.includes('tea')) {
+    return 'water_drop';
+  }
+  return 'shopping_bag';
+}
+
 async function loadCatalog(): Promise<void> {
   loading.value = true;
   try {
@@ -206,6 +224,15 @@ function onScanError(message: string): void {
   showFailToast(message || 'Camera unavailable');
 }
 
+function onAddMember(): void {
+  void showDialog({
+    title: 'Add member',
+    message:
+      'Member accounts and loyalty points are not configured for this store yet. Ask the owner to enable the customer programme first.',
+    confirmButtonText: 'Got it',
+  });
+}
+
 async function onMenuSelect(action: ActionSheetAction): Promise<void> {
   showMenu.value = false;
   if (action.name === 'Sign out') {
@@ -257,14 +284,31 @@ async function signOut(): Promise<void> {
 
 <template>
   <div class="page register page--tabbed">
-    <van-nav-bar title="Register">
-      <template #left>
-        <van-icon name="wap-nav" size="20" @click="showMenu = true" />
-      </template>
-    </van-nav-bar>
+    <header class="register__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Open shift menu"
+        @click="showMenu = true"
+      >
+        <span class="md-icon">menu</span>
+      </button>
+      <div class="register__appbar-title">
+        <h1>Register</h1>
+        <span>Main store</span>
+      </div>
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Add member"
+        @click="onAddMember"
+      >
+        <span class="md-icon">person_add</span>
+      </button>
+    </header>
 
     <div v-if="!offline.online" class="register__offline">
-      <van-icon name="warning-o" />
+      <span class="md-icon md-icon--sm">cloud_off</span>
       <span>
         Offline — cached catalog<span v-if="offline.queuedTotal > 0"
           > · {{ offline.queuedTotal }} order(s) queued</span
@@ -272,23 +316,31 @@ async function signOut(): Promise<void> {
       </span>
     </div>
 
-    <van-search v-model="keyword" placeholder="Search products" shape="round">
-      <template #right-icon>
-        <van-icon
-          name="scan"
-          size="22"
-          class="register__scan"
-          @click="showScanner = true"
-        />
-      </template>
-    </van-search>
+    <div class="register__search">
+      <span class="md-icon register__search-icon">search</span>
+      <input
+        v-model="keyword"
+        type="search"
+        class="register__search-input"
+        placeholder="Search product or scan"
+        aria-label="Search products"
+      />
+      <button
+        type="button"
+        class="m3-icon-btn register__scan"
+        aria-label="Scan barcode"
+        @click="showScanner = true"
+      >
+        <span class="md-icon">qr_code_scanner</span>
+      </button>
+    </div>
 
     <div class="register__body">
-      <nav class="cats">
+      <nav class="cats m3-tabs" aria-label="Product categories">
         <button
           type="button"
-          class="cat"
-          :class="{ 'cat--on': activeCategory === null }"
+          class="cat m3-tab"
+          :class="{ 'cat--on': activeCategory === null, 'm3-tab--active': activeCategory === null }"
           @click="selectCategory(null)"
         >
           All
@@ -297,8 +349,11 @@ async function signOut(): Promise<void> {
           v-for="category in categories"
           :key="category.id"
           type="button"
-          class="cat"
-          :class="{ 'cat--on': activeCategory === category.id }"
+          class="cat m3-tab"
+          :class="{
+            'cat--on': activeCategory === category.id,
+            'm3-tab--active': activeCategory === category.id,
+          }"
           @click="selectCategory(category.id)"
         >
           {{ category.name }}
@@ -307,11 +362,13 @@ async function signOut(): Promise<void> {
 
       <div class="gridwrap">
         <div class="grid">
-          <div
+          <button
             v-for="product in visibleProducts"
             :key="product.id"
+            type="button"
             class="card"
             :class="{ 'card--off': isSoldOut(product) }"
+            :disabled="isSoldOut(product)"
             @click="addProduct(product)"
           >
             <div class="card__img">
@@ -320,16 +377,19 @@ async function signOut(): Promise<void> {
                 :src="product.imageUrl"
                 :alt="product.name"
               />
-              <span v-else class="card__noimg">No Image</span>
-              <van-tag v-if="isSoldOut(product)" type="danger" class="card__badge">
-                Sold out
-              </van-tag>
+              <span v-else class="card__icon material-symbols-rounded">
+                {{ categoryIcon(product.categoryId) }}
+              </span>
+              <span v-if="isSoldOut(product)" class="card__badge">Sold out</span>
             </div>
             <div class="card__body">
-              <div class="card__name">{{ product.name }}</div>
-              <div class="card__price">{{ formatMoney(product.priceFen) }}</div>
+              <span class="card__name">{{ product.name }}</span>
+              <span class="card__meta">
+                <span class="card__price">{{ formatMoney(product.priceFen) }}</span>
+                <span class="card__add material-symbols-rounded">add</span>
+              </span>
             </div>
-          </div>
+          </button>
         </div>
 
         <van-empty
@@ -339,7 +399,10 @@ async function signOut(): Promise<void> {
       </div>
 
       <aside class="cartpanel">
-        <div class="cartpanel__head">Cart · {{ cart.count }} item(s)</div>
+        <div class="cartpanel__head">
+          <span>Cart</span>
+          <span class="cartpanel__count">{{ cart.count }}</span>
+        </div>
         <div class="cartpanel__body">
           <div
             v-for="item in cart.items"
@@ -351,14 +414,19 @@ async function signOut(): Promise<void> {
               <div class="cartline__price">{{ formatMoney(item.priceFen) }}</div>
             </div>
             <van-stepper v-model="item.qty" :min="1" integer theme="round" />
-            <van-icon
-              name="cross"
-              class="cartline__del"
+            <button
+              type="button"
+              class="cartline__del m3-icon-btn"
+              aria-label="Remove item"
               @click="cart.remove(item.productId)"
-            />
+            >
+              <span class="md-icon md-icon--sm">close</span>
+            </button>
           </div>
           <div v-if="cart.count === 0" class="cartpanel__empty">
-            Cart is empty
+            <span class="md-icon">shopping_cart</span>
+            <span>Cart is empty</span>
+            <span>Tap a product to add it.</span>
           </div>
         </div>
         <div class="cartpanel__foot">
@@ -366,32 +434,42 @@ async function signOut(): Promise<void> {
             <span>Total</span>
             <strong>{{ formatMoney(cart.subtotalFen) }}</strong>
           </div>
-          <van-button
-            type="primary"
-            block
-            round
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
             :disabled="cart.count === 0"
             @click="goCheckout"
           >
             Checkout
-          </van-button>
+          </button>
         </div>
       </aside>
     </div>
 
     <div class="cartbar">
-      <div class="cartbar__info">
-        <div class="cartbar__count">{{ cart.count }} item(s)</div>
-        <div class="cartbar__total">{{ formatMoney(cart.subtotalFen) }}</div>
-      </div>
-      <van-button
-        type="primary"
-        round
+      <button
+        type="button"
+        class="cartbar__summary"
+        :disabled="cart.count === 0"
+        @click="goCheckout"
+      >
+        <span class="cartbar__cart-icon material-symbols-rounded">
+          shopping_cart
+        </span>
+        <span class="cartbar__text">
+          <span class="cartbar__count">Cart · {{ cart.count }} item(s)</span>
+          <span class="cartbar__total">{{ formatMoney(cart.subtotalFen) }}</span>
+        </span>
+        <span class="md-icon cartbar__chevron">chevron_right</span>
+      </button>
+      <button
+        type="button"
+        class="m3-btn m3-btn--filled cartbar__checkout"
         :disabled="cart.count === 0"
         @click="goCheckout"
       >
         Checkout
-      </van-button>
+      </button>
     </div>
 
     <van-action-sheet
@@ -624,42 +702,421 @@ async function signOut(): Promise<void> {
   font-size: 12px;
   color: var(--cobra-text-muted);
 }
+</style>
 
-.cartbar__total {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--cobra-text);
+<style scoped>
+/* M3 Expressive register surface. Kept in a second block so the legacy layout
+   rules above remain as a fallback for the desktop grid. */
+.register {
+  padding-bottom: calc(152px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
 }
 
-/* Desktop: three-column layout (categories | products | cart). */
+.register__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.register__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.register__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--md-on-surface);
+}
+
+.register__appbar-title span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--md-on-surface-variant);
+}
+
+.register__offline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 10px 14px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: 13px;
+}
+
+.register__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  margin: 4px 16px 8px;
+  padding: 0 6px 0 16px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+}
+
+.register__search-icon {
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+}
+
+.register__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.register__search-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
+
+.register__search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.register__scan {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  color: var(--md-primary);
+}
+
+.cats {
+  height: 48px;
+  padding: 0 8px;
+  margin: 0;
+  gap: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.cats .cat {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cats .cat::after {
+  height: 3px;
+}
+
+.cats .cat--on {
+  background: transparent;
+  color: var(--md-primary);
+  font-weight: 600;
+}
+
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 16px 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+  text-align: left;
+  font-family: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  transition:
+    transform var(--md-duration-short) var(--md-ease-spring),
+    box-shadow var(--md-duration-short) var(--md-ease-standard);
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 10%);
+}
+
+.card:active {
+  transform: scale(0.975);
+}
+
+.card--off {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.card__img {
+  height: 116px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-surface-container-high);
+}
+
+.card__icon {
+  font-size: 44px;
+  color: var(--md-on-surface-variant);
+  opacity: 0.65;
+}
+
+.card__badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 12px 14px;
+}
+
+.card__name {
+  min-height: 40px;
+  color: var(--md-on-surface);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card__price {
+  margin: 0;
+  color: var(--md-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.card__add {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 20px;
+}
+
+.cartbar {
+  left: 0;
+  right: 0;
+  bottom: calc(80px + var(--cobra-safe-bottom));
+  padding: 8px 12px;
+  background: var(--md-surface-container-low);
+  border-top: 1px solid var(--md-outline-variant);
+  box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
+}
+
+.cartbar__summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--md-shape-md);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cartbar__summary:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.cartbar__cart-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 22px;
+}
+
+.cartbar__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cartbar__count {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cartbar__total {
+  color: var(--md-on-surface);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.cartbar__chevron {
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+}
+
+.cartbar__checkout {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 20px;
+}
+
+.cartpanel {
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.cartpanel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid var(--md-outline-variant);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.cartpanel__count {
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cartline {
+  gap: 6px;
+  padding: 12px 2px;
+  border-bottom-color: var(--md-outline-variant);
+}
+
+.cartline__del {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+}
+
+.cartpanel__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 0;
+  color: var(--md-on-surface-variant);
+}
+
+.cartpanel__empty .md-icon {
+  font-size: 40px;
+  opacity: 0.5;
+}
+
+.cartpanel__total strong {
+  color: var(--md-primary);
+  font-size: 22px;
+}
+
 @media (min-width: 1024px) {
   .register {
     height: 100vh;
-    overflow: hidden;
     padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .register__appbar {
+    position: static;
+    top: auto;
+    padding: 8px 24px;
+    background: var(--md-surface);
+  }
+
+  .register__search {
+    margin: 4px 24px 12px;
+    max-width: 560px;
   }
 
   .register__body {
     flex: 1;
     min-height: 0;
     flex-direction: row;
-    gap: 16px;
-    padding: 12px 16px 16px;
+    gap: 20px;
+    padding: 0 24px 24px;
   }
 
   .cats {
     flex: 0 0 200px;
+    height: 100%;
     flex-direction: column;
-    gap: 6px;
-    padding: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .cat {
-    width: 100%;
-    text-align: left;
-    border-radius: 8px;
+    gap: 4px;
+    padding: 4px;
+    overflow: visible;
+    border-bottom: 0;
+    border-radius: var(--md-shape-lg);
+    background: var(--md-surface-container-low);
   }
 
   .gridwrap {
@@ -669,20 +1126,44 @@ async function signOut(): Promise<void> {
     padding-right: 4px;
   }
 
+  .cats .cat {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: var(--md-shape-full);
+    text-align: left;
+  }
+
+  .cats .cat::after {
+    display: none;
+  }
+
+  .cats .cat:hover {
+    background: var(--md-surface-container);
+  }
+
+  .cats .cat--on {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
     padding: 0;
+  }
+
+  .card__img {
+    height: 132px;
   }
 
   .cartpanel {
     display: flex;
     flex-direction: column;
-    flex: 0 0 340px;
-    max-width: 340px;
+    flex: 0 0 360px;
+    max-width: 360px;
     overflow: hidden;
-    background: var(--cobra-surface);
-    border: 1px solid var(--cobra-border);
-    border-radius: var(--cobra-radius);
   }
 
   .cartbar {

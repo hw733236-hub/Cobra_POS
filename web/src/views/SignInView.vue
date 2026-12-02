@@ -1,65 +1,94 @@
 <template>
   <div class="signin">
-    <van-nav-bar title="Cobra POS" />
-    <div class="signin__body">
-      <h1 class="signin__title">Sign In</h1>
-      <p class="signin__subtitle">Sign in to start your shift</p>
+    <main class="signin__shell">
+      <div class="signin__brand">
+        <span class="signin__brand-icon material-symbols-rounded">point_of_sale</span>
+        <span class="signin__brand-name">Cobra POS</span>
+      </div>
 
-      <van-form @submit="onSubmit">
-        <van-cell-group inset>
-          <van-field
-            v-model="account"
-            name="account"
-            label="Account"
-            placeholder="8-digit account"
-            type="digit"
-            maxlength="8"
-            :rules="[
-              { required: true, message: 'Please enter your account' },
-              { pattern: /^\d{8}$/, message: 'Account must be 8 digits' },
-            ]"
-          />
-          <van-field
-            v-model="password"
-            type="password"
-            name="password"
-            label="Password"
-            placeholder="Password"
-            :rules="[{ required: true, message: 'Please enter your password' }]"
-          />
-        </van-cell-group>
+      <p class="signin__eyebrow">Staff sign in</p>
 
-        <div class="signin__remember">
-          <van-checkbox v-model="remember" shape="square">
-            Remember me
-          </van-checkbox>
-        </div>
+      <form class="signin__form" novalidate @submit.prevent="onSubmit">
+        <label
+          class="m3-field signin__field"
+          :class="{ 'm3-field--error': errors.account }"
+        >
+          <span class="m3-field__icon material-symbols-rounded">person</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Account</span>
+            <input
+              v-model.trim="account"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="username"
+              maxlength="8"
+              placeholder="8-digit staff ID"
+            />
+          </span>
+        </label>
+        <p v-if="errors.account" class="signin__error">{{ errors.account }}</p>
 
-        <div class="signin__actions">
-          <van-button
-            round
-            block
-            type="primary"
-            native-type="submit"
-            :loading="loading"
+        <label
+          class="m3-field signin__field"
+          :class="{ 'm3-field--error': errors.password }"
+        >
+          <span class="m3-field__icon material-symbols-rounded">lock</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Password</span>
+            <input
+              v-model="password"
+              class="m3-field__input"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="Password"
+            />
+          </span>
+          <button
+            type="button"
+            class="m3-icon-btn signin__reveal"
+            :aria-label="showPassword ? 'Hide password' : 'Show password'"
+            @click="showPassword = !showPassword"
           >
-            Sign In
-          </van-button>
-        </div>
-      </van-form>
+            <span class="md-icon md-icon--sm">visibility</span>
+          </button>
+        </label>
+        <p v-if="errors.password" class="signin__error">{{ errors.password }}</p>
 
-      <p class="signin__hint">
-        Use the account assigned by your manager. First-time login requires a
-        password change.
-      </p>
-    </div>
+        <label class="signin__remember">
+          <input v-model="remember" type="checkbox" class="signin__checkbox" />
+          <span>Keep me signed in</span>
+        </label>
+
+        <button
+          type="submit"
+          class="m3-btn m3-btn--filled m3-btn--block signin__submit"
+          :disabled="loading"
+        >
+          <span v-if="loading">Signing in…</span>
+          <template v-else>
+            <span class="material-symbols-rounded signin__submit-icon">login</span>
+            Sign in
+          </template>
+        </button>
+      </form>
+
+      <button type="button" class="signin__forgot" @click="onForgot">
+        Forgot password?
+      </button>
+
+      <div class="signin__footer">
+        <span class="material-symbols-rounded signin__footer-icon">storefront</span>
+        <span>Use the account assigned by your manager. First-time login requires a password change.</span>
+      </div>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showDialog, showFailToast, showSuccessToast } from 'vant';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';
 
@@ -72,8 +101,22 @@ const account = ref('');
 const password = ref('');
 const remember = ref(true);
 const loading = ref(false);
+const showPassword = ref(false);
+const errors = reactive({ account: '', password: '' });
 
 async function onSubmit(): Promise<void> {
+  errors.account = '';
+  errors.password = '';
+  if (!/^\d{8}$/.test(account.value)) {
+    errors.account = 'Enter the 8-digit staff ID.';
+  }
+  if (!password.value) {
+    errors.password = 'Enter your password.';
+  }
+  if (errors.account || errors.password) {
+    return;
+  }
+
   loading.value = true;
   try {
     const user = await auth.login(account.value, password.value, remember.value);
@@ -94,42 +137,153 @@ async function onSubmit(): Promise<void> {
     loading.value = false;
   }
 }
+
+function onForgot(): void {
+  void showDialog({
+    title: 'Password reset',
+    message:
+      'Ask your manager to reset the password from Staff settings. You can then sign in with the temporary password and choose a new one.',
+    confirmButtonText: 'Got it',
+  });
+}
 </script>
 
 <style scoped>
 .signin {
   min-height: 100vh;
-  background: var(--app-bg, #f7f8fa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
 }
 
-.signin__body {
-  padding: 32px 0 24px;
+.signin__shell {
+  width: 100%;
+  max-width: 412px;
+  margin: 0 auto;
+  padding: 24px 8px 16px;
+  display: flex;
+  flex-direction: column;
 }
 
-.signin__title {
-  margin: 0 16px 4px;
-  font-size: 24px;
-  font-weight: 600;
+.signin__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 36px;
 }
 
-.signin__subtitle {
-  margin: 0 16px 24px;
-  color: #969799;
-  font-size: 14px;
+.signin__brand-icon {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 28px;
+}
+
+.signin__brand-name {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--md-on-surface);
+}
+
+.signin__eyebrow {
+  margin: 0 0 28px;
+  color: var(--md-on-surface-variant);
+  font-size: 16px;
+}
+
+.signin__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.signin__field {
+  width: 100%;
+}
+
+.signin__form .signin__field + .signin__field,
+.signin__error + .signin__field {
+  margin-top: 16px;
+}
+
+.signin__error {
+  margin: 6px 4px 0;
+  color: var(--md-error);
+  font-size: 12px;
+}
+
+.signin__reveal {
+  width: 40px;
+  height: 40px;
+  margin-right: -10px;
+  color: var(--md-on-surface-variant);
 }
 
 .signin__remember {
-  margin: 16px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 4px 28px;
+  color: var(--md-on-surface);
+  font-size: 14px;
+  cursor: pointer;
 }
 
-.signin__actions {
-  margin: 16px;
+.signin__checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--md-primary);
 }
 
-.signin__hint {
-  margin: 24px 16px 0;
-  color: #969799;
+.signin__submit {
+  width: 100%;
+}
+
+.signin__submit-icon {
+  font-size: 20px;
+}
+
+.signin__forgot {
+  align-self: center;
+  margin-top: 20px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--md-shape-full);
+  background: transparent;
+  color: var(--md-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.signin__forgot:hover {
+  background: var(--md-surface-container);
+}
+
+.signin__footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface-variant);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 18px;
+}
+
+.signin__footer-icon {
+  flex: 0 0 auto;
+  font-size: 16px;
+  margin-top: 1px;
 }
 </style>

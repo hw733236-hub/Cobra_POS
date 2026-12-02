@@ -100,6 +100,23 @@ function channelLabel(channel: PayChannel | null): string {
   return channel ? CHANNEL_LABELS[channel] : '';
 }
 
+function methodIcon(channel: PayChannel): string {
+  const icons: Record<PayChannel, string> = {
+    cash: 'payments',
+    kpay: 'qr_code',
+    wave: 'waves',
+    trusty: 'verified_user',
+  };
+  return icons[channel];
+}
+
+function onHold(): void {
+  // The cart lives in the Pinia store, so returning to the register keeps the
+  // sale intact and the cashier can resume it from the cart bar.
+  showSuccessToast('Cart held — finish it from the register');
+  goBack();
+}
+
 function goBack(): void {
   void router.replace('/register');
 }
@@ -278,119 +295,174 @@ function generateClientOrderNo(): string {
 
 <template>
   <div class="page checkout page--narrow">
-    <van-nav-bar title="Checkout" left-arrow @click-left="goBack" />
-
-    <template v-if="cart.count > 0">
-      <van-cell-group inset class="checkout__items">
-        <van-swipe-cell v-for="item in cart.items" :key="item.productId">
-          <van-cell :title="item.name" :label="formatMoney(item.priceFen)">
-            <template #value>
-              <div class="checkout__line">
-                <span class="checkout__subtotal">
-                  {{ formatMoney(item.priceFen * item.qty) }}
-                </span>
-                <van-stepper
-                  v-model="item.qty"
-                  :min="1"
-                  integer
-                  theme="round"
-                />
-              </div>
-            </template>
-          </van-cell>
-          <template #right>
-            <van-button
-              square
-              type="danger"
-              text="Delete"
-              class="checkout__delete"
-              @click="cart.remove(item.productId)"
-            />
-          </template>
-        </van-swipe-cell>
-      </van-cell-group>
-
-      <div class="checkout__section-title">Payment method</div>
-      <div class="channels">
-        <div
-          v-for="account in enabledAccounts"
-          :key="account.channel"
-          class="channel"
-          :class="{ 'channel--active': account.channel === selectedChannel }"
-          @click="selectedChannel = account.channel"
+    <header class="checkout__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back to register"
+        @click="goBack"
+      >
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="checkout__appbar-title">
+        <h1>Payment</h1>
+        <span v-if="cart.count > 0"
+          >{{ cart.count }} item(s) · {{ channelLabel(selectedChannel) || 'Choose method' }}</span
         >
-          {{ channelLabel(account.channel) }}
-        </div>
       </div>
+      <span class="checkout__appbar-spacer" />
+    </header>
+
+    <main v-if="cart.count > 0" class="checkout__main">
+      <section class="checkout__items">
+        <div class="checkout__items-head">
+          <h2>Order</h2>
+          <span class="checkout__items-count">{{ cart.count }} item(s)</span>
+        </div>
+        <div class="checkout__list">
+          <div
+            v-for="item in cart.items"
+            :key="item.productId"
+            class="checkout__line-item"
+          >
+            <span class="checkout__line-avatar material-symbols-rounded">
+              shopping_bag
+            </span>
+            <div class="checkout__line-body">
+              <span class="checkout__line-name">{{ item.name }}</span>
+              <span class="checkout__line-price"
+                >{{ formatMoney(item.priceFen) }} each</span
+              >
+            </div>
+            <div class="checkout__line-controls">
+              <van-stepper v-model="item.qty" :min="1" integer theme="round" />
+              <span class="checkout__subtotal">
+                {{ formatMoney(item.priceFen * item.qty) }}
+              </span>
+              <button
+                type="button"
+                class="checkout__delete m3-icon-btn"
+                aria-label="Remove item"
+                @click="cart.remove(item.productId)"
+              >
+                <span class="md-icon md-icon--sm">close</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="checkout__section">
+        <div class="checkout__section-head">
+          <h2>Payment method</h2>
+          <span class="md-support">Choose how the customer paid</span>
+        </div>
+        <div class="channels">
+          <button
+            v-for="account in enabledAccounts"
+            :key="account.channel"
+            type="button"
+            class="channel"
+            :class="{ 'channel--active': account.channel === selectedChannel }"
+            @click="selectedChannel = account.channel"
+          >
+            <span class="md-icon channel__icon">{{
+              methodIcon(account.channel)
+            }}</span>
+            {{ channelLabel(account.channel) }}
+          </button>
+        </div>
+      </section>
 
       <div class="checkout__total">
-        <span>Total</span>
+        <div>
+          <span class="checkout__total-label">Total</span>
+          <span class="checkout__total-support">Amount due</span>
+        </div>
         <span class="checkout__amount">{{ formatMoney(payableFen) }}</span>
       </div>
-    </template>
 
-    <van-empty v-else description="Cart is empty">
-      <van-button round type="primary" @click="goBack">
+      <div class="checkout__actions">
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block checkout__confirm"
+          :disabled="!selectedChannel"
+          @click="onConfirm"
+        >
+          <span class="md-icon">check_circle</span>
+          Confirm payment
+        </button>
+        <div class="m3-btn-group checkout__secondary">
+          <button type="button" class="m3-btn m3-btn--tonal" @click="onHold">
+            Hold
+          </button>
+          <button type="button" class="m3-btn m3-btn--outlined" @click="onCancel">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <div v-else class="checkout__empty">
+      <span class="md-icon checkout__empty-icon">shopping_cart</span>
+      <h2>Your cart is empty</h2>
+      <p class="md-support">Add products on the register to start a sale.</p>
+      <button type="button" class="m3-btn m3-btn--filled" @click="goBack">
         Back to Register
-      </van-button>
-    </van-empty>
-
-    <div v-if="cart.count > 0" class="checkout__actions">
-      <van-button round block plain @click="onCancel">Cancel</van-button>
-      <van-button
-        round
-        block
-        type="primary"
-        :disabled="!selectedChannel"
-        @click="onConfirm"
-      >
-        Confirm Payment
-      </van-button>
+      </button>
     </div>
 
     <van-popup v-model:show="showCashPopup" position="bottom" round>
       <div class="popup">
+        <span class="popup__handle" />
         <div class="popup__title">Cash payment</div>
-        <div class="popup__row">
-          <span>Amount due</span>
+        <div class="popup__amount-card">
+          <span class="popup__amount-label">Amount due</span>
           <strong>{{ formatMoney(payableFen) }}</strong>
         </div>
-        <van-field
-          v-model="receivedInput"
-          type="digit"
-          label="Received"
-          placeholder="0"
-        />
+        <label class="m3-field popup__field">
+          <span class="m3-field__icon material-symbols-rounded">payments</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Received</span>
+            <input
+              v-model="receivedInput"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+            />
+          </span>
+          <span class="popup__unit">MMK</span>
+        </label>
         <div class="popup__quick">
-          <van-button size="small" plain @click="addReceived(payableFen)">
+          <button type="button" class="m3-chip" @click="addReceived(payableFen)">
             Exact
-          </van-button>
-          <van-button size="small" plain @click="addReceived(1000)">
-            +1,000
-          </van-button>
-          <van-button size="small" plain @click="addReceived(5000)">
-            +5,000
-          </van-button>
+          </button>
+          <button type="button" class="m3-chip" @click="addReceived(1000)">
+            + 1,000
+          </button>
+          <button type="button" class="m3-chip" @click="addReceived(5000)">
+            + 5,000
+          </button>
         </div>
-        <div class="popup__row">
+        <div class="popup__row popup__change">
           <span>Change</span>
           <strong>{{ formatMoney(Math.max(changeFen, 0)) }}</strong>
         </div>
-        <van-button
-          round
-          block
-          type="primary"
-          :disabled="receivedFen < payableFen"
-          :loading="submitting"
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          :disabled="receivedFen < payableFen || submitting"
           @click="submitOrder"
         >
-          Confirm
-        </van-button>
+          {{ submitting ? 'Processing…' : 'Confirm payment' }}
+        </button>
       </div>
     </van-popup>
 
     <van-popup v-model:show="showQrPopup" position="bottom" round>
       <div class="popup">
+        <span class="popup__handle" />
         <div class="popup__title">{{ channelLabel(selectedChannel) }} payment</div>
         <div class="popup__qr">
           <img
@@ -400,8 +472,8 @@ function generateClientOrderNo(): string {
           />
           <div v-else class="popup__no-qr">No QR code configured</div>
         </div>
-        <div class="popup__row">
-          <span>Amount due</span>
+        <div class="popup__amount-card">
+          <span class="popup__amount-label">Amount due</span>
           <strong>{{ formatMoney(payableFen) }}</strong>
         </div>
         <div v-if="!offline.online" class="popup__note">
@@ -416,16 +488,14 @@ function generateClientOrderNo(): string {
           :after-read="onProofRead"
           @delete="onProofDelete"
         />
-        <van-button
-          round
-          block
-          type="primary"
-          :disabled="offline.online && !proofUrl"
-          :loading="submitting"
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          :disabled="(offline.online && !proofUrl) || submitting"
           @click="submitOrder"
         >
-          Confirm Payment
-        </van-button>
+          {{ submitting ? 'Processing…' : 'Confirm payment' }}
+        </button>
       </div>
     </van-popup>
   </div>
@@ -570,3 +640,455 @@ function generateClientOrderNo(): string {
   line-height: 1.5;
 }
 </style>
+
+<style scoped>
+.checkout {
+  padding-bottom: calc(24px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.checkout__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.checkout__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.checkout__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.checkout__appbar-title span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--md-on-surface-variant);
+}
+
+.checkout__main {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 16px 0;
+}
+
+.checkout__items {
+  margin-top: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+  overflow: hidden;
+}
+
+.checkout__items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 12px;
+}
+
+.checkout__items-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.checkout__items-count {
+  padding: 4px 10px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.checkout__list {
+  padding: 0 8px 8px;
+}
+
+.checkout__line-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--md-shape-md);
+}
+
+.checkout__line-item:hover {
+  background: var(--md-surface-container);
+}
+
+.checkout__line-avatar {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+}
+
+.checkout__line-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.checkout__line-name {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.checkout__line-price {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.checkout__line-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkout__subtotal {
+  min-width: 72px;
+  text-align: right;
+  color: var(--md-on-surface);
+  font-weight: 600;
+}
+
+.checkout__delete {
+  width: 32px;
+  height: 32px;
+  color: var(--md-on-surface-variant);
+}
+
+.checkout__section {
+  margin-top: 24px;
+}
+
+.checkout__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 10px;
+}
+
+.checkout__section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+}
+
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--md-duration-short) var(--md-ease-standard),
+    border-color var(--md-duration-short) var(--md-ease-standard);
+}
+
+.channel__icon {
+  font-size: 18px;
+}
+
+.channel--active {
+  border-color: var(--md-primary-container);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-weight: 600;
+}
+
+.checkout__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 20px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container);
+}
+
+.checkout__total-label {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.checkout__total-support {
+  display: block;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.checkout__amount {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  color: var(--md-primary);
+}
+
+.checkout__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0 0;
+}
+
+.checkout__confirm {
+  min-height: 56px;
+}
+
+.checkout__secondary {
+  gap: 8px;
+}
+
+.checkout__empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.checkout__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.checkout__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.checkout__empty .md-support {
+  margin: 0 0 20px;
+}
+
+.popup {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.popup__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.popup__title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.popup__amount-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+
+.popup__amount-label {
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.popup__amount-card strong {
+  font-size: 24px;
+  color: var(--md-primary);
+}
+
+.popup__field {
+  margin-bottom: 12px;
+}
+
+.popup__unit {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.popup__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.popup__quick .m3-chip {
+  height: 36px;
+}
+
+.popup__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 2px;
+  font-size: 15px;
+}
+
+.popup__change strong {
+  color: var(--md-primary);
+  font-size: 18px;
+}
+
+.popup__qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  margin-bottom: 16px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+
+.popup__qr img {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: var(--md-shape-sm);
+}
+
+.popup__no-qr {
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.popup__label {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+}
+
+.popup__note {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.popup__qr + .popup__amount-card {
+  margin-top: 0;
+}
+
+.popup :deep(.van-uploader__upload) {
+  width: 88px;
+  height: 88px;
+}
+
+@media (max-width: 599px) {
+  .checkout__line-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .checkout__line-body {
+    flex: 1 1 calc(100% - 52px);
+  }
+
+  .checkout__line-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .checkout__line-controls {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    margin-top: 2px;
+    padding-left: 52px;
+  }
+
+  .checkout__section-head .md-support {
+    display: none;
+  }
+
+  .checkout__line-price {
+    margin-top: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .checkout__appbar {
+    padding: 8px 24px;
+  }
+
+  .checkout__main {
+    padding-top: 16px;
+  }
+
+  .checkout__appbar {
+    background: var(--md-surface);
+  }
+}
+</style>
+

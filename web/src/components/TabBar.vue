@@ -6,10 +6,10 @@ const route = useRoute();
 const router = useRouter();
 
 const tabs = [
-  { label: 'Register', to: '/register' },
-  { label: 'Orders', to: '/orders' },
-  { label: 'Products', to: '/products' },
-  { label: 'Settings', to: '/settings' },
+  { label: 'Register', to: '/register', icon: 'point_of_sale' },
+  { label: 'Orders', to: '/orders', icon: 'receipt_long' },
+  { label: 'Products', to: '/products', icon: 'inventory_2' },
+  { label: 'Settings', to: '/settings', icon: 'settings' },
 ] as const;
 
 const active = computed(() => {
@@ -24,16 +24,15 @@ function go(path: string) {
     void router.push(path);
   }
 }
-
-function onChange(name: string | number) {
-  go(String(name));
-}
 </script>
 
 <template>
   <!-- Desktop: fixed top navigation. -->
   <nav class="topnav">
-    <div class="topnav__brand">Cobra POS</div>
+    <div class="topnav__brand">
+      <span class="md-icon">point_of_sale</span>
+      <span>Cobra POS</span>
+    </div>
     <div class="topnav__links">
       <button
         v-for="tab in tabs"
@@ -43,17 +42,33 @@ function onChange(name: string | number) {
         :class="{ 'topnav__link--on': active === tab.to }"
         @click="go(tab.to)"
       >
+        <span class="md-icon md-icon--sm">{{ tab.icon }}</span>
         {{ tab.label }}
       </button>
     </div>
+    <span class="topnav__spacer" />
+    <div class="topnav__store">
+      <span class="md-icon md-icon--sm">storefront</span>
+      Main store
+    </div>
   </nav>
 
-  <!-- Mobile: bottom tab bar. -->
-  <van-tabbar class="tabbar" :model-value="active" @change="onChange">
-    <van-tabbar-item v-for="tab in tabs" :key="tab.to" :name="tab.to">
+  <!-- Mobile: M3 navigation bar. -->
+  <nav class="m3-navbar tabbar" aria-label="Primary">
+    <button
+      v-for="tab in tabs"
+      :key="tab.to"
+      type="button"
+      class="m3-navbar__item"
+      :class="{ 'm3-navbar__item--active': active === tab.to }"
+      @click="go(tab.to)"
+    >
+      <span class="m3-navbar__pill">
+        <span class="md-icon">{{ tab.icon }}</span>
+      </span>
       {{ tab.label }}
-    </van-tabbar-item>
-  </van-tabbar>
+    </button>
+  </nav>
 </template>
 
 <style scoped>
@@ -67,20 +82,27 @@ function onChange(name: string | number) {
     top: 0;
     left: 0;
     right: 0;
-    z-index: 20;
+    z-index: 30;
     display: flex;
     align-items: center;
     gap: 24px;
-    height: 56px;
+    height: 64px;
     padding: 0 24px;
-    background: var(--cobra-surface);
-    border-bottom: 1px solid var(--cobra-border);
+    background: var(--md-surface-container);
+    border-bottom: 1px solid var(--md-outline-variant);
   }
 
   .topnav__brand {
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--cobra-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--md-primary);
+  }
+
+  .topnav__brand .md-icon {
+    font-size: 24px;
   }
 
   .topnav__links {
@@ -89,27 +111,46 @@ function onChange(name: string | number) {
   }
 
   .topnav__link {
-    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--md-shape-full);
     background: transparent;
-    color: var(--cobra-text-muted);
+    color: var(--md-on-surface-variant);
+    font-family: inherit;
     font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
+    transition: background-color var(--md-duration-short) var(--md-ease-standard);
   }
 
   .topnav__link:hover {
-    background: var(--cobra-bg);
-    color: var(--cobra-text);
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface);
   }
 
   .topnav__link--on {
-    background: var(--cobra-bg);
-    color: var(--cobra-primary);
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
     font-weight: 600;
   }
 
-  /* The bottom tab bar is replaced by the top navigation on desktop. */
+  .topnav__spacer {
+    flex: 1;
+  }
+
+  .topnav__store {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--md-on-surface-variant);
+    font-size: 13px;
+  }
+
+  /* The bottom navigation is replaced by the top navigation on desktop. */
   .tabbar {
     display: none;
   }
