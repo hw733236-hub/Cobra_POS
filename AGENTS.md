@@ -32,27 +32,33 @@
 | P1-1 | 库存与进销存 | ✅ 已完成 |
 | P1-2 | 采购与供应链 | ✅ 已完成 |
 | P1-3 | PWA 离线与同步 | ✅ 已完成 |
-| P1-4 | 蓝牙热敏打印 | ⏭ 下一步 |
-| P1-5 | 退款 | ⬜ 待开始 |
+| P1-4 | 蓝牙热敏打印 | ✅ 已完成（真机待验收） |
+| P1-5 | 退款 | ⏭ 下一步 |
 | P2-1 | 财务三表（简化口径） | ⬜ 待开始 |
 
-# 下一步计划：P1-4（蓝牙热敏打印）
+# P1-4 完成情况（蓝牙热敏打印）
 
-**目标**：结算成功后通过 Web Bluetooth 连接 58mm ESC/POS 热敏打印机打印小票，对齐 PRD 4.18；需内网 HTTPS。
+**已实现**
 
-**范围**
-1. 打印服务：封装 ESC/POS 指令（初始化 / 对齐 / 加粗 / 切纸），首次从设置页选择设备并缓存 `deviceId`，断线可重连。
-2. 小票内容：店名 / 地址 / 单号 / 时间 / 收银员 / 明细（名称 × 数量 金额）/ 合计 / 收款方式 / 找零；离线订单补传成功后同样可打印。
-3. 触发与降级：结算成功自动打印（设置页可开关），失败仅 toast 不阻塞下单；不支持 Web Bluetooth 的浏览器回退 `window.print()` 或提示。
-4. 设置页新增 “Printer”：配对 / 测试打印 / 断开，显示当前连接状态。
+1. **ESC/POS 打印服务**：`web/src/printer/escpos.ts` 封装初始化 / 对齐 / 加粗 / 字号 / 走纸 / 切纸；`receipt.ts` 生成 58mm（32 字符）与 80mm（48 字符）小票，含店名 / 编号 / 电话 / 地址 / 单号 / 时间 / 收银员 / 明细 / 小计 / 优惠 / 合计 / 收款方式 / 现金找零 / 页脚。
+2. **Web Bluetooth 传输**：`web/src/printer/bluetooth.ts` 设备选择（`acceptAllDevices`）、GATT 主服务枚举、自动挑选可写 characteristic、20 字节分块写入、断线事件与缓存 `deviceId` 重连；兼容 0xFF00 / 0xFFE0 / 0x18F0 / 0xFEE7 / Microchip 等常见服务，并在设置页显示实际 service / characteristic UUID 便于排查。
+3. **设置与触发**：新增 `/settings/printer`（配对 / 重连 / 断开 / 测试打印 / 忘记设备 / 自动打印开关 / 58·80mm 切换 / 兼容性提示）；结算成功后自动打印（失败仅 toast，不阻塞下单）；订单详情支持蓝牙补打与浏览器打印 / PDF 回退；离线订单补传成功后按开关自动补打。
+4. **降级**：`window.open` + 独立 HTML 小票，支持 `window.print()` / 另存 PDF；iOS Safari、微信内等无 Web Bluetooth 环境明确提示。
 
-**验收**
-1. Android Chrome + 58mm 蓝牙打印机可配对、测试打印与结算自动出票，文字与金额对齐正确。
-2. 打印失败 / 断连不阻塞订单创建，可手动重打。
-3. 在线与离线结算路径回归通过（e2e 全绿 + `npm run build` 通过）。
+**验证**
+
+- `cd web && npm test`：3 个文件 **22/22** 通过（新增小票排版 / ESC-POS 字节 / 同步返回订单 10 项）。
+- `cd web && npm run build`：通过（`vue-tsc --noEmit` + PWA 58 项预缓存）。
+- Playwright + 注入假 BLE 设备：配对 → 测试打印（296 字节，含 `PRINTER TEST`）→ 刷新后自动重连 → 断开，全部通过；另以 mock API 跑通「加购 → 现金结算 → 自动打印」整条链路（571 字节，含单号 / 店名 / 找零）。
+- **真机未验收**：用户打印机（RPB 300）不在身边。若该机仅支持 Bluetooth Classic（SPP），Web Bluetooth 无法连接，需换 BLE 机型或使用浏览器打印；58 / 80mm 与 UUID 以设置页实测为准。
+
+# 下一步计划：P1-5（退款）
+
+按 PRD 退款章节细化后再实施：订单详情发起（店长权限）、全额 / 部分退款、退款原因、原收款渠道留痕、现金退款计入交班对账、退款后库存回补与订单状态；补充后端 e2e 与前端单测，保持每次改动独立 commit。
 
 # 变更日志
 
+- **P1-4**：蓝牙热敏打印落地（对齐 PRD 4.12）。新增 `web/src/printer/escpos.ts`（ESC/POS 初始化 / 对齐 / 加粗 / 字号 / 走纸 / 切纸）、`receipt.ts`（58mm 32 字符 / 80mm 48 字符小票与 HTML 回退）、`bluetooth.ts`（Web Bluetooth 设备选择、GATT 服务枚举、可写特征自动发现、20 字节分块、断线回调、`getDevices` 免选择重连）与 `stores/printer.ts`（缓存 `deviceId` / 名称 / 纸宽 / 自动打印开关、串行打印队列）。设置页新增 Printer 子页（配对 / 重连 / 断开 / 测试打印 / 忘记设备 / 自动打印 / 纸宽 / 实际 service 与 characteristic UUID / 兼容性提示）；结算成功后自动打印（失败只 toast，不阻塞下单）；订单详情支持蓝牙补打与浏览器打印 / PDF；离线队列补传成功后自动补打（`SyncResult.syncedOrders`）。兼容常见 BLE 打印服务 0xFF00 / 0xFFE0 / 0x18F0 / 0xFEE7 / Microchip，但真机 RPB 300 若为 Classic SPP 则无法被 Web Bluetooth 发现，需 BLE 机型或浏览器打印。验证：前端单测 **22/22**、`npm run build` 通过；Playwright 注入假 BLE 设备跑通配对 → 测试打印 → 刷新重连 → 断开，并以 mock API 跑通加购 → 现金结算 → 自动出票（含单号 / 店名 / 找零）。**真机打印未验收**（打印机不在身边）。
 - **P1-3**：PWA 离线与同步落地（对齐 PRD 4.17）。`vite-plugin-pwa`（autoUpdate / manifest / 192·512 图标 / 预缓存 58 项壳层 / `/uploads` CacheFirst）+ 纯前端离线层：IndexedDB 存 `catalog`、`payment_accounts` 快照与 `pending_orders` 队列（`clientOrderNo` 主键，含明细/金额/经办人/attempts/lastError/status）；收银台断网回落快照并显示 Offline 横幅，条码支持本地兜底；结算离线或请求超时自动入队并提示「联网后自动上传」，二维码渠道离线时明确提示无凭证；同步引擎在启动 / `online` / 30s 轮询时串行补传，成功出队、4xx 标记 failed、401 停止、网络错误保留 pending；设置页新增 Offline Orders（待传/失败计数、最近错误、单条重试/放弃、全部失败重试、他班次归属提示），交班与退出登录前提示未上传订单。新增 `web/src/offline/db.ts`、`sync.ts`、`errors.ts`、`stores/offline.ts`、`views/OfflineOrdersView.vue`，`http.ts` 错误附带状态码；新增 Vitest + fake-indexeddb 单测 12 项。验收：`npm test` 12/12、后端 e2e 103/103、`npm run build` 通过；Playwright 实测断网刷新仍可浏览/收银/入队，恢复网络后 1 单自动补传且服务端仅落一单、库存流水正确。
 - **P1-2**：采购与供应链落地（对齐 PRD 4.16）。后端新增 `SuppliersModule`（`GET /api/suppliers` 分页 + 关键词 / 状态过滤，`POST` / `PATCH` 新增编辑与启停，写操作限 `manager`）与 `PurchasesModule`（`POST /api/purchases` 生成唯一单号并服务端算合计、`GET /api/purchases` 分页 + 供应商 / 状态 / 时间过滤、`GET /:id`、`POST /:id/receive` 事务内**行锁**增库存 + 按进价更新 `costFen` + 写 `StockLog(purchase_in)` + 累加 `receivedQty` 并推进 `pending → partial → done`、`POST /:id/cancel`、`GET /export` UTF-8 BOM CSV）。新增幂等迁移 `1_add_foreign_keys` 补齐 12 条外键（修复本地库历史 MyISAM 建表导致外键缺失），并修正 orders / inventory / shifts 套件清理逻辑（兜底删除测试用户名下订单、删商品前清理 `stock_log`、开班前清理遗留未结束班次）。前端重写 `SuppliersView`（列表 / 搜索 / 启停 / 新增编辑浮层）与 `PurchasesView`（状态与供应商筛选、新建采购单、详情、部分收货「Fill all」、取消、CSV 导出、低库存跳转预填），新增 `api/suppliers.ts` / `api/purchases.ts`，设置页加入 Purchases / Suppliers 入口，`InventoryView` 行操作新增「Add to purchase」。后端 e2e **103/103**（9 套件，新增 `purchases.e2e-spec.ts` 18 项，连续两轮全绿），前端 `npm run build` 通过。
 - **P1-1**：库存与进销存落地（对齐 PRD 4.15，基础版单仓库）。后端新增 `InventoryModule`（`GET /api/inventory` 总览含当前库存 / 成本价 / 库存金额 = 成本价 × 库存 / 安全库存，分页 + 关键词 / 分类 / `lowStock` 过滤且低库存标记 `lowStock`；`POST /api/inventory/in|out|check` 写操作限 `manager`，入库可同步更新成本价、出库不足 400「库存不足」、盘点仅对差异项写流水；`GET /api/inventory/logs` 流水含商品与经办人，按 `productId` / `type` / 时间过滤），新增行锁助手 `common/prisma-lock.ts`（`SELECT ... FOR UPDATE`）；`OrdersService.create` 改造为事务内**行锁扣减库存**并写 `StockLog(sale_out, refType='order')`，库存不足整单回滚。前端重写 `InventoryView`（库存总览列表 + 低于安全库存高亮 / `Low` 角标 + 关键词搜索 + `Low stock only` 过滤 + 行操作浮层：手动入库 / 出库 / 盘点 / 库存流水）、新增 `api/inventory.ts`，设置页新增「Inventory」入口。后端 e2e **85/85**（8 套件，新增 `inventory.e2e-spec.ts` 16 项）通过，前端 `npm run build` 通过。
