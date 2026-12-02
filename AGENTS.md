@@ -140,6 +140,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **悬浮导航与页面精简**：桌面顶部导航改为悬浮胶囊条（距顶 12px、最大宽 1180px、`border-radius: 50px`、描边与投影），移动端底部导航同步改为左右各留 12px 的悬浮胶囊（高 64px、`border-radius: 50px`），并按新高度调整 `page--tabbed` 顶部留白；新增 `--cobra-nav-shadow` 明暗主题投影。Orders 与 Products 页面删除重复的 `Open navigation` 汉堡按钮及对应 action sheet（导航已由顶部/底部导航承担）。验证：前端单测 **34/34**、后端 e2e **124/124**、`npm run build` 通过（PWA 70 项 2431.13 KiB）；Playwright 在 1280×900、1024×768、390×844 下确认导航位置、圆角 50px、阴影与无溢出，Orders / Products 无汉堡按钮，控制台无错误。
+
 - **品牌 Logo 与付款凭证上传压缩**：Settings 页右上角字母头像替换为已选定的 Cobra Logo（`web/public/brand/cobra-logo.png`，512×512 透明 PNG，蓝紫到青绿 S 形丝带环）。新增 `web/src/utils/imageUpload.ts`，在 `uploadImage()` 调用 `/api/uploads` 前对超过 2MB 的图片按最长边 2400px、渐进 JPEG 质量压缩，低于 2MB 的文件原样上传；付款凭证与商品图上传共用该逻辑。验证：前端单测 **34/34**（新增尺寸适配与压缩判定 3 项）、后端 e2e **124/124**、`npm run build` 通过（PWA 70 项 2431.92 KiB）；Playwright 以 3.53MB、2000×1500 相机尺寸 JPEG 走 Kpay 凭证上传，服务端接收 1.67MB 并返回 201，确认按钮可用，Settings Logo 加载 512×512 且控制台无错误。
 
 - **P2-2 收银台商品卡与商品图**：收银台商品网格改为每行 4 个，移动端卡片同步压缩图片、字号与加购按钮；点图片或商品名只打开商品详情底部弹层（分类、价格、库存、单位、条码），不再直接加购，只有 `+` 与详情页 `Add to cart` 才进购物车。商品图改为本地实物图 `/products/*.jpg`，覆盖 Americano / Latte / Cheesecake / Croissant / Water，种子数据同步更新，并将 `jpg/jpeg/webp` 纳入 PWA 预缓存。验证：前端单测 **31/31**、后端 e2e **124/124**、`npm run build` 通过（PWA 69 项 2296.35 KiB）；Playwright 在 390×844 与 1280×900 下确认首行 4 个、点名称 / 图片购物车不变、详情弹层与加购正常，控制台无错误。

@@ -84,6 +84,7 @@
   --cobra-border: var(--md-outline-variant);
   --cobra-radius: var(--md-shape-lg);
   --cobra-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cobra-nav-shadow: 0 8px 24px rgb(27 27 34 / 12%);
 
   /* Vant design tokens. */
   --van-primary-color: var(--md-primary);
@@ -168,6 +169,7 @@
     --md-inverse-on-surface: #303038;
 
     --cobra-primary-dark: #8fa4ff;
+    --cobra-nav-shadow: 0 8px 24px rgb(0 0 0 / 48%);
     --van-warning-color: #ffb95c;
   }
 }
@@ -730,16 +732,18 @@ body {
 /* Navigation bar. */
 .m3-navbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + var(--cobra-safe-bottom));
   z-index: 30;
   display: flex;
   align-items: stretch;
-  height: calc(80px + var(--cobra-safe-bottom));
-  padding: 8px 8px calc(8px + var(--cobra-safe-bottom));
+  height: 64px;
+  padding: 4px 6px;
   background: var(--md-surface-container);
-  border-top: 1px solid var(--md-outline-variant);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 50px;
+  box-shadow: var(--cobra-nav-shadow);
 }
 
 .m3-navbar__item {
@@ -748,12 +752,14 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
+  padding: 0;
   border: 0;
+  border-radius: 46px;
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -761,8 +767,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 32px;
+  width: 56px;
+  height: 30px;
   border-radius: var(--md-shape-full);
   transition: background-color var(--md-duration-short) var(--md-ease-standard);
 }
@@ -1135,7 +1141,7 @@ body {
 
   /* Pages that carry the global top navigation reserve space for it. */
   .page--tabbed {
-    padding-top: 64px;
+    padding-top: 92px;
   }
 
   /* Ordinary pages keep a comfortable reading width on large screens. */

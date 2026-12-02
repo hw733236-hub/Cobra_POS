@@ -29,20 +29,6 @@ const activeCategory = ref<number | null>(null);
 const categories = ref<CategoryDto[]>([]);
 const products = ref<ProductDto[]>([]);
 const loading = ref(false);
-const showMenu = ref(false);
-
-const menuActions = [
-  { name: 'Register', path: '/register' },
-  { name: 'Orders', path: '/orders' },
-  { name: 'Settings', path: '/settings' },
-];
-
-function onMenuSelect(action: { name: string; path?: string }): void {
-  showMenu.value = false;
-  if (action.path) {
-    void router.push(action.path);
-  }
-}
 
 // 分类管理浮层状态
 const showCategoryManager = ref(false);
@@ -171,14 +157,6 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 <template>
   <div class="page products page--tabbed page--narrow">
     <header class="products__appbar">
-      <button
-        type="button"
-        class="m3-icon-btn"
-        aria-label="Open navigation"
-        @click="showMenu = true"
-      >
-        <span class="md-icon">menu</span>
-      </button>
       <div class="products__appbar-title">
         <h1>Products</h1>
         <span>{{ products.length }} item(s)</span>
@@ -369,23 +347,11 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
       </div>
     </van-popup>
 
-    <van-action-sheet
-      v-model:show="showMenu"
-      :actions="menuActions"
-      cancel-text="Cancel"
-      @select="onMenuSelect"
-    />
-
     <TabBar />
   </div>
 </template>
 
 <style scoped>
-.nav-action {
-  color: var(--cobra-primary);
-  font-size: 14px;
-}
-
 .chips {
   display: flex;
   gap: 8px;

@@ -42,13 +42,6 @@ const range = ref<RangeTab>('today');
 const payChannel = ref<PayChannel | ''>('');
 const minFenInput = ref('');
 const maxFenInput = ref('');
-const showMenu = ref(false);
-
-const menuActions = [
-  { name: 'Register', path: '/register' },
-  { name: 'Products', path: '/products' },
-  { name: 'Settings', path: '/settings' },
-];
 
 const orders = ref<OrderDto[]>([]);
 const page = ref(1);
@@ -85,13 +78,6 @@ const exportLabel = computed(() => {
   }
   return 'Download orders';
 });
-
-function onMenuSelect(action: { name: string; path?: string }): void {
-  showMenu.value = false;
-  if (action.path) {
-    void router.push(action.path);
-  }
-}
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -269,14 +255,6 @@ function triggerDownload(blob: Blob, filename: string): void {
 <template>
   <div class="page orders page--tabbed page--narrow">
     <header class="orders__appbar">
-      <button
-        type="button"
-        class="m3-icon-btn"
-        aria-label="Open navigation"
-        @click="showMenu = true"
-      >
-        <span class="md-icon">menu</span>
-      </button>
       <div class="orders__appbar-title">
         <h1>Orders</h1>
         <span v-if="orders.length">{{ orders.length }} loaded</span>
@@ -426,13 +404,6 @@ function triggerDownload(blob: Blob, filename: string): void {
         </div>
       </div>
     </van-popup>
-
-    <van-action-sheet
-      v-model:show="showMenu"
-      :actions="menuActions"
-      cancel-text="Cancel"
-      @select="onMenuSelect"
-    />
 
     <van-calendar
       v-model:show="showCalendar"

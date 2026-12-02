@@ -79,17 +79,22 @@ function go(path: string) {
 @media (min-width: 1024px) {
   .topnav {
     position: fixed;
-    top: 0;
+    top: 12px;
     left: 0;
     right: 0;
     z-index: 30;
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 16px;
+    width: calc(100% - 48px);
+    max-width: 1180px;
     height: 64px;
-    padding: 0 24px;
+    margin: 0 auto;
+    padding: 0 20px;
     background: var(--md-surface-container);
-    border-bottom: 1px solid var(--md-outline-variant);
+    border: 1px solid var(--md-outline-variant);
+    border-radius: 50px;
+    box-shadow: var(--cobra-nav-shadow);
   }
 
   .topnav__brand {
