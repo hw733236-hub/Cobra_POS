@@ -160,7 +160,11 @@ async function signOut(): Promise<void> {
         <h1>Settings</h1>
         <span>Store, devices and operations</span>
       </div>
-      <span class="settings__avatar m3-avatar">S</span>
+      <img
+        class="settings__avatar"
+        src="/brand/cobra-logo.png"
+        alt="Cobra logo"
+      />
     </header>
 
     <main class="settings__main">
@@ -495,10 +499,10 @@ async function signOut(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 5px;
   border-radius: var(--md-shape-full);
   background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-weight: 600;
+  object-fit: contain;
 }
 
 .settings__main {
