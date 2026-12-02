@@ -38,6 +38,7 @@ enum StockLogType {
   manual_out
   sale_out
   check
+  refund_in
 }
 
 enum PayChannel {
@@ -79,7 +80,8 @@ model User {
   updatedAt          DateTime   @updatedAt @map("updated_at")
 
   shifts    Shift[]
-  orders    Order[]
+  orders    Order[]         @relation("OrderCreator")
+  refunds   Order[]         @relation("OrderRefunder")
   stockLogs StockLog[]
   purchases PurchaseOrder[]
 
@@ -229,13 +231,19 @@ model Order {
   clientOrderNo String      @unique @map("client_order_no") @db.VarChar(64)
   createdAt     DateTime    @default(now()) @map("created_at")
   syncedAt      DateTime?   @map("synced_at")
+  refundedAt    DateTime?   @map("refunded_at")
+  refundReason  String?     @map("refund_reason") @db.VarChar(255)
+  refundedBy    Int?        @map("refunded_by")
+  restocked     Boolean?
 
-  user  User        @relation(fields: [userId], references: [id])
-  shift Shift?      @relation(fields: [shiftId], references: [id])
-  items OrderItem[]
+  user           User        @relation("OrderCreator", fields: [userId], references: [id])
+  refundedByUser User?       @relation("OrderRefunder", fields: [refundedBy], references: [id])
+  shift          Shift?      @relation(fields: [shiftId], references: [id])
+  items          OrderItem[]
 
   @@index([createdAt])
   @@index([payChannel])
+  @@index([refundedBy])
   @@map("order")
 }
 

@@ -275,6 +275,43 @@ describe('Shifts / shift close (e2e)', () => {
       .expect(409);
   });
 
+  it('退款计入班次汇总：现金退款抵减应收现金', async () => {
+    await request(server)
+      .post('/api/shifts/start')
+      .set(auth(staffToken))
+      .expect(201);
+
+    const order = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 2 }],
+        payChannel: 'cash',
+      })
+      .expect(201);
+    createdOrderIds.push(order.body.data.id);
+
+    await request(server)
+      .post(`/api/orders/${order.body.data.id}/refund`)
+      .set(auth(managerToken))
+      .send({ reason: 'E2E shift refund' })
+      .expect(201);
+
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+
+    const summary = current.body.data;
+    expect(summary.cashFen).toBe(0);
+    expect(summary.refundFen).toBe(PRICE_FEN * 2);
+    expect(summary.cashRefundFen).toBe(PRICE_FEN * 2);
+    expect(summary.totalFen).toBe(0);
+    expect(summary.orderCount).toBe(0);
+    expect(summary.expectedCashFen).toBe(-PRICE_FEN * 2);
+  });
+
   it('非本人班次拒绝操作', async () => {
     // 店长开始当班，店员尝试结束店长的班次
     const managerShift = await request(server)

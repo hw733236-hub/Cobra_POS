@@ -28,6 +28,7 @@ const LOG_TYPE_LABEL: Record<StockLogType, string> = {
   manual_out: 'Manual out',
   sale_out: 'Sale out',
   check: 'Check',
+  refund_in: 'Refund in',
 };
 
 const auth = useAuthStore();

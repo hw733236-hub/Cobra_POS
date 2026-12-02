@@ -5,7 +5,8 @@ export type StockLogType =
   | 'manual_in'
   | 'manual_out'
   | 'sale_out'
-  | 'check';
+  | 'check'
+  | 'refund_in';
 
 export interface InventoryItemDto {
   id: number;

@@ -343,6 +343,131 @@ describe('Orders (e2e)', () => {
     });
   });
 
+  describe('POST /api/orders/:id/refund', () => {
+    async function createCashOrder(qty: number) {
+      const res = await request(server)
+        .post('/api/orders')
+        .set(auth(staffToken))
+        .send({
+          clientOrderNo: randomUUID(),
+          items: [{ productId, qty }],
+          payChannel: 'cash',
+        })
+        .expect(201);
+      remember(res.body.data);
+      return res.body.data;
+    }
+
+    it('店长整单退款：默认回补库存、写 refund_in 流水并留存原因', async () => {
+      const order = await createCashOrder(3);
+      const before = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+
+      const res = await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Customer changed mind' })
+        .expect(201);
+
+      const refunded = res.body.data;
+      expect(refunded.status).toBe('refunded');
+      expect(refunded.refundReason).toBe('Customer changed mind');
+      expect(refunded.restocked).toBe(true);
+      expect(refunded.refundedBy).toBeTruthy();
+      expect(refunded.refundedAt).toBeTruthy();
+      expect(refunded.refundedByUser.name).toBe('E2E P0-5 Manager');
+
+      const after = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+      expect(after!.stock).toBe(before!.stock + 3);
+
+      const log = await prisma.stockLog.findFirst({
+        where: {
+          productId,
+          type: 'refund_in',
+          refType: 'refund',
+          refId: order.id,
+        },
+      });
+      expect(log).toMatchObject({ qty: 3, balance: after!.stock });
+    });
+
+    it('店长可选择不回补库存', async () => {
+      const order = await createCashOrder(2);
+      const before = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+
+      const res = await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Damaged goods', restock: false })
+        .expect(201);
+
+      expect(res.body.data.status).toBe('refunded');
+      expect(res.body.data.restocked).toBe(false);
+
+      const after = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+      expect(after!.stock).toBe(before!.stock);
+      const log = await prisma.stockLog.findFirst({
+        where: { productId, type: 'refund_in', refId: order.id },
+      });
+      expect(log).toBeNull();
+    });
+
+    it('店员发起退款返回 403', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(staffToken))
+        .send({ reason: 'Not allowed' })
+        .expect(403);
+    });
+
+    it('重复退款返回 409', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'First refund' })
+        .expect(201);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Second refund' })
+        .expect(409);
+    });
+
+    it('缺少退款原因返回 400', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: '   ' })
+        .expect(400);
+    });
+
+    it('订单不存在返回 404', async () => {
+      await request(server)
+        .post('/api/orders/999999999/refund')
+        .set(auth(managerToken))
+        .send({ reason: 'No such order' })
+        .expect(404);
+    });
+
+    it('未携带 token 返回 401', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .send({ reason: 'No token' })
+        .expect(401);
+    });
+  });
+
   describe('GET /api/orders', () => {
     it('range=today 返回今日订单', async () => {
       const res = await request(server)

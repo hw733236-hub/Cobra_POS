@@ -1,18 +1,27 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PayChannel, Prisma, ShiftStatus, StockLogType } from '@prisma/client';
+import {
+  OrderStatus,
+  PayChannel,
+  Prisma,
+  ShiftStatus,
+  StockLogType,
+} from '@prisma/client';
 import { lockProduct } from '../common/prisma-lock';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { QueryOrdersDto, OrderRange } from './dto/query-orders.dto';
+import { RefundOrderDto } from './dto/refund-order.dto';
 
 const USER_SELECT = { select: { id: true, name: true } } as const;
 const ORDER_INCLUDE = {
   items: true,
   user: USER_SELECT,
+  refundedByUser: USER_SELECT,
 } satisfies Prisma.OrderInclude;
 
 /** 单次导出上限，超过提示分段导出 */
@@ -149,6 +158,85 @@ export class OrdersService {
     } catch (error) {
       return this.resolveDuplicate(error, dto.clientOrderNo);
     }
+  }
+
+  /**
+   * 整单退款（仅店长）：事务内先以 `status=completed` 条件抢占退款，
+   * 防止并发重复退款；默认按明细回补库存并写 `refund_in` 流水。
+   * 退款后订单状态置 `refunded`，班次汇总按原班次自动扣减现金应收。
+   */
+  async refund(id: number, userId: number, dto: RefundOrderDto) {
+    const reason = dto.reason.trim();
+    if (!reason) {
+      throw new BadRequestException('请填写退款原因');
+    }
+    const restock = dto.restock ?? true;
+
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { items: true },
+      });
+      if (!order) {
+        throw new NotFoundException('订单不存在');
+      }
+      if (order.status === OrderStatus.refunded) {
+        throw new ConflictException('订单已退款');
+      }
+
+      // 条件更新同时充当退款占位，重复请求只有一个能成功
+      const claimed = await tx.order.updateMany({
+        where: { id, status: OrderStatus.completed },
+        data: {
+          status: OrderStatus.refunded,
+          refundedAt: new Date(),
+          refundReason: reason,
+          refundedBy: userId,
+          restocked: restock,
+        },
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException('订单已退款');
+      }
+
+      if (restock) {
+        const qtyByProduct = new Map<number, number>();
+        for (const item of order.items) {
+          qtyByProduct.set(
+            item.productId,
+            (qtyByProduct.get(item.productId) ?? 0) + item.qty,
+          );
+        }
+
+        for (const [productId, qty] of qtyByProduct) {
+          const locked = await lockProduct(tx, productId);
+          if (!locked) {
+            throw new BadRequestException('商品不存在，无法回补库存');
+          }
+          const balance = locked.stock + qty;
+          await tx.product.update({
+            where: { id: productId },
+            data: { stock: balance },
+          });
+          await tx.stockLog.create({
+            data: {
+              productId,
+              type: StockLogType.refund_in,
+              qty,
+              balance,
+              refType: 'refund',
+              refId: order.id,
+              operatorId: userId,
+            },
+          });
+        }
+      }
+
+      return tx.order.findUnique({
+        where: { id },
+        include: ORDER_INCLUDE,
+      });
+    });
   }
 
   /** 分页查询：时间段 + 收款渠道 + 应收金额区间过滤 */

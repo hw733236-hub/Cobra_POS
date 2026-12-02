@@ -10,24 +10,39 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { Role } from '@prisma/client';
 import {
   AuthUser,
   CurrentUser,
 } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ExportOrdersDto } from './dto/export-orders.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
+import { RefundOrderDto } from './dto/refund-order.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateOrderDto) {
     return this.ordersService.create(user.id, dto);
+  }
+
+  /** 整单退款（仅店长），默认回补库存，可显式关闭 */
+  @Post(':id/refund')
+  @Roles(Role.manager)
+  refund(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: RefundOrderDto,
+  ) {
+    return this.ordersService.refund(id, user.id, dto);
   }
 
   @Get()

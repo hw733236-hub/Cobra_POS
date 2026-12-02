@@ -25,7 +25,12 @@ export interface OrderDto {
   clientOrderNo: string;
   createdAt: string;
   syncedAt: string | null;
+  refundedAt?: string | null;
+  refundReason?: string | null;
+  refundedBy?: number | null;
+  restocked?: boolean | null;
   user: { id: number; name: string };
+  refundedByUser?: { id: number; name: string } | null;
   items: OrderItemDto[];
 }
 
@@ -58,6 +63,11 @@ export interface CreateOrderPayload {
   proofUrl?: string;
 }
 
+export interface RefundOrderPayload {
+  reason: string;
+  restock?: boolean;
+}
+
 /** 下单收款：金额由服务端重算，clientOrderNo 保证幂等 */
 export function createOrder(payload: CreateOrderPayload): Promise<OrderDto> {
   return http.post('/orders', payload) as unknown as Promise<OrderDto>;
@@ -71,6 +81,17 @@ export function listOrders(query: OrderQuery = {}): Promise<OrderPageDto> {
 
 export function getOrder(id: number): Promise<OrderDto> {
   return http.get(`/orders/${id}`) as unknown as Promise<OrderDto>;
+}
+
+/** 整单退款（仅店长），默认回补库存 */
+export function refundOrder(
+  id: number,
+  payload: RefundOrderPayload,
+): Promise<OrderDto> {
+  return http.post(
+    `/orders/${id}/refund`,
+    payload,
+  ) as unknown as Promise<OrderDto>;
 }
 
 /** 导出指定时间段的订单 CSV（from / to 为 ISO 日期字符串） */
