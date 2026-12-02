@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import type { UploaderFileListItem } from 'vant';
 
 import { listCategories, type CategoryDto } from '@/api/categories';
 import {
   createProduct,
   getProduct,
+  removeProduct,
   updateProduct,
   type ProductPayload,
 } from '@/api/products';
@@ -28,7 +29,6 @@ const categories = ref<CategoryDto[]>([]);
 const saving = ref(false);
 const uploading = ref(false);
 const fileList = ref<UploaderFileListItem[]>([]);
-const showCategoryPicker = ref(false);
 
 const form = ref({
   name: '',
@@ -41,22 +41,6 @@ const form = ref({
   barcode: '',
   imageUrl: '',
   onSale: true,
-});
-
-const categoryColumns = computed(() => [
-  { text: 'Uncategorized', value: 0 },
-  ...categories.value.map((category) => ({
-    text: category.name,
-    value: category.id,
-  })),
-]);
-
-const categoryName = computed(() => {
-  const id = Number(form.value.categoryId);
-  if (!id) {
-    return 'Uncategorized';
-  }
-  return categories.value.find((category) => category.id === id)?.name ?? 'Uncategorized';
 });
 
 function goBack(): void {
@@ -103,14 +87,6 @@ onMounted(async () => {
   }
   await load();
 });
-
-function onCategoryConfirm(payload: {
-  selectedValues: (string | number)[];
-}): void {
-  const value = payload.selectedValues[0];
-  form.value.categoryId = value === undefined ? '0' : String(value);
-  showCategoryPicker.value = false;
-}
 
 async function onAfterRead(
   item: UploaderFileListItem | UploaderFileListItem[],
@@ -185,77 +161,241 @@ async function onSave(): Promise<void> {
     saving.value = false;
   }
 }
+
+async function onDelete(): Promise<void> {
+  if (!isEdit.value || editingId.value === null) {
+    return;
+  }
+  try {
+    await showConfirmDialog({
+      title: 'Delete product',
+      message: 'This product will be removed from the register catalog.',
+      confirmButtonText: 'Delete',
+      confirmButtonColor: '#ba1a1a',
+    });
+  } catch {
+    return;
+  }
+  try {
+    await removeProduct(editingId.value);
+    showSuccessToast('Product deleted');
+    await router.replace('/products');
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Delete failed');
+  }
+}
 </script>
 
 <template>
-  <div class="page page--narrow">
-    <van-nav-bar
-      :title="isEdit ? 'Edit Product' : 'New Product'"
-      left-arrow
-      @click-left="goBack"
-    >
-      <template #right>
-        <span class="nav-action" @click="onSave">Save</span>
-      </template>
-    </van-nav-bar>
-
-    <div class="page__body">
-      <van-cell-group inset>
-        <van-field v-model="form.name" label="Name" placeholder="Product name" />
-        <van-cell
-          title="Category"
-          :value="categoryName"
-          is-link
-          @click="showCategoryPicker = true"
-        />
-        <van-field
-          v-model="form.priceFen"
-          type="digit"
-          label="Price"
-          placeholder="MMK"
-        />
-        <van-field v-model="form.costFen" type="digit" label="Cost" placeholder="MMK" />
-        <van-field v-model="form.stock" type="digit" label="Stock" placeholder="0" />
-        <van-field
-          v-model="form.safetyStock"
-          type="digit"
-          label="Safety stock"
-          placeholder="0"
-        />
-        <van-field v-model="form.unit" label="Unit" placeholder="pc" />
-        <van-field v-model="form.barcode" label="Barcode" placeholder="Optional" />
-        <van-cell title="On sale">
-          <template #value>
-            <van-switch v-model="form.onSale" size="20" />
-          </template>
-        </van-cell>
-      </van-cell-group>
-
-      <div class="uploader">
-        <div class="uploader__label">Image</div>
-        <van-uploader
-          v-model="fileList"
-          :max-count="1"
-          :after-read="onAfterRead"
-          :disabled="uploading"
-        />
-        <div v-if="uploading" class="uploader__hint">Uploading…</div>
+  <div class="page page--narrow pedit">
+    <header class="pedit__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Close"
+        @click="goBack"
+      >
+        <span class="md-icon">close</span>
+      </button>
+      <div class="pedit__appbar-title">
+        <h1>{{ isEdit ? 'Edit product' : 'New product' }}</h1>
+        <span>{{ isEdit ? 'Update the catalog item' : 'Add to the catalog' }}</span>
       </div>
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Save product"
+        :disabled="saving"
+        @click="onSave"
+      >
+        <span class="md-icon">save</span>
+      </button>
+    </header>
 
-      <div class="actions">
-        <van-button block type="primary" :loading="saving" @click="onSave">
-          Save
-        </van-button>
+    <main class="pedit__main">
+      <section class="pedit__media">
+        <div class="pedit__media-preview">
+          <img
+            v-if="form.imageUrl"
+            :src="form.imageUrl"
+            alt="Product image"
+          />
+          <span v-else class="md-icon pedit__media-icon">add</span>
+        </div>
+        <div class="pedit__media-body">
+          <div class="pedit__media-title">Product image</div>
+          <div class="pedit__media-support">Square image, up to 2 MB.</div>
+          <van-uploader
+            v-model="fileList"
+            :max-count="1"
+            :after-read="onAfterRead"
+            :disabled="uploading"
+            @delete="form.imageUrl = ''"
+          />
+          <div v-if="uploading" class="pedit__media-support">Uploading…</div>
+        </div>
+      </section>
+
+      <section class="pedit__section">
+        <div class="pedit__section-head">
+          <h2>Product information</h2>
+        </div>
+        <div class="pedit__fields">
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">tag</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Product name</span>
+              <input
+                v-model="form.name"
+                class="m3-field__input"
+                type="text"
+                placeholder="e.g. Iced latte"
+              />
+            </span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded"
+              >payments</span
+            >
+            <span class="m3-field__body">
+              <span class="m3-field__label">Price (MMK)</span>
+              <input
+                v-model="form.priceFen"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">category</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Category</span>
+              <select v-model="form.categoryId" class="m3-field__input pedit__select">
+                <option value="0">Uncategorized</option>
+                <option
+                  v-for="category in categories"
+                  :key="category.id"
+                  :value="String(category.id)"
+                >
+                  {{ category.name }}
+                </option>
+              </select>
+            </span>
+            <span class="md-icon pedit__select-arrow">arrow_drop_down</span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">inventory_2</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Stock</span>
+              <input
+                v-model="form.stock"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">qr_code</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Barcode</span>
+              <input
+                v-model="form.barcode"
+                class="m3-field__input"
+                type="text"
+                placeholder="Optional"
+              />
+            </span>
+          </label>
+
+          <label class="pedit__switch-row">
+            <span class="pedit__switch-body">
+              <span class="pedit__switch-title">On sale</span>
+              <span class="pedit__switch-support"
+                >Show this product on the register</span
+              >
+            </span>
+            <van-switch v-model="form.onSale" size="22" />
+          </label>
+        </div>
+      </section>
+
+      <section class="pedit__section">
+        <div class="pedit__section-head">
+          <h2>Inventory details</h2>
+        </div>
+        <div class="pedit__fields">
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded"
+              >account_balance_wallet</span
+            >
+            <span class="m3-field__body">
+              <span class="m3-field__label">Cost (MMK)</span>
+              <input
+                v-model="form.costFen"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">warning</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Safety stock</span>
+              <input
+                v-model="form.safetyStock"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+
+          <label class="m3-field pedit__field">
+            <span class="m3-field__icon material-symbols-rounded">straighten</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Unit</span>
+              <input
+                v-model="form.unit"
+                class="m3-field__input"
+                type="text"
+                placeholder="pc"
+              />
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <div class="pedit__actions">
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          :disabled="saving"
+          @click="onSave"
+        >
+          {{ saving ? 'Saving…' : 'Save product' }}
+        </button>
+        <button
+          v-if="isEdit"
+          type="button"
+          class="m3-btn m3-btn--text m3-btn--block pedit__delete"
+          @click="onDelete"
+        >
+          Delete product
+        </button>
       </div>
-    </div>
-
-    <van-popup v-model:show="showCategoryPicker" position="bottom" round>
-      <van-picker
-        :columns="categoryColumns"
-        @confirm="onCategoryConfirm"
-        @cancel="showCategoryPicker = false"
-      />
-    </van-popup>
+    </main>
   </div>
 </template>
 
@@ -285,3 +425,203 @@ async function onSave(): Promise<void> {
   margin: 24px 0 16px;
 }
 </style>
+
+<style scoped>
+.pedit {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.pedit__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.pedit__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pedit__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.pedit__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.pedit__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.pedit__media {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.pedit__media-preview {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  overflow: hidden;
+}
+
+.pedit__media-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pedit__media-icon {
+  font-size: 34px;
+}
+
+.pedit__media-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pedit__media-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.pedit__media-support {
+  margin-top: 2px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.pedit__media-body :deep(.van-uploader) {
+  margin-top: 8px;
+}
+
+.pedit__section {
+  margin-top: 24px;
+}
+
+.pedit__section-head {
+  margin: 0 4px 10px;
+}
+
+.pedit__section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.pedit__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pedit__field {
+  margin: 0;
+  padding: 0 16px;
+  min-height: 56px;
+}
+
+.pedit__field .m3-field__icon {
+  color: var(--md-on-surface-variant);
+}
+
+.pedit__select {
+  appearance: none;
+  padding-right: 24px;
+  cursor: pointer;
+}
+
+.pedit__select-arrow {
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.pedit__switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-lowest);
+}
+
+.pedit__switch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pedit__switch-title {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pedit__switch-support {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.pedit__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 32px;
+}
+
+.pedit__delete {
+  color: var(--md-error);
+}
+
+@media (min-width: 1024px) {
+  .pedit__appbar {
+    padding: 8px 24px;
+  }
+
+  .pedit__main {
+    padding-top: 16px;
+  }
+
+  .pedit__fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pedit__switch-row {
+    grid-column: 1 / -1;
+  }
+}
+</style>
+

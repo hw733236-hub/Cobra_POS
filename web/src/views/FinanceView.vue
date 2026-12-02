@@ -28,6 +28,17 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
   trusty: 'Trusty',
 };
 
+const CHANNEL_ICONS: Record<string, string> = {
+  cash: 'payments',
+  kpay: 'qr_code_2',
+  wave: 'waves',
+  trusty: 'verified_user',
+};
+
+function channelIcon(channel: string): string {
+  return CHANNEL_ICONS[channel] ?? 'payments';
+}
+
 const router = useRouter();
 const auth = useAuthStore();
 
@@ -217,277 +228,440 @@ onMounted(() => {
 
 <template>
   <div class="page finance page--narrow">
-    <van-nav-bar
-      title="Finance"
-      left-arrow
-      @click-left="router.back()"
-    >
-      <template #right>
-        <span
-          v-if="isManager && (income || balance || cashFlow)"
-          class="finance__nav-action"
-          @click="exportActive"
-        >
-          Export
-        </span>
-      </template>
-    </van-nav-bar>
+    <header class="finance__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="router.back()"
+      >
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="finance__appbar-title">
+        <h1>Finance</h1>
+        <span>{{ activeTab === 'balance' ? 'As of ' : '' }}{{ toDate }}</span>
+      </div>
+      <button
+        v-if="isManager && (income || balance || cashFlow)"
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Export report"
+        @click="exportActive"
+      >
+        <span class="md-icon">download</span>
+      </button>
+    </header>
 
-    <template v-if="isManager">
-      <div class="finance__range">
-        <label v-if="activeTab !== 'balance'">
+    <main v-if="isManager" class="finance__main">
+      <section class="finance__range-card">
+        <label v-if="activeTab !== 'balance'" class="finance__range-field">
           <span>From</span>
           <input v-model="fromDate" type="date" @change="loadAll" />
         </label>
-        <label>
+        <label class="finance__range-field">
           <span>{{ activeTab === 'balance' ? 'As of' : 'To' }}</span>
           <input v-model="toDate" type="date" @change="loadAll" />
         </label>
+      </section>
+
+      <div class="m3-tabs finance__tabs">
+        <button
+          type="button"
+          class="m3-tab"
+          :class="{ 'm3-tab--active': activeTab === 'income' }"
+          @click="activeTab = 'income'"
+        >
+          Income
+        </button>
+        <button
+          type="button"
+          class="m3-tab"
+          :class="{ 'm3-tab--active': activeTab === 'balance' }"
+          @click="activeTab = 'balance'"
+        >
+          Balance
+        </button>
+        <button
+          type="button"
+          class="m3-tab"
+          :class="{ 'm3-tab--active': activeTab === 'cash' }"
+          @click="activeTab = 'cash'"
+        >
+          Cash flow
+        </button>
       </div>
 
-      <van-tabs v-model:active="activeTab" shrink>
-        <van-tab title="Income" name="income">
-          <van-loading v-if="loading" class="finance__loading" />
-          <template v-else-if="income">
-            <van-cell-group inset title="Profit & loss">
-              <van-cell title="Gross sales" :value="formatMoney(income.grossRevenueFen)" />
-              <van-cell
-                title="Refunds"
-                :value="`- ${formatMoney(income.refundRevenueFen)}`"
-              />
-              <van-cell title="Net revenue">
-                <template #value>
-                  <span class="finance__value">
-                    {{ formatMoney(income.revenueFen) }}
-                  </span>
-                </template>
-              </van-cell>
-              <van-cell
-                title="Cost of goods sold"
-                :value="`- ${formatMoney(income.cogsFen)}`"
-              />
-              <van-cell
-                title="Gross profit"
-                :value="formatMoney(income.grossProfitFen)"
-              />
-              <van-cell
-                title="Operating expenses"
-                :value="`- ${formatMoney(income.expensesFen)}`"
-              />
-              <van-cell title="Net profit">
-                <template #value>
-                  <span
-                    class="finance__value"
-                    :class="{ 'finance__value--negative': income.netProfitFen < 0 }"
-                  >
-                    {{ formatMoney(income.netProfitFen) }}
-                  </span>
-                </template>
-              </van-cell>
-              <van-cell
-                title="Orders / refunds"
-                :value="`${income.orderCount} / ${income.refundCount}`"
-              />
-            </van-cell-group>
+      <div v-if="loading" class="finance__loading">
+        <p class="md-support">Loading report…</p>
+      </div>
 
-            <van-cell-group inset title="Revenue by channel">
-              <van-cell
-                v-for="(amount, channel) in income.revenueByChannel"
-                :key="channel"
-                :title="CHANNEL_LABELS[channel as PayChannel]"
-                :value="formatMoney(amount)"
-              />
-            </van-cell-group>
+      <template v-else-if="activeTab === 'income' && income">
+        <section
+          class="finance__hero"
+          :class="{ 'finance__hero--negative': income.netProfitFen < 0 }"
+        >
+          <span class="finance__hero-label">Net profit</span>
+          <span class="finance__hero-value">
+            {{ formatMoney(income.netProfitFen) }}
+          </span>
+          <span class="finance__hero-meta">
+            {{ income.orderCount }} order(s) · {{ income.refundCount }} refund(s)
+          </span>
+        </section>
 
-            <van-cell-group inset title="Expenses">
-              <van-cell
-                v-for="item in income.expenses"
-                :key="item.id"
-                :title="item.name"
-                :label="`${formatReportDate(item.date)}${item.note ? ` · ${item.note}` : ''}`"
-                :value="formatMoney(item.amountFen)"
-              />
-              <van-cell v-if="income.expenses.length === 0" title="No expenses in this period" />
-            </van-cell-group>
-
-            <div class="finance__actions">
-              <van-button block plain type="primary" @click="openExpense">
-                Add expense
-              </van-button>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Profit &amp; loss</h2>
+          <div class="finance__rows">
+            <div class="finance__row">
+              <span>Gross sales</span>
+              <span>{{ formatMoney(income.grossRevenueFen) }}</span>
             </div>
-            <p class="finance__note">
-              Costs use the current product cost; historical cost snapshots are not kept.
-            </p>
-          </template>
-        </van-tab>
+            <div class="finance__row">
+              <span>Refunds</span>
+              <span class="finance__negative">
+                − {{ formatMoney(income.refundRevenueFen) }}
+              </span>
+            </div>
+            <div class="finance__row finance__row--strong">
+              <span>Net revenue</span>
+              <span>{{ formatMoney(income.revenueFen) }}</span>
+            </div>
+            <div class="finance__row">
+              <span>Cost of goods sold</span>
+              <span class="finance__negative">
+                − {{ formatMoney(income.cogsFen) }}
+              </span>
+            </div>
+            <div class="finance__row">
+              <span>Gross profit</span>
+              <span>{{ formatMoney(income.grossProfitFen) }}</span>
+            </div>
+            <div class="finance__row">
+              <span>Operating expenses</span>
+              <span class="finance__negative">
+                − {{ formatMoney(income.expensesFen) }}
+              </span>
+            </div>
+          </div>
+        </section>
 
-        <van-tab title="Balance" name="balance">
-          <van-loading v-if="loading" class="finance__loading" />
-          <template v-else-if="balance">
-            <van-cell-group inset title="Assets">
-              <van-cell title="Cash & equivalents" :value="formatMoney(balance.cashFen)" />
-              <van-cell title="Inventory" :value="formatMoney(balance.inventoryFen)" />
-              <van-cell title="Total assets">
-                <template #value>
-                  <span class="finance__value">
-                    {{ formatMoney(balance.totalAssetsFen) }}
-                  </span>
-                </template>
-              </van-cell>
-            </van-cell-group>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Revenue by channel</h2>
+          <div class="finance__rows">
+            <div
+              v-for="(amount, channel) in income.revenueByChannel"
+              :key="channel"
+              class="finance__row"
+            >
+              <span class="finance__channel">
+                <span class="md-icon md-icon--sm">{{ channelIcon(channel) }}</span>
+                {{ CHANNEL_LABELS[channel as PayChannel] }}
+              </span>
+              <span>{{ formatMoney(amount) }}</span>
+            </div>
+          </div>
+        </section>
 
-            <van-cell-group inset title="Liabilities">
-              <van-cell
-                title="Accounts payable"
-                :value="formatMoney(balance.accountsPayableFen)"
-              />
-              <van-cell
-                title="Total liabilities"
-                :value="formatMoney(balance.totalLiabilitiesFen)"
-              />
-            </van-cell-group>
+        <section class="finance__card">
+          <div class="finance__card-head">
+            <h2 class="finance__card-title">Expenses</h2>
+            <button
+              type="button"
+              class="m3-btn m3-btn--tonal m3-btn--small"
+              @click="openExpense"
+            >
+              <span class="md-icon md-icon--sm">add</span>
+              Add
+            </button>
+          </div>
+          <div v-if="income.expenses.length" class="finance__rows">
+            <div
+              v-for="item in income.expenses"
+              :key="item.id"
+              class="finance__row finance__row--stacked"
+            >
+              <span class="finance__expense-name">{{ item.name }}</span>
+              <span class="finance__expense-meta">
+                {{ formatReportDate(item.date)
+                }}{{ item.note ? ` · ${item.note}` : '' }}
+              </span>
+              <span class="finance__expense-amount">
+                {{ formatMoney(item.amountFen) }}
+              </span>
+            </div>
+          </div>
+          <p v-else class="finance__empty-row">No expenses in this period</p>
+        </section>
 
-            <van-cell-group inset title="Equity">
-              <van-cell title="Owner's equity">
-                <template #value>
-                  <span
-                    class="finance__value"
-                    :class="{ 'finance__value--negative': balance.ownerEquityFen < 0 }"
-                  >
-                    {{ formatMoney(balance.ownerEquityFen) }}
-                  </span>
-                </template>
-              </van-cell>
-            </van-cell-group>
+        <p class="finance__note">
+          Costs use the current product cost; historical cost snapshots are not
+          kept.
+        </p>
+      </template>
 
-            <van-cell-group inset title="Cash breakdown">
-              <van-cell
-                title="Collections"
-                :value="formatMoney(balance.cashBreakdown.collectionsFen)"
-              />
-              <van-cell
-                title="Refunds"
-                :value="`- ${formatMoney(balance.cashBreakdown.refundsFen)}`"
-              />
-              <van-cell
-                title="Paid purchases"
-                :value="`- ${formatMoney(balance.cashBreakdown.purchasesFen)}`"
-              />
-              <van-cell
-                title="Expenses"
-                :value="`- ${formatMoney(balance.cashBreakdown.expensesFen)}`"
-              />
-            </van-cell-group>
+      <template v-else-if="activeTab === 'balance' && balance">
+        <section class="finance__hero">
+          <span class="finance__hero-label">Total assets</span>
+          <span class="finance__hero-value">
+            {{ formatMoney(balance.totalAssetsFen) }}
+          </span>
+          <span class="finance__hero-meta">
+            As of {{ formatReportDate(balance.asOf) }}
+          </span>
+        </section>
 
-            <p class="finance__note">
-              As of {{ formatReportDate(balance.asOf) }}. Inventory is valued at current cost.
-              Unfinished purchase orders are shown as accounts payable. Opening balances and
-              capital contributions are not tracked.
-            </p>
-          </template>
-        </van-tab>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Assets</h2>
+          <div class="finance__rows">
+            <div class="finance__row">
+              <span>Cash &amp; equivalents</span>
+              <span>{{ formatMoney(balance.cashFen) }}</span>
+            </div>
+            <div class="finance__row">
+              <span>Inventory</span>
+              <span>{{ formatMoney(balance.inventoryFen) }}</span>
+            </div>
+            <div class="finance__row finance__row--strong">
+              <span>Total assets</span>
+              <span>{{ formatMoney(balance.totalAssetsFen) }}</span>
+            </div>
+          </div>
+        </section>
 
-        <van-tab title="Cash flow" name="cash">
-          <van-loading v-if="loading" class="finance__loading" />
-          <template v-else-if="cashFlow">
-            <van-cell-group inset title="Operating cash flow">
-              <van-cell
-                title="Collections"
-                :value="formatMoney(cashFlow.operatingInflowFen)"
-              />
-              <van-cell
-                title="Refunds"
-                :value="`- ${formatMoney(cashFlow.refundOutflowFen)}`"
-              />
-              <van-cell
-                title="Paid purchases"
-                :value="`- ${formatMoney(cashFlow.purchaseOutflowFen)}`"
-              />
-              <van-cell
-                title="Expenses"
-                :value="`- ${formatMoney(cashFlow.expenseOutflowFen)}`"
-              />
-              <van-cell title="Net cash flow">
-                <template #value>
-                  <span
-                    class="finance__value"
-                    :class="{ 'finance__value--negative': cashFlow.netCashFlowFen < 0 }"
-                  >
-                    {{ formatMoney(cashFlow.netCashFlowFen) }}
-                  </span>
-                </template>
-              </van-cell>
-            </van-cell-group>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Liabilities</h2>
+          <div class="finance__rows">
+            <div class="finance__row">
+              <span>Accounts payable</span>
+              <span>{{ formatMoney(balance.accountsPayableFen) }}</span>
+            </div>
+            <div class="finance__row finance__row--strong">
+              <span>Total liabilities</span>
+              <span>{{ formatMoney(balance.totalLiabilitiesFen) }}</span>
+            </div>
+          </div>
+        </section>
 
-            <van-cell-group inset title="Collections by channel">
-              <van-cell
-                v-for="(amount, channel) in cashFlow.inflowByChannel"
-                :key="channel"
-                :title="CHANNEL_LABELS[channel as PayChannel]"
-                :value="formatMoney(amount)"
-              />
-            </van-cell-group>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Equity</h2>
+          <div class="finance__rows">
+            <div class="finance__row finance__row--strong">
+              <span>Owner's equity</span>
+              <span
+                :class="{ finance__negative: balance.ownerEquityFen < 0 }"
+              >
+                {{ formatMoney(balance.ownerEquityFen) }}
+              </span>
+            </div>
+          </div>
+        </section>
 
-            <van-cell-group inset title="Refunds by channel">
-              <van-cell
-                v-for="(amount, channel) in cashFlow.refundByChannel"
-                :key="channel"
-                :title="CHANNEL_LABELS[channel as PayChannel]"
-                :value="formatMoney(amount)"
-              />
-            </van-cell-group>
+        <section class="finance__card">
+          <h2 class="finance__card-title">Cash breakdown</h2>
+          <div class="finance__rows">
+            <div class="finance__row">
+              <span>Collections</span>
+              <span>{{ formatMoney(balance.cashBreakdown.collectionsFen) }}</span>
+            </div>
+            <div class="finance__row">
+              <span>Refunds</span>
+              <span class="finance__negative">
+                − {{ formatMoney(balance.cashBreakdown.refundsFen) }}
+              </span>
+            </div>
+            <div class="finance__row">
+              <span>Paid purchases</span>
+              <span class="finance__negative">
+                − {{ formatMoney(balance.cashBreakdown.purchasesFen) }}
+              </span>
+            </div>
+            <div class="finance__row">
+              <span>Expenses</span>
+              <span class="finance__negative">
+                − {{ formatMoney(balance.cashBreakdown.expensesFen) }}
+              </span>
+            </div>
+          </div>
+        </section>
 
-            <p class="finance__note">
-              Purchase payments use the purchase order creation date. Unfinished purchases
-              are not included here; they are reported as accounts payable.
-            </p>
-          </template>
-        </van-tab>
-      </van-tabs>
-    </template>
+        <p class="finance__note">
+          Inventory is valued at current cost. Unfinished purchase orders are
+          shown as accounts payable. Opening balances and capital contributions
+          are not tracked.
+        </p>
+      </template>
 
-    <van-empty v-else description="Manager access only" />
+      <template v-else-if="activeTab === 'cash' && cashFlow">
+        <section
+          class="finance__hero"
+          :class="{ 'finance__hero--negative': cashFlow.netCashFlowFen < 0 }"
+        >
+          <span class="finance__hero-label">Net cash flow</span>
+          <span class="finance__hero-value">
+            {{ formatMoney(cashFlow.netCashFlowFen) }}
+          </span>
+          <span class="finance__hero-meta">
+            {{ fromDate }} → {{ toDate }}
+          </span>
+        </section>
+
+        <section class="finance__card">
+          <h2 class="finance__card-title">Operating cash flow</h2>
+          <div class="finance__rows">
+            <div class="finance__row">
+              <span>Collections</span>
+              <span>{{ formatMoney(cashFlow.operatingInflowFen) }}</span>
+            </div>
+            <div class="finance__row">
+              <span>Refunds</span>
+              <span class="finance__negative">
+                − {{ formatMoney(cashFlow.refundOutflowFen) }}
+              </span>
+            </div>
+            <div class="finance__row">
+              <span>Paid purchases</span>
+              <span class="finance__negative">
+                − {{ formatMoney(cashFlow.purchaseOutflowFen) }}
+              </span>
+            </div>
+            <div class="finance__row">
+              <span>Expenses</span>
+              <span class="finance__negative">
+                − {{ formatMoney(cashFlow.expenseOutflowFen) }}
+              </span>
+            </div>
+            <div class="finance__row finance__row--strong">
+              <span>Net cash flow</span>
+              <span
+                :class="{ finance__negative: cashFlow.netCashFlowFen < 0 }"
+              >
+                {{ formatMoney(cashFlow.netCashFlowFen) }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="finance__card">
+          <h2 class="finance__card-title">Collections by channel</h2>
+          <div class="finance__rows">
+            <div
+              v-for="(amount, channel) in cashFlow.inflowByChannel"
+              :key="channel"
+              class="finance__row"
+            >
+              <span class="finance__channel">
+                <span class="md-icon md-icon--sm">{{ channelIcon(channel) }}</span>
+                {{ CHANNEL_LABELS[channel as PayChannel] }}
+              </span>
+              <span>{{ formatMoney(amount) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="finance__card">
+          <h2 class="finance__card-title">Refunds by channel</h2>
+          <div class="finance__rows">
+            <div
+              v-for="(amount, channel) in cashFlow.refundByChannel"
+              :key="channel"
+              class="finance__row"
+            >
+              <span class="finance__channel">
+                <span class="md-icon md-icon--sm">{{ channelIcon(channel) }}</span>
+                {{ CHANNEL_LABELS[channel as PayChannel] }}
+              </span>
+              <span>{{ formatMoney(amount) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <p class="finance__note">
+          Purchase payments use the purchase order creation date. Unfinished
+          purchases are not included here; they are reported as accounts payable.
+        </p>
+      </template>
+    </main>
+
+    <div v-else class="finance__denied">
+      <span class="md-icon finance__denied-icon">lock</span>
+      <h2>Manager access only</h2>
+      <p class="md-support">
+        Ask a manager to sign in to view financial reports.
+      </p>
+    </div>
 
     <van-popup v-model:show="showExpense" position="bottom" round>
       <div class="expense">
+        <span class="expense__handle" />
         <div class="expense__title">Add expense</div>
-        <van-cell-group inset>
-          <van-field
-            v-model="expenseName"
-            label="Name"
-            placeholder="e.g. Rent, utilities"
-            maxlength="80"
-          />
-          <van-field
-            v-model="expenseAmount"
-            label="Amount"
-            type="number"
-            placeholder="MMK, integer"
-          />
-          <van-field label="Date">
-            <template #input>
-              <input v-model="expenseDate" type="date" class="expense__date" />
-            </template>
-          </van-field>
-          <van-field
-            v-model="expenseNote"
-            label="Note"
-            type="textarea"
-            rows="2"
-            maxlength="255"
-            placeholder="Optional"
-          />
-        </van-cell-group>
+        <label class="m3-field expense__field">
+          <span class="m3-field__icon material-symbols-rounded">notes</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Name</span>
+            <input
+              v-model="expenseName"
+              class="m3-field__input"
+              type="text"
+              maxlength="80"
+              placeholder="e.g. Rent, utilities"
+            />
+          </span>
+        </label>
+        <label class="m3-field expense__field">
+          <span class="m3-field__icon material-symbols-rounded">payments</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Amount (MMK)</span>
+            <input
+              v-model="expenseAmount"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Integer amount"
+            />
+          </span>
+        </label>
+        <label class="m3-field expense__field">
+          <span class="m3-field__icon material-symbols-rounded"
+            >calendar_today</span
+          >
+          <span class="m3-field__body">
+            <span class="m3-field__label">Date</span>
+            <input
+              v-model="expenseDate"
+              class="m3-field__input"
+              type="date"
+            />
+          </span>
+        </label>
+        <label class="m3-field expense__field">
+          <span class="m3-field__icon material-symbols-rounded">description</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Note</span>
+            <input
+              v-model="expenseNote"
+              class="m3-field__input"
+              type="text"
+              maxlength="255"
+              placeholder="Optional"
+            />
+          </span>
+        </label>
         <div class="expense__actions">
-          <van-button block plain @click="showExpense = false">Cancel</van-button>
-          <van-button
-            block
-            type="primary"
-            :loading="expenseLoading"
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showExpense = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="expenseLoading"
             @click="saveExpense"
           >
-            Save
-          </van-button>
+            {{ expenseLoading ? 'Saving…' : 'Save expense' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -575,5 +749,327 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   padding: 16px;
+}
+</style>
+
+<style scoped>
+.finance {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.finance__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.finance__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.finance__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.finance__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.finance__main {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 4px 16px 24px;
+}
+
+.finance__range-card {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+}
+
+.finance__range-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.finance__range-field input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 14px;
+  color-scheme: light dark;
+}
+
+.finance__tabs {
+  margin: 10px -16px 12px;
+  padding: 0 16px;
+  background: var(--md-surface);
+}
+
+.finance__loading {
+  display: flex;
+  justify-content: center;
+  padding: 64px 0;
+  color: var(--md-on-surface-variant);
+}
+
+.finance__loading .md-support {
+  margin: 0;
+}
+
+.finance__hero {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.finance__hero--negative {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.finance__hero-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.75;
+}
+
+.finance__hero-value {
+  margin-top: 2px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+}
+
+.finance__hero-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.finance__card {
+  margin-top: 12px;
+  padding: 16px 16px 4px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.finance__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.finance__card-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--md-on-surface-variant);
+}
+
+.finance__card-head .finance__card-title {
+  margin-bottom: 0;
+}
+
+.finance__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.finance__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--md-outline-variant);
+  font-size: 14px;
+}
+
+.finance__row:last-child {
+  border-bottom: 0;
+}
+
+.finance__row--strong {
+  font-weight: 600;
+}
+
+.finance__row--strong span:last-child {
+  font-size: 16px;
+}
+
+.finance__row--stacked {
+  flex-wrap: wrap;
+}
+
+.finance__channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-on-surface-variant);
+}
+
+.finance__negative {
+  color: var(--md-error);
+}
+
+.finance__expense-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.finance__expense-amount {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.finance__expense-meta {
+  flex-basis: 100%;
+  order: 3;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.finance__empty-row {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.finance__note {
+  margin: 12px 2px 0;
+  padding: 0;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.finance__denied {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.finance__denied-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 38px;
+  margin-bottom: 8px;
+}
+
+.finance__denied h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.finance__denied .md-support {
+  margin: 0;
+  max-width: 320px;
+}
+
+.expense {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.expense__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.expense__title {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.expense__field {
+  margin: 0 0 10px;
+  padding: 0 16px;
+  min-height: 56px;
+}
+
+.expense__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .finance__appbar {
+    padding: 8px 24px;
+  }
+
+  .finance__main {
+    padding-top: 8px;
+  }
+
+  .finance__card {
+    padding: 18px 20px 6px;
+  }
+
+  .expense {
+    max-width: 560px;
+    margin: 0 auto;
+  }
 }
 </style>

@@ -29,6 +29,20 @@ const activeCategory = ref<number | null>(null);
 const categories = ref<CategoryDto[]>([]);
 const products = ref<ProductDto[]>([]);
 const loading = ref(false);
+const showMenu = ref(false);
+
+const menuActions = [
+  { name: 'Register', path: '/register' },
+  { name: 'Orders', path: '/orders' },
+  { name: 'Settings', path: '/settings' },
+];
+
+function onMenuSelect(action: { name: string; path?: string }): void {
+  showMenu.value = false;
+  if (action.path) {
+    void router.push(action.path);
+  }
+}
 
 // 分类管理浮层状态
 const showCategoryManager = ref(false);
@@ -156,80 +170,112 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 <template>
   <div class="page products page--tabbed page--narrow">
-    <van-nav-bar title="Products">
-      <template v-if="isManager" #right>
-        <span class="nav-action" @click="openCategoryManager">Categories</span>
-      </template>
-    </van-nav-bar>
+    <header class="products__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Open navigation"
+        @click="showMenu = true"
+      >
+        <span class="md-icon">menu</span>
+      </button>
+      <div class="products__appbar-title">
+        <h1>Products</h1>
+        <span>{{ products.length }} item(s)</span>
+      </div>
+      <button
+        v-if="isManager"
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Add product"
+        @click="goNew"
+      >
+        <span class="md-icon">add</span>
+      </button>
+    </header>
 
-    <van-search
-      v-model="keyword"
-      placeholder="Search name or barcode"
-      shape="round"
-    />
+    <div class="products__search">
+      <span class="md-icon products__search-icon">search</span>
+      <input
+        v-model="keyword"
+        type="search"
+        class="products__search-input"
+        placeholder="Search name or barcode"
+        aria-label="Search products"
+      />
+    </div>
 
-    <div class="chips">
-      <van-tag
-        round
-        size="large"
-        class="chip"
-        :type="activeCategory === null ? 'primary' : 'default'"
+    <div class="products__chips">
+      <button
+        type="button"
+        class="m3-chip"
+        :class="{ 'm3-chip--selected': activeCategory === null }"
         @click="selectCategory(null)"
       >
         All
-      </van-tag>
-      <van-tag
+      </button>
+      <button
         v-for="category in categories"
         :key="category.id"
-        round
-        size="large"
-        class="chip"
-        :type="activeCategory === category.id ? 'primary' : 'default'"
+        type="button"
+        class="m3-chip"
+        :class="{ 'm3-chip--selected': activeCategory === category.id }"
         @click="selectCategory(category.id)"
       >
         {{ category.name }}
-      </van-tag>
+      </button>
+      <button
+        v-if="isManager"
+        type="button"
+        class="m3-chip products__manage-chip"
+        @click="openCategoryManager"
+      >
+        <span class="md-icon md-icon--sm">tune</span>
+        Manage
+      </button>
     </div>
 
-    <div class="grid">
-      <div
+    <div v-if="products.length" class="products__list">
+      <button
         v-for="product in products"
         :key="product.id"
-        class="card"
+        type="button"
+        class="product"
         @click="goDetail(product.id)"
       >
-        <div class="card__img">
-          <img v-if="product.imageUrl" :src="product.imageUrl" :alt="product.name" />
-          <span v-else class="card__noimg">No Image</span>
-          <van-tag v-if="!product.onSale" type="danger" class="card__badge">
-            Off
-          </van-tag>
-        </div>
-        <div class="card__body">
-          <div class="card__name">{{ product.name }}</div>
-          <div class="card__meta">
+        <span class="product__thumb">
+          <img
+            v-if="product.imageUrl"
+            :src="product.imageUrl"
+            :alt="product.name"
+          />
+          <span v-else class="md-icon">inventory_2</span>
+        </span>
+        <span class="product__body">
+          <span class="product__name">{{ product.name }}</span>
+          <span class="product__meta">
             {{ product.category?.name || 'Uncategorized' }}
-          </div>
-          <div class="card__price">{{ formatMoney(product.priceFen) }}</div>
-        </div>
-      </div>
+            <span v-if="!product.onSale" class="product__off">Off sale</span>
+          </span>
+        </span>
+        <span class="product__trailing">
+          <span class="product__price">{{ formatMoney(product.priceFen) }}</span>
+          <span
+            class="product__stock"
+            :class="{ 'product__stock--low': product.stock <= 0 }"
+          >
+            {{ product.stock }} in stock
+          </span>
+        </span>
+        <span class="md-icon product__chevron">chevron_right</span>
+      </button>
     </div>
 
-    <van-empty
-      v-if="!loading && products.length === 0"
-      description="No products"
-    />
-
-    <van-button
-      v-if="isManager"
-      class="fab"
-      type="primary"
-      round
-      icon="plus"
-      @click="goNew"
-    >
-      New
-    </van-button>
+    <div v-if="!loading && products.length === 0" class="products__empty">
+      <span class="md-icon products__empty-icon">inventory_2</span>
+      <h2>No products</h2>
+      <p class="md-support">Add a product or clear the filters.</p>
+    </div>
 
     <van-popup
       v-model:show="showCategoryManager"
@@ -238,62 +284,97 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
       :style="{ maxHeight: '80%' }"
     >
       <div class="cat-mgr">
-        <div class="cat-mgr__title">Manage Categories</div>
+        <span class="cat-mgr__handle" />
+        <div class="cat-mgr__title">Manage categories</div>
 
-        <van-cell-group inset>
-          <van-cell v-for="category in categories" :key="category.id">
-            <template #title>
-              <span>{{ category.name }}</span>
-              <span class="cat-mgr__sort">#{{ category.sort }}</span>
-            </template>
-            <template #value>
-              <van-button size="mini" @click="startEditCategory(category)">
-                Edit
-              </van-button>
-              <van-button
-                size="mini"
-                type="danger"
-                @click="deleteCategory(category)"
-              >
-                Delete
-              </van-button>
-            </template>
-          </van-cell>
-        </van-cell-group>
+        <div class="cat-mgr__list">
+          <div
+            v-for="category in categories"
+            :key="category.id"
+            class="cat-mgr__item"
+          >
+            <span class="cat-mgr__body">
+              <span class="cat-mgr__name">{{ category.name }}</span>
+              <span class="cat-mgr__sort">Sort #{{ category.sort }}</span>
+            </span>
+            <button
+              type="button"
+              class="m3-icon-btn cat-mgr__action"
+              aria-label="Edit category"
+              @click="startEditCategory(category)"
+            >
+              <span class="md-icon md-icon--sm">edit</span>
+            </button>
+            <button
+              type="button"
+              class="m3-icon-btn cat-mgr__action cat-mgr__action--danger"
+              aria-label="Delete category"
+              @click="deleteCategory(category)"
+            >
+              <span class="md-icon md-icon--sm">delete</span>
+            </button>
+          </div>
+        </div>
 
-        <van-cell-group inset class="cat-mgr__form">
-          <van-field
-            v-model="categoryForm.name"
-            label="Name"
-            placeholder="Category name"
-          />
-          <van-field
-            v-model="categoryForm.sort"
-            type="digit"
-            label="Sort"
-            placeholder="0"
-          />
-        </van-cell-group>
+        <div class="cat-mgr__form">
+          <label class="m3-field cat-mgr__field">
+            <span class="m3-field__body">
+              <span class="m3-field__label">Category name</span>
+              <input
+                v-model="categoryForm.name"
+                class="m3-field__input"
+                type="text"
+                placeholder="e.g. Coffee"
+              />
+            </span>
+          </label>
+          <label class="m3-field cat-mgr__field cat-mgr__field--sort">
+            <span class="m3-field__body">
+              <span class="m3-field__label">Sort</span>
+              <input
+                v-model="categoryForm.sort"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+        </div>
 
         <div class="cat-mgr__actions">
-          <van-button
+          <button
             v-if="editingCategoryId !== null"
-            size="small"
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--small"
             @click="resetCategoryForm"
           >
             Cancel
-          </van-button>
-          <van-button
-            size="small"
-            type="primary"
-            :loading="categorySaving"
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--small"
+            :disabled="categorySaving"
             @click="saveCategory"
           >
-            {{ editingCategoryId !== null ? 'Update' : 'Add' }}
-          </van-button>
+            {{
+              categorySaving
+                ? 'Saving…'
+                : editingCategoryId !== null
+                  ? 'Update'
+                  : 'Add category'
+            }}
+          </button>
         </div>
       </div>
     </van-popup>
+
+    <van-action-sheet
+      v-model:show="showMenu"
+      :actions="menuActions"
+      cancel-text="Cancel"
+      @select="onMenuSelect"
+    />
 
     <TabBar />
   </div>
@@ -420,3 +501,371 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   padding: 12px 16px 0;
 }
 </style>
+
+<style scoped>
+.products {
+  padding-bottom: calc(96px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.products__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.products__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.products__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.products__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.products__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  margin: 4px 16px 8px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+}
+
+.products__search-icon {
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+}
+
+.products__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.products__search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.products__chips {
+  display: flex;
+  gap: 8px;
+  padding: 4px 16px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.products__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.products__chips .m3-chip {
+  flex: 0 0 auto;
+  height: 36px;
+  cursor: pointer;
+}
+
+.products__manage-chip {
+  border-style: dashed;
+}
+
+.products__list {
+  margin: 0 16px;
+  padding: 4px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--md-shape-md);
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--md-duration-short) var(--md-ease-standard);
+}
+
+.product:hover {
+  background: var(--md-surface-container);
+}
+
+.product__thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  overflow: hidden;
+}
+
+.product__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product__thumb .md-icon {
+  font-size: 28px;
+}
+
+.product__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product__name {
+  color: var(--md-on-surface);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product__off {
+  padding: 1px 6px;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.product__trailing {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.product__price {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.product__stock {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.product__stock--low {
+  color: var(--md-error);
+  font-weight: 600;
+}
+
+.product__chevron {
+  flex: 0 0 auto;
+  color: var(--md-outline);
+  font-size: 18px;
+}
+
+.products__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.products__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.products__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.products__empty .md-support {
+  margin: 0;
+}
+
+.cat-mgr {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.cat-mgr__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.cat-mgr__title {
+  margin-bottom: 16px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.cat-mgr__list {
+  max-height: 40vh;
+  padding: 4px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+  overflow-y: auto;
+}
+
+.cat-mgr__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 8px 12px;
+  border-radius: var(--md-shape-md);
+}
+
+.cat-mgr__item + .cat-mgr__item {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.cat-mgr__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cat-mgr__name {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cat-mgr__sort {
+  margin: 0;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.cat-mgr__action {
+  width: 36px;
+  height: 36px;
+  color: var(--md-on-surface-variant);
+}
+
+.cat-mgr__action--danger {
+  color: var(--md-error);
+}
+
+.cat-mgr__form {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.cat-mgr__field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  min-height: 52px;
+}
+
+.cat-mgr__field--sort {
+  flex: 0 0 96px;
+}
+
+.cat-mgr__actions {
+  justify-content: flex-end;
+  padding: 20px 0 0;
+}
+
+@media (min-width: 1024px) {
+  .products {
+    padding-bottom: 32px;
+  }
+
+  .products__appbar {
+    padding: 8px 24px;
+  }
+
+  .products__search,
+  .products__chips,
+  .products__list {
+    width: min(820px, calc(100% - 32px));
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .products__chips {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .product {
+    padding: 14px 16px;
+  }
+}
+</style>
+

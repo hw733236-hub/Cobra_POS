@@ -39,10 +39,16 @@ const CHANNEL_OPTIONS: { label: string; value: PayChannel | '' }[] = [
 const router = useRouter();
 
 const range = ref<RangeTab>('today');
-const activeTab = ref(0);
 const payChannel = ref<PayChannel | ''>('');
 const minFenInput = ref('');
 const maxFenInput = ref('');
+const showMenu = ref(false);
+
+const menuActions = [
+  { name: 'Register', path: '/register' },
+  { name: 'Products', path: '/products' },
+  { name: 'Settings', path: '/settings' },
+];
 
 const orders = ref<OrderDto[]>([]);
 const page = ref(1);
@@ -69,6 +75,23 @@ const hasFilter = computed(
     minFenInput.value !== '' ||
     maxFenInput.value !== '',
 );
+
+const exportLabel = computed(() => {
+  if (range.value === 'today') {
+    return "Download today's orders";
+  }
+  if (range.value === 'week') {
+    return "Download this week's orders";
+  }
+  return 'Download orders';
+});
+
+function onMenuSelect(action: { name: string; path?: string }): void {
+  showMenu.value = false;
+  if (action.path) {
+    void router.push(action.path);
+  }
+}
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -245,29 +268,55 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 <template>
   <div class="page orders page--tabbed page--narrow">
-    <van-nav-bar title="Orders">
-      <template #right>
-        <span class="nav-action" :class="{ 'nav-action--on': hasFilter }" @click="openFilter">
-          Filter
-        </span>
-      </template>
-    </van-nav-bar>
+    <header class="orders__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Open navigation"
+        @click="showMenu = true"
+      >
+        <span class="md-icon">menu</span>
+      </button>
+      <div class="orders__appbar-title">
+        <h1>Orders</h1>
+        <span v-if="orders.length">{{ orders.length }} loaded</span>
+        <span v-else>Sales history</span>
+      </div>
+      <button
+        type="button"
+        class="m3-icon-btn orders__filter-btn"
+        :class="{ 'orders__filter-btn--on': hasFilter }"
+        aria-label="Filter orders"
+        @click="openFilter"
+      >
+        <span class="md-icon">filter_list</span>
+        <span v-if="hasFilter" class="orders__filter-dot" />
+      </button>
+    </header>
 
-    <van-tabs v-model:active="activeTab" @change="onTabChange">
-      <van-tab v-for="tab in RANGE_TABS" :key="tab.value" :title="tab.label" />
-    </van-tabs>
+    <nav class="orders__tabs m3-tabs" aria-label="Order period">
+      <button
+        v-for="(tab, index) in RANGE_TABS"
+        :key="tab.value"
+        type="button"
+        class="m3-tab"
+        :class="{ 'm3-tab--active': range === tab.value }"
+        @click="onTabChange(index)"
+      >
+        {{ tab.label }}
+      </button>
+    </nav>
 
     <div class="orders__export">
-      <van-button
-        block
-        plain
-        type="primary"
-        icon="down"
-        :loading="exporting"
+      <button
+        type="button"
+        class="m3-btn m3-btn--outlined m3-btn--block orders__export-btn"
+        :disabled="exporting"
         @click="onExport"
       >
-        Download orders
-      </van-button>
+        <span class="md-icon">download</span>
+        {{ exporting ? 'Preparing export…' : exportLabel }}
+      </button>
     </div>
 
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
@@ -277,80 +326,113 @@ function triggerDownload(blob: Blob, filename: string): void {
         finished-text="No more orders"
         @load="onLoad"
       >
-        <van-cell
-          v-for="order in orders"
-          :key="order.id"
-          is-link
-          @click="goDetail(order.id)"
-        >
-          <template #title>
-            <span class="order__no">{{ order.orderNo }}</span>
-            <van-tag
-              v-if="order.status === 'refunded'"
-              type="danger"
-              class="order__tag"
+        <div v-if="orders.length" class="orders__list">
+          <button
+            v-for="order in orders"
+            :key="order.id"
+            type="button"
+            class="order"
+            @click="goDetail(order.id)"
+          >
+            <span
+              class="order__icon material-symbols-rounded"
+              :class="{ 'order__icon--refunded': order.status === 'refunded' }"
             >
-              Refunded
-            </van-tag>
-          </template>
-          <template #label>
-            {{ formatDateTime(order.createdAt) }} ·
-            {{ CHANNEL_LABELS[order.payChannel] }}
-          </template>
-          <template #value>
+              {{ order.status === 'refunded' ? 'undo' : 'receipt_long' }}
+            </span>
+            <span class="order__body">
+              <span class="order__headline">
+                <span class="order__no">{{ order.orderNo }}</span>
+                <span v-if="order.status === 'refunded'" class="order__tag"
+                  >Refunded</span
+                >
+              </span>
+              <span class="order__meta"
+                >{{ formatDateTime(order.createdAt) }} ·
+                {{ CHANNEL_LABELS[order.payChannel] }}</span
+              >
+            </span>
             <span class="order__amount">{{ formatMoney(order.payableFen) }}</span>
-          </template>
-        </van-cell>
+            <span class="md-icon order__chevron">chevron_right</span>
+          </button>
+        </div>
       </van-list>
     </van-pull-refresh>
 
-    <van-empty
+    <div
       v-if="!loading && !refreshing && orders.length === 0"
-      description="No orders"
-    />
+      class="orders__empty"
+    >
+      <span class="md-icon orders__empty-icon">receipt_long</span>
+      <h2>No orders</h2>
+      <p class="md-support">Sales from this period will appear here.</p>
+    </div>
 
     <van-popup v-model:show="showFilter" position="bottom" round>
       <div class="filter">
-        <div class="filter__title">Filter</div>
+        <span class="filter__handle" />
+        <div class="filter__title">Filter orders</div>
 
         <div class="filter__label">Payment method</div>
         <div class="filter__chips">
-          <van-tag
+          <button
             v-for="option in CHANNEL_OPTIONS"
             :key="option.value || 'all'"
-            round
-            size="large"
-            class="chip"
-            :type="draftChannel === option.value ? 'primary' : 'default'"
+            type="button"
+            class="m3-chip"
+            :class="{ 'm3-chip--selected': draftChannel === option.value }"
             @click="draftChannel = option.value"
           >
             {{ option.label }}
-          </van-tag>
+          </button>
         </div>
 
         <div class="filter__label">Amount range (MMK)</div>
         <div class="filter__range">
-          <van-field
-            v-model="draftMin"
-            type="digit"
-            placeholder="Min"
-            input-align="center"
-          />
+          <label class="m3-field filter__field">
+            <span class="m3-field__body">
+              <span class="m3-field__label">Minimum</span>
+              <input
+                v-model="draftMin"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="Min"
+              />
+            </span>
+          </label>
           <span class="filter__dash">–</span>
-          <van-field
-            v-model="draftMax"
-            type="digit"
-            placeholder="Max"
-            input-align="center"
-          />
+          <label class="m3-field filter__field">
+            <span class="m3-field__body">
+              <span class="m3-field__label">Maximum</span>
+              <input
+                v-model="draftMax"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="Max"
+              />
+            </span>
+          </label>
         </div>
 
         <div class="filter__actions">
-          <van-button block plain @click="clearFilter">Reset</van-button>
-          <van-button block type="primary" @click="applyFilter">Apply</van-button>
+          <button type="button" class="m3-btn m3-btn--outlined" @click="clearFilter">
+            Reset
+          </button>
+          <button type="button" class="m3-btn m3-btn--filled" @click="applyFilter">
+            Apply
+          </button>
         </div>
       </div>
     </van-popup>
+
+    <van-action-sheet
+      v-model:show="showMenu"
+      :actions="menuActions"
+      cancel-text="Cancel"
+      @select="onMenuSelect"
+    />
 
     <van-calendar
       v-model:show="showCalendar"
@@ -445,3 +527,320 @@ function triggerDownload(blob: Blob, filename: string): void {
   margin-top: 24px;
 }
 </style>
+
+<style scoped>
+.orders {
+  padding-bottom: calc(96px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.orders__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.orders__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.orders__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.orders__appbar-title span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--md-on-surface-variant);
+}
+
+.orders__filter-btn {
+  position: relative;
+}
+
+.orders__filter-btn--on {
+  color: var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+.orders__filter-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--md-primary);
+}
+
+.orders__tabs {
+  height: 48px;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.orders__export {
+  padding: 12px 16px;
+}
+
+.orders__export-btn {
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.orders__list {
+  margin: 0 16px;
+  padding: 4px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+  overflow: hidden;
+}
+
+.order {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 12px;
+  border: 0;
+  border-radius: var(--md-shape-md);
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--md-duration-short) var(--md-ease-standard);
+}
+
+.order:hover {
+  background: var(--md-surface-container);
+}
+
+.order:active {
+  background: var(--md-surface-container-high);
+}
+
+.order__icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 22px;
+}
+
+.order__icon--refunded {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.order__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.order__headline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.order__no {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order__tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.order__meta {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order__amount {
+  flex: 0 0 auto;
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.order__chevron {
+  flex: 0 0 auto;
+  color: var(--md-outline);
+  font-size: 18px;
+}
+
+.orders__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.orders__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.orders__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.orders__empty .md-support {
+  margin: 0;
+}
+
+.filter {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.filter__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.filter__title {
+  margin-bottom: 20px;
+  font-size: 22px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.filter__label {
+  margin: 16px 0 10px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.filter__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter__chips .m3-chip {
+  height: 36px;
+  cursor: pointer;
+}
+
+.filter__range {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.filter__field {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter__dash {
+  display: flex;
+  align-items: center;
+  color: var(--md-on-surface-variant);
+}
+
+.filter__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.filter__actions .m3-btn {
+  flex: 1;
+}
+
+.orders :deep(.van-list__finished-text),
+.orders :deep(.van-list__loading) {
+  padding: 16px 0 8px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.orders :deep(.van-pull-refresh) {
+  min-height: 200px;
+}
+
+@media (min-width: 1024px) {
+  .orders {
+    padding-bottom: 32px;
+  }
+
+  .orders__appbar {
+    padding: 8px 24px;
+  }
+
+  .orders__list {
+    margin: 0 24px;
+  }
+
+  .orders__export {
+    padding: 12px 24px;
+    max-width: 760px;
+  }
+
+  .orders__tabs {
+    padding: 0 16px;
+  }
+
+  .order {
+    padding: 16px 20px;
+  }
+}
+</style>
+

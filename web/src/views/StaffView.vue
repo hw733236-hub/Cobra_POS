@@ -174,53 +174,154 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 <template>
   <div class="page staff page--narrow">
-    <van-nav-bar title="Staff" left-arrow @click-left="goBack" />
+    <header class="staff__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="goBack"
+      >
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="staff__appbar-title">
+        <h1>Staff</h1>
+        <span>{{ users.length }} account(s)</span>
+      </div>
+      <button
+        v-if="isManager"
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Add staff"
+        @click="openAdd"
+      >
+        <span class="md-icon">person_add</span>
+      </button>
+    </header>
 
-    <template v-if="isManager">
-      <van-cell-group inset class="staff__group">
-        <van-cell
+    <main v-if="isManager" class="staff__main">
+      <section class="staff__hero">
+        <span class="staff__hero-icon md-icon">group</span>
+        <div class="staff__hero-body">
+          <span class="staff__hero-title">Team accounts</span>
+          <span class="staff__hero-support">
+            {{
+              users.filter((user) => user.status === 'active').length
+            }}
+            active · {{ users.length }} total
+          </span>
+        </div>
+      </section>
+
+      <div v-if="users.length" class="staff__list">
+        <button
           v-for="user in users"
           :key="user.id"
-          :title="user.name"
-          :label="`${user.account} · ${roleLabel(user)} · Last login ${formatDateTime(user.lastLoginAt)}`"
-          :is-link="user.role !== 'manager'"
+          type="button"
+          class="staff__card"
+          :class="{ 'staff__card--disabled': user.status !== 'active' }"
           @click="openActions(user)"
         >
-          <template #value>
-            <van-tag :type="user.status === 'active' ? 'success' : 'default'">
+          <span
+            class="staff__avatar"
+            :class="{ 'staff__avatar--manager': user.role === 'manager' }"
+          >
+            {{ user.name.charAt(0).toUpperCase() }}
+          </span>
+          <span class="staff__body">
+            <span class="staff__name-row">
+              <span class="staff__name">{{ user.name }}</span>
+              <span
+                class="staff__role"
+                :class="{ 'staff__role--manager': user.role === 'manager' }"
+              >
+                {{ roleLabel(user) }}
+              </span>
+            </span>
+            <span class="staff__account">{{ user.account }}</span>
+            <span class="staff__login">
+              Last login {{ formatDateTime(user.lastLoginAt) }}
+            </span>
+          </span>
+          <span class="staff__trailing">
+            <span
+              class="staff__status"
+              :class="{ 'staff__status--off': user.status !== 'active' }"
+            >
               {{ user.status === 'active' ? 'Active' : 'Disabled' }}
-            </van-tag>
-          </template>
-        </van-cell>
-      </van-cell-group>
+            </span>
+            <span
+              v-if="user.role !== 'manager'"
+              class="md-icon staff__chevron"
+              >more_horiz</span
+            >
+          </span>
+        </button>
+      </div>
 
-      <van-loading v-if="loading" class="staff__loading" />
+      <div v-else-if="!loading" class="staff__empty">
+        <span class="md-icon staff__empty-icon">group</span>
+        <h2>No staff</h2>
+        <p class="md-support">Add a cashier account to get started.</p>
+      </div>
 
-      <van-empty v-else-if="users.length === 0" description="No staff" />
+      <div v-else class="staff__loading">
+        <p class="md-support">Loading staff…</p>
+      </div>
 
       <div class="staff__actions">
-        <van-button block round type="primary" icon="plus" @click="openAdd">
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          @click="openAdd"
+        >
+          <span class="md-icon">person_add</span>
           Add staff
-        </van-button>
+        </button>
       </div>
-    </template>
+    </main>
 
-    <van-empty v-else description="Managers only" />
+    <div v-else class="staff__empty">
+      <span class="md-icon staff__empty-icon">lock</span>
+      <h2>Managers only</h2>
+      <p class="md-support">Ask a manager to manage staff accounts.</p>
+    </div>
 
     <van-popup v-model:show="showAdd" position="bottom" round>
       <div class="add">
+        <span class="add__handle" />
         <div class="add__title">Add staff</div>
-        <van-field
-          v-model="newName"
-          label="Name"
-          placeholder="Staff name"
-          maxlength="40"
-        />
+        <p class="md-support add__support">
+          An 8-digit account and initial password will be generated.
+        </p>
+        <label class="m3-field add__field">
+          <span class="m3-field__icon material-symbols-rounded">person</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Staff name</span>
+            <input
+              v-model="newName"
+              class="m3-field__input"
+              type="text"
+              maxlength="40"
+              placeholder="Staff name"
+            />
+          </span>
+        </label>
         <div class="add__actions">
-          <van-button block plain @click="showAdd = false">Cancel</van-button>
-          <van-button block type="primary" :loading="saving" @click="onAdd">
-            Create
-          </van-button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showAdd = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="saving"
+            @click="onAdd"
+          >
+            {{ saving ? 'Creating…' : 'Create account' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -268,5 +369,306 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   display: flex;
   gap: 12px;
   padding: 20px 16px 0;
+}
+</style>
+
+<style scoped>
+.staff {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.staff__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.staff__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.staff__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.staff__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.staff__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.staff__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.staff__hero-icon {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 26px;
+}
+
+.staff__hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.staff__hero-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.staff__hero-support {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.staff__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.staff__card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.staff__card:hover {
+  background: var(--md-surface-container);
+}
+
+.staff__card--disabled {
+  opacity: 0.65;
+}
+
+.staff__avatar {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.staff__avatar--manager {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.staff__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.staff__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.staff__name {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.staff__role {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface-variant);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.staff__role--manager {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.staff__account {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.staff__login {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.staff__trailing {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.staff__status {
+  padding: 2px 8px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.staff__status--off {
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface-variant);
+}
+
+.staff__chevron {
+  color: var(--md-outline);
+  font-size: 18px;
+}
+
+.staff__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.staff__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.staff__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.staff__empty .md-support {
+  margin: 0;
+}
+
+.staff__loading .md-support {
+  margin: 0;
+}
+
+.staff__actions {
+  margin-top: 24px;
+}
+
+.add {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.add__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.add__title {
+  margin-bottom: 4px;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.add__support {
+  margin: 0 0 16px;
+}
+
+.add__field {
+  margin: 0;
+  padding: 0 16px;
+  min-height: 56px;
+}
+
+.add__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 0 0;
+}
+
+@media (min-width: 1024px) {
+  .staff__appbar {
+    padding: 8px 24px;
+  }
+
+  .staff__main {
+    padding-top: 16px;
+  }
+
+  .add {
+    max-width: 520px;
+    margin: 0 auto;
+  }
 }
 </style>

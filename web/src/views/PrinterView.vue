@@ -16,7 +16,6 @@ const printer = usePrinterStore();
 const pairLoading = ref(false);
 const reconnectLoading = ref(false);
 const testLoading = ref(false);
-const showPaper = ref(false);
 
 const statusText = computed(() => {
   if (printer.connecting) {
@@ -26,13 +25,6 @@ const statusText = computed(() => {
     return 'Connected';
   }
   return printer.hasSavedPrinter ? 'Not connected' : 'Not paired';
-});
-
-const statusType = computed(() => {
-  if (printer.connected) {
-    return 'success';
-  }
-  return printer.hasSavedPrinter ? 'warning' : 'default';
 });
 
 const autoPrint = computed({
@@ -109,123 +101,198 @@ async function forget(): Promise<void> {
 
 <template>
   <div class="page printer page--narrow">
-    <van-nav-bar title="Printer" left-arrow @click-left="router.back()" />
-
-    <div v-if="!printer.supported" class="printer__notice">
-      Web Bluetooth is not available here. Use Android Chrome / Edge over HTTPS
-      (or localhost). iOS Safari and in-app browsers cannot print over Bluetooth.
-      You can still use “Browser print” from an order.
-    </div>
-
-    <van-cell-group inset class="printer__group" title="Connection">
-      <van-cell title="Status">
-        <template #value>
-          <van-tag :type="statusType">{{ statusText }}</van-tag>
-        </template>
-      </van-cell>
-      <van-cell title="Printer" :value="printer.deviceName || 'Not selected'" />
-      <van-cell
-        v-if="printer.serviceUuid"
-        title="BLE service"
-        :value="printer.serviceUuid"
-      />
-      <van-cell
-        v-if="printer.characteristicUuid"
-        title="Write characteristic"
-        :value="printer.characteristicUuid"
-      />
-      <van-cell
-        v-if="printer.lastError"
-        title="Last error"
-        :label="printer.lastError"
-      />
-    </van-cell-group>
-
-    <div class="printer__actions">
-      <van-button
-        type="primary"
-        block
-        :loading="pairLoading"
-        :disabled="!printer.supported || printer.connecting"
-        @click="pair"
+    <header class="printer__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="router.back()"
       >
-        {{ printer.hasSavedPrinter ? 'Pair another printer' : 'Pair printer' }}
-      </van-button>
-      <van-button
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="printer__appbar-title">
+        <h1>Printer</h1>
+        <span>Bluetooth thermal receipt</span>
+      </div>
+      <span
+        class="printer__status-dot"
+        :class="{
+          'printer__status-dot--on': printer.connected,
+          'printer__status-dot--saved': printer.hasSavedPrinter,
+        }"
+      />
+    </header>
+
+    <main class="printer__main">
+      <section class="printer__hero">
+        <span class="printer__hero-icon md-icon">
+          {{ printer.connected ? 'print' : 'bluetooth' }}
+        </span>
+        <div class="printer__hero-body">
+          <span class="printer__hero-status">{{ statusText }}</span>
+          <span class="printer__hero-device">
+            {{ printer.deviceName || 'No printer selected' }}
+          </span>
+        </div>
+        <button
+          v-if="printer.connected"
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--small"
+          @click="disconnect"
+        >
+          Disconnect
+        </button>
+        <button
+          v-else-if="printer.hasSavedPrinter"
+          type="button"
+          class="m3-btn m3-btn--tonal m3-btn--small"
+          :disabled="reconnectLoading || printer.connecting"
+          @click="reconnect"
+        >
+          {{ reconnectLoading ? 'Reconnecting…' : 'Reconnect' }}
+        </button>
+      </section>
+
+      <div v-if="!printer.supported" class="printer__notice">
+        <span class="md-icon">info</span>
+        <span>
+          Web Bluetooth is not available here. Use Android Chrome / Edge over
+          HTTPS (or localhost). iOS Safari and in-app browsers cannot print
+          over Bluetooth. You can still use “Browser print” from an order.
+        </span>
+      </div>
+
+      <div class="printer__actions">
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          :disabled="!printer.supported || printer.connecting || pairLoading"
+          @click="pair"
+        >
+          <span class="md-icon">bluetooth_searching</span>
+          {{
+            pairLoading
+              ? 'Pairing…'
+              : printer.hasSavedPrinter
+                ? 'Pair another printer'
+                : 'Pair printer'
+          }}
+        </button>
+        <button
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--block"
+          :disabled="
+            (!printer.connected && !printer.hasSavedPrinter) ||
+            printer.connecting ||
+            testLoading
+          "
+          @click="testPrint"
+        >
+          <span class="md-icon">receipt_long</span>
+          {{ testLoading ? 'Printing…' : 'Test print' }}
+        </button>
+      </div>
+
+      <section class="printer__section">
+        <div class="printer__section-head">
+          <h2>Connection details</h2>
+        </div>
+        <div class="printer__card">
+          <div class="printer__row">
+            <span>Status</span>
+            <span class="printer__row-status">
+              <span
+                class="printer__inline-dot"
+                :class="{ 'printer__inline-dot--on': printer.connected }"
+              />
+              {{ statusText }}
+            </span>
+          </div>
+          <div class="printer__row">
+            <span>Device</span>
+            <span>{{ printer.deviceName || 'Not selected' }}</span>
+          </div>
+          <div v-if="printer.serviceUuid" class="printer__row">
+            <span>BLE service</span>
+            <span class="printer__mono">{{ printer.serviceUuid }}</span>
+          </div>
+          <div v-if="printer.characteristicUuid" class="printer__row">
+            <span>Write characteristic</span>
+            <span class="printer__mono">{{ printer.characteristicUuid }}</span>
+          </div>
+          <div v-if="printer.lastError" class="printer__row printer__row--error">
+            <span>Last error</span>
+            <span>{{ printer.lastError }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="printer__section">
+        <div class="printer__section-head">
+          <h2>Printing</h2>
+        </div>
+        <div class="printer__card">
+          <div class="printer__row printer__row--switch">
+            <span>
+              <span class="printer__row-title">Auto print after checkout</span>
+              <span class="printer__row-support"
+                >Print every completed order automatically</span
+              >
+            </span>
+            <van-switch v-model="autoPrint" size="22" />
+          </div>
+
+          <div class="printer__paper">
+            <span class="printer__row-title">Paper width</span>
+            <div class="m3-btn-group printer__paper-options">
+              <button
+                type="button"
+                class="m3-btn m3-btn--small"
+                :class="
+                  printer.paper === '58'
+                    ? 'm3-btn--filled'
+                    : 'm3-btn--outlined'
+                "
+                @click="paper = '58'"
+              >
+                58mm · 32 chars
+              </button>
+              <button
+                type="button"
+                class="m3-btn m3-btn--small"
+                :class="
+                  printer.paper === '80'
+                    ? 'm3-btn--filled'
+                    : 'm3-btn--outlined'
+                "
+                @click="paper = '80'"
+              >
+                80mm · 48 chars
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="printer__hint">
+        <span class="md-icon">lightbulb</span>
+        <span>
+          Pairing usually takes one attempt. If the printer does not appear in
+          the Bluetooth chooser, it may be a Bluetooth Classic (SPP) model —
+          Web Bluetooth only supports BLE printers. In that case use browser
+          print.
+        </span>
+      </div>
+
+      <button
         v-if="printer.hasSavedPrinter"
-        block
-        :loading="reconnectLoading"
-        :disabled="printer.connected || printer.connecting"
-        @click="reconnect"
-      >
-        Reconnect
-      </van-button>
-      <van-button
-        block
-        :disabled="!printer.connected"
-        @click="disconnect"
-      >
-        Disconnect
-      </van-button>
-      <van-button
-        block
-        type="primary"
-        plain
-        :loading="testLoading"
-        :disabled="(!printer.connected && !printer.hasSavedPrinter) || printer.connecting"
-        @click="testPrint"
-      >
-        Test print
-      </van-button>
-      <van-button
-        v-if="printer.hasSavedPrinter"
-        block
-        type="danger"
-        plain
+        type="button"
+        class="m3-btn m3-btn--text m3-btn--block printer__forget"
         @click="forget"
       >
         Forget printer
-      </van-button>
-    </div>
-
-    <van-cell-group inset class="printer__group" title="Printing">
-      <van-cell title="Auto print after checkout" center>
-        <template #right-icon>
-          <van-switch v-model="autoPrint" size="22" />
-        </template>
-      </van-cell>
-      <van-cell
-        title="Paper width"
-        :value="printer.paper === '80' ? '80mm (48 chars)' : '58mm (32 chars)'"
-        is-link
-        @click="showPaper = true"
-      />
-    </van-cell-group>
-
-    <div class="printer__hint">
-      Pairing usually takes one attempt. If the printer does not appear in the
-      Bluetooth chooser, it may be a Bluetooth Classic (SPP) model — Web
-      Bluetooth only supports BLE printers. In that case use browser print.
-    </div>
-
-    <van-popup v-model:show="showPaper" position="bottom" round>
-      <div class="printer__sheet">
-        <div class="printer__sheet-title">Paper width</div>
-        <van-radio-group v-model="paper">
-          <van-cell title="58mm — 32 characters" clickable @click="paper = '58'">
-            <template #right-icon>
-              <van-radio name="58" />
-            </template>
-          </van-cell>
-          <van-cell title="80mm — 48 characters" clickable @click="paper = '80'">
-            <template #right-icon>
-              <van-radio name="80" />
-            </template>
-          </van-cell>
-        </van-radio-group>
-        <van-button block type="primary" @click="showPaper = false">Done</van-button>
-      </div>
-    </van-popup>
+      </button>
+    </main>
   </div>
 </template>
 
@@ -278,6 +345,292 @@ async function forget(): Promise<void> {
 }
 
 @media (min-width: 1024px) {
+  .printer__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
+
+<style scoped>
+.printer {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.printer__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.printer__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.printer__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.printer__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.printer__status-dot {
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-outline-variant);
+}
+
+.printer__status-dot--saved {
+  background: var(--md-secondary);
+}
+
+.printer__status-dot--on {
+  background: var(--md-tertiary);
+  box-shadow: 0 0 0 4px rgba(0, 105, 92, 0.14);
+}
+
+.printer__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.printer__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.printer__hero-icon {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: rgba(255, 255, 255, 0.3);
+  font-size: 26px;
+}
+
+.printer__hero-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.printer__hero-status {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.printer__hero-device {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.printer__hero .m3-btn {
+  flex: 0 0 auto;
+}
+
+.printer__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.printer__notice .md-icon {
+  font-size: 18px;
+}
+
+.printer__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.printer__actions .m3-btn {
+  gap: 8px;
+}
+
+.printer__section {
+  margin-top: 22px;
+}
+
+.printer__section-head {
+  margin: 0 4px 8px;
+}
+
+.printer__section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.printer__card {
+  padding: 6px 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.printer__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.printer__row + .printer__row {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.printer__row > span:last-child {
+  color: var(--md-on-surface);
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.printer__row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.printer__inline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-outline);
+}
+
+.printer__inline-dot--on {
+  background: var(--md-tertiary);
+}
+
+.printer__mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.printer__row--error {
+  color: var(--md-error);
+}
+
+.printer__row--error > span:last-child {
+  color: var(--md-error);
+  font-weight: 400;
+}
+
+.printer__row--switch {
+  align-items: center;
+}
+
+.printer__row--switch > span:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.printer__row-title {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.printer__row-support {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.printer__paper {
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.printer__paper-options {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.printer__paper-options .m3-btn {
+  flex: 1;
+}
+
+.printer__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.printer__hint .md-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+  color: var(--md-primary);
+}
+
+.printer__forget {
+  margin-top: 12px;
+  color: var(--md-error);
+}
+
+@media (min-width: 1024px) {
+  .printer__appbar {
+    padding: 8px 24px;
+  }
+
+  .printer__main {
+    padding-top: 16px;
+  }
+
   .printer__actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

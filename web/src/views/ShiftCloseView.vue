@@ -148,88 +148,176 @@ async function onConfirmClose(): Promise<void> {
 
 <template>
   <div class="page shift-close page--narrow">
-    <van-nav-bar title="Shift Close" left-arrow @click-left="goBack" />
+    <header class="shift-close__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="goBack"
+      >
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="shift-close__appbar-title">
+        <h1>Shift close</h1>
+        <span v-if="summary">Started {{ formatDateTime(summary.startedAt) }}</span>
+        <span v-else>Reconcile and sign out</span>
+      </div>
+    </header>
 
-    <template v-if="summary">
-      <van-cell-group inset title="Shift summary" class="shift-close__group">
-        <van-cell title="Started at" :value="formatDateTime(summary.startedAt)" />
-        <van-cell title="Orders" :value="String(summary.orderCount)" />
-      </van-cell-group>
+    <main v-if="summary" class="shift-close__main">
+      <section class="shift-close__hero">
+        <span class="shift-close__hero-label">Expected cash</span>
+        <span class="shift-close__hero-value">
+          {{ formatMoney(summary.expectedCashFen) }}
+        </span>
+        <span class="shift-close__hero-support">
+          {{ summary.orderCount }} order(s) this shift
+        </span>
+      </section>
 
-      <van-cell-group inset title="Collected by channel">
-        <van-cell title="Cash" :value="formatMoney(summary.cashFen)" />
-        <van-cell title="Kpay" :value="formatMoney(summary.kpayFen)" />
-        <van-cell title="Wave" :value="formatMoney(summary.waveFen)" />
-        <van-cell title="Trusty" :value="formatMoney(summary.trustyFen)" />
-        <van-cell title="Refund" :value="`- ${formatMoney(summary.refundFen)}`" />
-        <van-cell title="Total collected">
-          <template #value>
-            <span class="shift-close__total">
-              {{ formatMoney(summary.totalFen) }}
+      <section class="shift-close__section">
+        <div class="shift-close__section-head">
+          <h2>Collected by channel</h2>
+        </div>
+        <div class="shift-close__card">
+          <div class="shift-close__row">
+            <span class="shift-close__row-label">
+              <span class="md-icon">payments</span>
+              Cash
             </span>
-          </template>
-        </van-cell>
-      </van-cell-group>
-
-      <van-cell-group inset title="Cash count" class="shift-close__group">
-        <van-cell title="Expected cash">
-          <template #value>
-            <span class="shift-close__total">
-              {{ formatMoney(summary.expectedCashFen) }}
+            <span>{{ formatMoney(summary.cashFen) }}</span>
+          </div>
+          <div class="shift-close__row">
+            <span class="shift-close__row-label">
+              <span class="md-icon">qr_code_2</span>
+              Kpay
             </span>
-          </template>
-        </van-cell>
-        <van-field
-          v-model="countedInput"
-          type="digit"
-          label="Cash counted"
-          placeholder="0"
-        >
-          <template #button>
-            <van-button
-              size="mini"
-              plain
-              type="primary"
+            <span>{{ formatMoney(summary.kpayFen) }}</span>
+          </div>
+          <div class="shift-close__row">
+            <span class="shift-close__row-label">
+              <span class="md-icon">waves</span>
+              Wave
+            </span>
+            <span>{{ formatMoney(summary.waveFen) }}</span>
+          </div>
+          <div class="shift-close__row">
+            <span class="shift-close__row-label">
+              <span class="md-icon">verified_user</span>
+              Trusty
+            </span>
+            <span>{{ formatMoney(summary.trustyFen) }}</span>
+          </div>
+          <div class="shift-close__row">
+            <span class="shift-close__row-label">
+              <span class="md-icon">undo</span>
+              Refund
+            </span>
+            <span class="shift-close__row-refund">
+              - {{ formatMoney(summary.refundFen) }}
+            </span>
+          </div>
+          <div class="shift-close__row shift-close__row--total">
+            <span>Total collected</span>
+            <span>{{ formatMoney(summary.totalFen) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="shift-close__section">
+        <div class="shift-close__section-head">
+          <h2>Cash count</h2>
+        </div>
+        <div class="shift-close__card">
+          <div class="shift-close__count-head">
+            <span class="shift-close__row-label">
+              <span class="md-icon">calculate</span>
+              Cash counted
+            </span>
+            <button
+              type="button"
+              class="m3-chip"
               @click="countedInput = String(summary.expectedCashFen)"
             >
               Exact
-            </van-button>
-          </template>
-        </van-field>
-        <van-cell title="Difference">
-          <template #value>
-            <van-tag v-if="diffFen !== null" :type="diffType" size="medium">
-              {{ diffLabel }}
-            </van-tag>
-            <span v-else class="shift-close__muted">—</span>
-          </template>
-        </van-cell>
-        <van-field
-          v-model="diffNote"
-          type="textarea"
-          rows="2"
-          autosize
-          label="Note"
-          placeholder="Required when there is a difference"
-        />
-      </van-cell-group>
+            </button>
+          </div>
+          <label class="m3-field shift-close__field">
+            <span class="m3-field__icon material-symbols-rounded"
+              >payments</span
+            >
+            <span class="m3-field__body">
+              <span class="m3-field__label">Cash in drawer (MMK)</span>
+              <input
+                v-model="countedInput"
+                class="m3-field__input"
+                type="text"
+                inputmode="numeric"
+                placeholder="0"
+              />
+            </span>
+          </label>
+
+          <div
+            class="shift-close__diff"
+            :class="`shift-close__diff--${diffType}`"
+          >
+            <span class="shift-close__diff-label">Difference</span>
+            <span class="shift-close__diff-value">
+              {{ diffFen === null ? '—' : diffLabel }}
+            </span>
+          </div>
+
+          <label
+            class="m3-field shift-close__field shift-close__field--note"
+          >
+            <span class="m3-field__icon material-symbols-rounded">notes</span>
+            <span class="m3-field__body">
+              <span class="m3-field__label">Note</span>
+              <input
+                v-model="diffNote"
+                class="m3-field__input"
+                type="text"
+                placeholder="Required when there is a difference"
+              />
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <div v-if="offline.queuedTotal > 0" class="shift-close__warning">
+        <span class="md-icon">cloud_off</span>
+        <span>
+          {{ offline.queuedTotal }} offline order(s) are still waiting to
+          upload and will not be counted in this shift.
+        </span>
+      </div>
 
       <div class="shift-close__actions">
-        <van-button
-          block
-          round
-          type="primary"
-          :loading="submitting"
+        <button
+          type="button"
+          class="m3-btn m3-btn--filled m3-btn--block"
+          :disabled="submitting"
           @click="onConfirmClose"
         >
-          Confirm shift close
-        </van-button>
+          {{ submitting ? 'Closing…' : 'Confirm shift close' }}
+        </button>
+        <p class="md-support shift-close__hint">
+          This ends the session and returns to sign in.
+        </p>
       </div>
-    </template>
+    </main>
 
-    <van-loading v-else-if="loading" class="shift-close__loading" />
+    <div v-else-if="loading" class="shift-close__loading">
+      <span class="md-icon shift-close__loading-icon">lock_clock</span>
+      <p class="md-support">Loading shift…</p>
+    </div>
 
-    <van-empty v-else description="No active shift" />
+    <div v-else class="shift-close__empty">
+      <span class="md-icon shift-close__empty-icon">schedule</span>
+      <h2>No active shift</h2>
+      <p class="md-support">Start a shift from the register before closing.</p>
+    </div>
   </div>
 </template>
 
@@ -259,5 +347,283 @@ async function onConfirmClose(): Promise<void> {
   display: flex;
   justify-content: center;
   padding: 48px 0;
+}
+</style>
+
+<style scoped>
+.shift-close {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.shift-close__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.shift-close__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shift-close__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.shift-close__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.shift-close__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.shift-close__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 20px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  text-align: center;
+}
+
+.shift-close__hero-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  opacity: 0.75;
+}
+
+.shift-close__hero-value {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.shift-close__hero-support {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.shift-close__section {
+  margin-top: 20px;
+}
+
+.shift-close__section-head {
+  margin: 0 4px 8px;
+}
+
+.shift-close__section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.shift-close__card {
+  padding: 6px 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.shift-close__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  color: var(--md-on-surface-variant);
+  font-size: 14px;
+}
+
+.shift-close__row + .shift-close__row {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.shift-close__row > span:last-child {
+  color: var(--md-on-surface);
+  font-weight: 500;
+}
+
+.shift-close__row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shift-close__row-label .md-icon {
+  font-size: 18px;
+  color: var(--md-on-surface-variant);
+}
+
+.shift-close__row-refund {
+  color: var(--md-error) !important;
+}
+
+.shift-close__row--total {
+  color: var(--md-on-surface);
+  font-weight: 600;
+}
+
+.shift-close__row--total > span:last-child {
+  color: var(--md-primary);
+  font-size: 17px;
+}
+
+.shift-close__count-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+
+.shift-close__count-head .m3-chip {
+  height: 32px;
+  cursor: pointer;
+}
+
+.shift-close__field {
+  margin: 8px 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-height: 56px;
+}
+
+.shift-close__field--note {
+  margin-top: 10px;
+}
+
+.shift-close__diff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 10px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-high);
+}
+
+.shift-close__diff-label {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.shift-close__diff-value {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.shift-close__diff--warning {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.shift-close__diff--danger {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.shift-close__diff--default {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.shift-close__diff-label {
+  color: currentColor;
+  opacity: 0.8;
+}
+
+.shift-close__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.shift-close__warning .md-icon {
+  font-size: 18px;
+}
+
+.shift-close__actions {
+  margin-top: 24px;
+}
+
+.shift-close__hint {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.shift-close__loading,
+.shift-close__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.shift-close__loading-icon,
+.shift-close__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.shift-close__loading .md-support,
+.shift-close__empty .md-support {
+  margin: 0;
+}
+
+.shift-close__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+  .shift-close__appbar {
+    padding: 8px 24px;
+  }
+
+  .shift-close__main {
+    padding-top: 16px;
+  }
 }
 </style>

@@ -472,72 +472,112 @@ function goBack(): void {
 
 <template>
   <div class="page purchases page--narrow">
-    <van-nav-bar title="Purchases" left-arrow @click-left="goBack">
-      <template v-if="isManager" #right>
-        <span class="nav-action" @click="openNew()">New</span>
-      </template>
-    </van-nav-bar>
-
-    <van-tabs v-model:active="statusIndex" shrink>
-      <van-tab v-for="tab in STATUS_TABS" :key="tab.label" :title="tab.label" />
-    </van-tabs>
-
-    <van-cell-group inset class="purchases__filter">
-      <van-cell
-        title="Supplier"
-        :value="filterLabel"
-        is-link
-        @click="showFilterSupplier = true"
-      />
-    </van-cell-group>
-
-    <div class="purchases__export">
-      <van-button
-        block
-        plain
-        type="primary"
-        icon="down"
-        :loading="exporting"
-        @click="onExport"
+    <header class="purchases__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="goBack"
       >
-        Download purchases
-      </van-button>
-    </div>
-
-    <van-cell-group inset class="purchases__list">
-      <van-cell
-        v-for="order in items"
-        :key="order.id"
-        is-link
-        @click="openDetail(order)"
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="purchases__appbar-title">
+        <h1>Purchases</h1>
+        <span>{{ total }} order(s)</span>
+      </div>
+      <button
+        v-if="isManager"
+        type="button"
+        class="m3-icon-btn"
+        aria-label="New purchase order"
+        @click="openNew()"
       >
-        <template #title>
-          <span class="purchases__no">{{ order.no }}</span>
-          <van-tag
-            :type="STATUS_META[order.status].tag"
-            class="purchases__badge"
-          >
-            {{ STATUS_META[order.status].label }}
-          </van-tag>
-        </template>
-        <template #label>
-          <span>{{ order.supplier?.name || 'Unknown supplier' }}</span>
-          <span class="purchases__sep">·</span>
-          <span>{{ formatTime(order.createdAt) }}</span>
-        </template>
-        <template #value>
-          <div class="purchases__total">{{ formatMoney(order.totalFen) }}</div>
-        </template>
-      </van-cell>
-    </van-cell-group>
+        <span class="md-icon">add</span>
+      </button>
+    </header>
 
-    <van-empty v-if="!loading && items.length === 0" description="No purchase orders" />
+    <main class="purchases__main">
+      <div class="m3-tabs purchases__tabs">
+        <button
+          v-for="(tab, index) in STATUS_TABS"
+          :key="tab.label"
+          type="button"
+          class="m3-tab"
+          :class="{ 'm3-tab--active': statusIndex === index }"
+          @click="statusIndex = index"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
 
-    <div v-if="hasMore" class="purchases__more">
-      <van-button size="small" :loading="loading" @click="load(false)">
-        Load more
-      </van-button>
-    </div>
+      <div class="purchases__toolbar">
+        <button
+          type="button"
+          class="purchases__supplier-chip m3-chip"
+          :class="{ 'm3-chip--selected': filterSupplierId }"
+          @click="showFilterSupplier = true"
+        >
+          <span class="md-icon md-icon--sm">local_shipping</span>
+          {{ filterLabel }}
+          <span class="md-icon md-icon--sm">arrow_drop_down</span>
+        </button>
+        <button
+          type="button"
+          class="m3-icon-btn purchases__export"
+          aria-label="Export purchases"
+          :disabled="exporting"
+          @click="onExport"
+        >
+          <span class="md-icon">download</span>
+        </button>
+      </div>
+
+      <div v-if="items.length" class="purchases__list">
+        <button
+          v-for="order in items"
+          :key="order.id"
+          type="button"
+          class="purchase"
+          @click="openDetail(order)"
+        >
+          <span class="purchase__icon md-icon">receipt_long</span>
+          <span class="purchase__body">
+            <span class="purchase__no-row">
+              <span class="purchase__no">{{ order.no }}</span>
+              <span
+                class="purchase__status"
+                :class="`purchase__status--${order.status}`"
+              >
+                {{ STATUS_META[order.status].label }}
+              </span>
+            </span>
+            <span class="purchase__supplier">
+              {{ order.supplier?.name || 'Unknown supplier' }}
+            </span>
+            <span class="purchase__time">{{ formatTime(order.createdAt) }}</span>
+          </span>
+          <span class="purchase__total">{{ formatMoney(order.totalFen) }}</span>
+          <span class="md-icon purchase__chevron">chevron_right</span>
+        </button>
+      </div>
+
+      <div v-if="!loading && items.length === 0" class="purchases__empty">
+        <span class="md-icon purchases__empty-icon">shopping_cart</span>
+        <h2>No purchase orders</h2>
+        <p class="md-support">Create an order to restock inventory.</p>
+      </div>
+
+      <div v-if="hasMore" class="purchases__more">
+        <button
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--small"
+          :disabled="loading"
+          @click="load(false)"
+        >
+          {{ loading ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    </main>
 
     <!-- Supplier filter -->
     <van-popup v-model:show="showFilterSupplier" position="bottom" round>
@@ -926,5 +966,255 @@ function goBack(): void {
 .receive__toolbar {
   padding: 0 16px 8px;
   text-align: right;
+}
+</style>
+
+<style scoped>
+.purchases {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.purchases__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.purchases__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.purchases__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.purchases__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.purchases__main {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 4px 16px 24px;
+}
+
+.purchases__tabs {
+  margin: 4px -16px 0;
+  padding: 0 16px;
+  background: var(--md-surface);
+}
+
+.purchases__tabs .m3-tab {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.purchases__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.purchases__supplier-chip {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.purchases__supplier-chip > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.purchases__export {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  color: var(--md-on-surface-variant);
+}
+
+.purchases__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.purchase {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.purchase:hover {
+  background: var(--md-surface-container);
+}
+
+.purchase__icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 22px;
+}
+
+.purchase__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.purchase__no-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.purchase__no {
+  font-size: 15px;
+  font-weight: 600;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.purchase__status {
+  padding: 1px 7px;
+  border-radius: var(--md-shape-full);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.purchase__status--pending {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.purchase__status--partial {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.purchase__status--done {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.purchase__status--canceled {
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface-variant);
+}
+
+.purchase__supplier {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.purchase__time {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.purchase__total {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.purchase__chevron {
+  flex: 0 0 auto;
+  color: var(--md-outline);
+  font-size: 18px;
+}
+
+.purchases__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.purchases__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.purchases__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.purchases__empty .md-support {
+  margin: 0;
+}
+
+.purchases__more {
+  padding: 16px 0 0;
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .purchases__appbar {
+    padding: 8px 24px;
+  }
+
+  .purchases__main {
+    padding-top: 8px;
+  }
+
+  .purchases__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

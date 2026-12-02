@@ -7,7 +7,12 @@ import {
   showSuccessToast,
 } from 'vant';
 
-import { getProduct, removeProduct, type ProductDto } from '@/api/products';
+import {
+  getProduct,
+  removeProduct,
+  updateProduct,
+  type ProductDto,
+} from '@/api/products';
 import { useAuthStore } from '@/stores/auth';
 import { formatMoney } from '@/utils/money';
 
@@ -18,6 +23,7 @@ const auth = useAuthStore();
 const isManager = computed(() => auth.role === 'manager');
 const product = ref<ProductDto | null>(null);
 const loading = ref(false);
+const saleSaving = ref(false);
 
 const id = computed(() => Number(route.params.id));
 
@@ -40,6 +46,25 @@ function goEdit(): void {
   void router.push(`/products/${id.value}/edit`);
 }
 
+async function toggleOnSale(next: boolean): Promise<void> {
+  if (!product.value || saleSaving.value) {
+    return;
+  }
+  if (!next) {
+    await takeOffShelf();
+    return;
+  }
+  saleSaving.value = true;
+  try {
+    product.value = await updateProduct(id.value, { onSale: true });
+    showSuccessToast('Product is on sale');
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Update failed');
+  } finally {
+    saleSaving.value = false;
+  }
+}
+
 async function takeOffShelf(): Promise<void> {
   try {
     await showConfirmDialog({
@@ -60,48 +85,134 @@ async function takeOffShelf(): Promise<void> {
 </script>
 
 <template>
-  <div class="page page--narrow">
-    <van-nav-bar title="Product Detail" left-arrow @click-left="router.back()" />
+  <div class="page page--narrow pdetail">
+    <header class="pdetail__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back to products"
+        @click="router.back()"
+      >
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="pdetail__appbar-title">
+        <h1>Product detail</h1>
+        <span>{{ product?.name || 'Loading…' }}</span>
+      </div>
+      <button
+        v-if="isManager && product"
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Edit product"
+        @click="goEdit"
+      >
+        <span class="md-icon">edit</span>
+      </button>
+    </header>
 
-    <div class="page__body">
-      <template v-if="product">
-        <div class="hero">
-          <img v-if="product.imageUrl" :src="product.imageUrl" :alt="product.name" />
-          <span v-else class="hero__noimg">No Image</span>
+    <main v-if="product" class="pdetail__main">
+      <div class="pdetail__hero">
+        <img
+          v-if="product.imageUrl"
+          :src="product.imageUrl"
+          :alt="product.name"
+        />
+        <span v-else class="pdetail__hero-icon material-symbols-rounded">
+          inventory_2
+        </span>
+        <span v-if="!product.onSale" class="pdetail__hero-badge">Off sale</span>
+      </div>
+
+      <div class="pdetail__headline">
+        <div class="pdetail__headline-main">
+          <div>
+            <h2>{{ product.name }}</h2>
+            <span class="pdetail__category">
+              {{ product.category?.name || 'Uncategorized' }}
+            </span>
+          </div>
+          <span class="pdetail__price">{{ formatMoney(product.priceFen) }}</span>
         </div>
+      </div>
 
-        <div class="headline">
-          <div class="headline__name">{{ product.name }}</div>
-          <div class="headline__price">{{ formatMoney(product.priceFen) }}</div>
-          <div class="headline__meta">
-            {{ product.category?.name || 'Uncategorized' }}
+      <section class="pdetail__section">
+        <div class="pdetail__section-head">
+          <h3>Stock</h3>
+        </div>
+        <div class="pdetail__card">
+          <div class="pdetail__row">
+            <span>In stock</span>
+            <span
+              class="pdetail__stock"
+              :class="{ 'pdetail__stock--low': product.stock <= 0 }"
+              >{{ product.stock }}</span
+            >
+          </div>
+          <div class="pdetail__row">
+            <span>Safety stock</span>
+            <span>{{ product.safetyStock }}</span>
+          </div>
+          <div class="pdetail__row">
+            <span>Cost</span>
+            <span>{{ formatMoney(product.costFen) }}</span>
+          </div>
+          <div class="pdetail__row">
+            <span>Unit</span>
+            <span>{{ product.unit || '-' }}</span>
           </div>
         </div>
+      </section>
 
-        <van-cell-group inset>
-          <van-cell title="Stock" :value="String(product.stock)" />
-          <van-cell title="Safety stock" :value="String(product.safetyStock)" />
-          <van-cell title="Cost" :value="formatMoney(product.costFen)" />
-          <van-cell title="Unit" :value="product.unit || '-'" />
-          <van-cell title="Barcode" :value="product.barcode || '-'" />
-          <van-cell title="On sale" :value="product.onSale ? 'Yes' : 'No'" />
-        </van-cell-group>
-
-        <div v-if="isManager" class="actions">
-          <van-button type="primary" block @click="goEdit">Edit</van-button>
-          <van-button
-            v-if="product.onSale"
-            type="danger"
-            block
-            plain
-            @click="takeOffShelf"
-          >
-            Take Off Shelf
-          </van-button>
+      <section class="pdetail__section">
+        <div class="pdetail__section-head">
+          <h3>Details</h3>
         </div>
-      </template>
+        <div class="pdetail__card">
+          <div class="pdetail__row">
+            <span>Barcode</span>
+            <span class="pdetail__mono">{{ product.barcode || '-' }}</span>
+          </div>
+          <div class="pdetail__row">
+            <span>Product ID</span>
+            <span class="pdetail__mono">#{{ product.id }}</span>
+          </div>
+          <label class="pdetail__row pdetail__row--switch">
+            <span>
+              <span class="pdetail__row-title">On sale</span>
+              <span class="pdetail__row-support"
+                >Available on the register</span
+              >
+            </span>
+            <van-switch
+              :model-value="product.onSale"
+              :loading="saleSaving"
+              :disabled="!isManager"
+              @update:model-value="toggleOnSale"
+            />
+          </label>
+        </div>
+      </section>
 
-      <van-empty v-else-if="!loading" description="Product not found" />
+      <div v-if="isManager" class="pdetail__actions">
+        <button type="button" class="m3-btn m3-btn--filled m3-btn--block" @click="goEdit">
+          <span class="md-icon">edit</span>
+          Edit product
+        </button>
+        <button
+          v-if="product.onSale"
+          type="button"
+          class="m3-btn m3-btn--text m3-btn--block pdetail__delete"
+          @click="takeOffShelf"
+        >
+          Delete product
+        </button>
+      </div>
+    </main>
+
+    <div v-else-if="!loading" class="pdetail__empty">
+      <span class="md-icon pdetail__empty-icon">inventory_2</span>
+      <h2>Product not found</h2>
+      <p class="md-support">It may have been removed from the catalog.</p>
     </div>
   </div>
 </template>
@@ -157,3 +268,250 @@ async function takeOffShelf(): Promise<void> {
   margin-top: 20px;
 }
 </style>
+
+<style scoped>
+.pdetail {
+  padding-bottom: calc(24px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.pdetail__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.pdetail__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdetail__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.pdetail__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdetail__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.pdetail__hero {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container);
+  overflow: hidden;
+}
+
+.pdetail__hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pdetail__hero-icon {
+  font-size: 64px;
+  color: var(--md-on-surface-variant);
+  opacity: 0.5;
+}
+
+.pdetail__hero-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.pdetail__headline {
+  padding: 20px 4px 8px;
+}
+
+.pdetail__headline-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pdetail__headline-main h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.pdetail__category {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pdetail__price {
+  flex: 0 0 auto;
+  color: var(--md-primary);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.pdetail__section {
+  margin-top: 20px;
+}
+
+.pdetail__section-head {
+  margin: 0 4px 8px;
+}
+
+.pdetail__section-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.pdetail__card {
+  padding: 8px 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.pdetail__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  color: var(--md-on-surface-variant);
+  font-size: 14px;
+}
+
+.pdetail__row + .pdetail__row {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.pdetail__row span:last-child {
+  color: var(--md-on-surface);
+  font-weight: 500;
+  text-align: right;
+}
+
+.pdetail__stock--low {
+  color: var(--md-error) !important;
+}
+
+.pdetail__mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.pdetail__row--switch {
+  align-items: center;
+}
+
+.pdetail__row--switch > span:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.pdetail__row-title {
+  color: var(--md-on-surface);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pdetail__row-support {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.pdetail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 28px;
+}
+
+.pdetail__delete {
+  color: var(--md-error);
+}
+
+.pdetail__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.pdetail__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.pdetail__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.pdetail__empty .md-support {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .pdetail__appbar {
+    padding: 8px 24px;
+  }
+
+  .pdetail__main {
+    padding-top: 16px;
+  }
+}
+</style>
+

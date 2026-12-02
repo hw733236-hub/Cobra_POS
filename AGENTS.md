@@ -35,6 +35,7 @@
 | P1-4 | 蓝牙热敏打印 | ✅ 已完成（真机待验收） |
 | P1-5 | 退款 | ✅ 已完成（整单退款） |
 | P2-1 | 财务三表（简化口径） | ✅ 已完成（简化口径） |
+| P2-2 | Material 3 Expressive 全站改造 | ✅ 已完成（Web/PWA） |
 
 # P1-4 完成情况（蓝牙热敏打印）
 
@@ -99,12 +100,47 @@
 - `cd server && npm run build`、`cd web && npm run build` 通过（PWA 59 项预缓存）。
 - 已用本机 Chrome + Playwright 做浏览器手工验收（桌面 1280×900 / 移动 390×844）：三个 tab 切换、日期范围、费用录入、CSV 下载（UTF-8 BOM / 金额 / 日期）均正常，控制台无错误；验收后修正 Balance 页仅显示 `As of`（避免无关 From 干扰）、货币资金改称 `Cash & equivalents`，并补充成本与期初余额口径提示。
 
+# P2-2 完成情况（Material 3 Expressive 全站改造）
+
+**范围**
+
+将 `web/` 全部 20 个页面改造为 Material 3 Expressive 视觉与交互，覆盖登录 / 改密、收银台 / 结算、订单 / 订单详情、商品列表 / 详情 / 编辑、设置 / 门店信息 / 收款账号 / 交班 / 打印机 / 离线订单、员工、库存、采购、供应商、财务三表。后端 NestJS、Prisma、权限、离线队列、蓝牙打印、退款与财务逻辑均未改动；交付仍为浏览器 / PWA 页面，不产出 Android 或 APK。
+
+**设计系统**
+
+1. `web/src/styles/global.css` 自建 M3 token：浅色 `--md-primary: #3556c9`、暗色 `#b8c3ff`，完整 primary / secondary / tertiary / error / surface / outline 角色，`color-scheme: light dark` 跟随系统；按钮 pill、卡片 20dp、弹层 28dp，弹簧曲线 `cubic-bezier(0.34,1.56,0.64,1)`。
+2. 字体：本地 Roboto variable 与完整 Material Symbols Rounded woff2（375,344 bytes，4,425 glyphs）；旧裁剪子集替换为完整字体，解决后续新增图标缺失，同时单文件仍低于 Workbox 2MiB 上限。
+3. 旧 token 全部 alias 到 M3 token，Vant 全局覆盖 nav-bar / button / cell / field / search / tabs / tabbar / popup / dialog / switch / uploader / stepper / action-sheet / calendar / toast；可复用 `.m3-appbar`、`.m3-card`、`.m3-btn`、`.m3-field`、`.m3-chip`、`.m3-tabs`、`.m3-navbar` 等。
+4. `App.vue` 增加路由过渡；`TabBar.vue` 桌面固定 64dp topnav、移动 80dp M3 navigation bar，active 使用 64×32dp secondaryContainer pill。
+
+**页面要点**
+
+- 订单 / 商品 / 设置系列 / 员工 / 库存 / 采购 / 供应商 / 财务均改为自定义 64dp appbar、M3 tabs、chips、圆形图标卡、surfaceContainer 卡片与底部 sheet；保留原有筛选、分页、下拉刷新、导出、权限判断与二次确认。
+- 库存：新增库存金额 / 低库存汇总卡、低库存 chip、库存卡、入库 / 出库 / 盘点 / 流水 M3 sheet，保留建议采购跳转。
+- 采购：状态 tabs、供应商 chip、订单卡、详情 / 新建 / 收货 / 供应商 / 商品选择 sheet，保留 CSV 导出与行锁收货接口调用。
+- 供应商：搜索、全部 / 启用 / 停用 tabs、供应商卡、新增 / 编辑 sheet，保留店长启停。
+- 财务：日期范围卡、Income / Balance / Cash flow tabs、指标 hero、P&L / 资产 / 负债 / 现金流 / 分渠道卡片、费用录入 sheet，保留 CSV 导出与店长限制。
+
+**验证**
+
+- `cd web && npm run build`：通过，`vue-tsc --noEmit` + Vite，499 modules，PWA 62 项预缓存 2075.01 KiB。
+- `cd web && npm test`：5 文件 **28/28** 通过。
+- `cd server && npm run test:e2e`：10 套件 **124/124** 通过。
+- Chrome + Playwright：浅色桌面 1280×900、浅色移动 390×844、深色移动 390×844 覆盖登录、Register、Payment、Orders、Products、Settings、Store info、Payment accounts、Shift close、Printer、Offline orders、Staff、Inventory、Purchases、Suppliers、Finance；控制台与 page error 为空；Roboto 与 Material Symbols Rounded 均加载成功。
+- 验收修正：Products 桌面内容宽度由 shrink-to-fit 改为 `min(820px, 100% - 32px)`；库存低库存数字对比度改为 `--md-error`；采购移动端五个状态 tab 收窄内边距以完整显示。
+
+**限制**
+
+- Material 3 为自建 CSS 实现，不引入 Material Web 组件库；Vant 仍承担表单、日历、下拉刷新、Toast 等行为层。
+- 本阶段未新增后端接口；财务仍为简化口径，蓝牙打印 RPB 300 真机仍未验收。
+
 # 后续计划
 
-P2-1 为 PRD 阶段三的首个模块；其余阶段三扩展项（真实聚合支付 SDK、优惠券 / 折扣、会员与积分、云打印）尚未开始，待评估优先级。P1-4 真机 RPB 300 仍待打印机回到身边后验收。
+P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项（真实聚合支付 SDK、优惠券 / 折扣、会员与积分、云打印）尚未开始，待评估优先级。P1-4 真机 RPB 300 仍待打印机回到身边后验收。
 
 # 变更日志
 
+- **P2-2**：Material 3 Expressive 全站改造完成。`global.css` 自建完整 M3 色彩 / 形状 / 动效 token 与 Vant 覆盖，`App.vue` 增加路由过渡，`TabBar` 改为桌面 topnav + 移动 M3 navigation bar；20 个页面全部改为自定义 appbar、M3 tabs / chips / 卡片 / bottom sheet 与 pill 按钮，保留原有筛选、分页、导出、权限、退款、离线、打印与财务逻辑。Material Symbols Rounded 换为完整 375 KB woff2（4,425 glyphs），解决新增图标缺失。验证：前端单测 **28/28**、后端 e2e **124/124**、`npm run build` 通过（PWA 62 项 2075.01 KiB）；Playwright 覆盖浅色桌面 / 移动与深色移动共 20+ 页面，控制台无错误。修正 Products 桌面内容宽度、库存低库存数字对比度与采购移动端 tabs 溢出。
 - **P2-1**：财务三表（简化口径）落地（对齐 PRD 4.17）。后端新增 `FinanceModule`，提供利润表 / 资产负债表 / 现金流量表、费用查询与录入 5 个接口，全部仅店长；利润表按期间毛销售 − 退款，成本按商品当前成本价并扣除退款成本，费用手工录入后计入净利润；现金流量表汇总订单收款、退款、已完成采购与费用；资产负债表按时间点计算货币资金、按库存流水回推的存货、未结采购应付与所有者权益。前端新增 `FinanceView`（三 tab、日期范围、分渠道明细、费用录入、CSV 导出）并在设置页加入店长入口；新增 `api/finance.ts`、`utils/csv.ts`、`utils/date.ts`。验证：后端 e2e **124/124**（财务 13 项）、前端单测 **28/28**、前后端构建通过；本机 Chrome 手工验收三表、费用录入与 CSV 导出通过，验收后修正 Balance 页日期标签与 `Cash & equivalents` 口径提示。限制：无期初余额 / 应收 / 税费，成本用当前 `costFen`，采购以 `done + createdAt` 作为付款，退款仅整单且跨期不追溯，存货依赖库存流水。
 - **P1-5**：整单退款落地（对齐 PRD 4.6 / 4.15）。新增迁移 `2_add_order_refund_fields`：`Order` 增加 `refunded_at` / `refund_reason` / `refunded_by` / `restocked` 与退款人外键，`StockLogType` 增加 `refund_in`。后端新增 `POST /api/orders/:id/refund`（`@Roles(Role.manager)`，原因必填、默认回补库存、可关闭），事务内条件更新防重复退款，行锁回补库存并写 `refund_in` 流水；订单置 `refunded` 后现有班次汇总自动计算 `refundFen` / `cashRefundFen` / `expectedCashFen`。前端订单详情新增店长退款入口、原因与回补开关、二次确认及退款信息展示；库存流水增加 `Refund in`。验证：后端 e2e **111/111**、前端单测 **23/23**、`npm run build` 通过。限制：本期仅整单退款；闭班后再退款不回溯已落库的闭班汇总，需异常订单人工对账。
 - **P1-4**：蓝牙热敏打印落地（对齐 PRD 4.12）。新增 `web/src/printer/escpos.ts`（ESC/POS 初始化 / 对齐 / 加粗 / 字号 / 走纸 / 切纸）、`receipt.ts`（58mm 32 字符 / 80mm 48 字符小票与 HTML 回退）、`bluetooth.ts`（Web Bluetooth 设备选择、GATT 服务枚举、可写特征自动发现、20 字节分块、断线回调、`getDevices` 免选择重连）与 `stores/printer.ts`（缓存 `deviceId` / 名称 / 纸宽 / 自动打印开关、串行打印队列）。设置页新增 Printer 子页（配对 / 重连 / 断开 / 测试打印 / 忘记设备 / 自动打印 / 纸宽 / 实际 service 与 characteristic UUID / 兼容性提示）；结算成功后自动打印（失败只 toast，不阻塞下单）；订单详情支持蓝牙补打与浏览器打印 / PDF；离线队列补传成功后自动补打（`SyncResult.syncedOrders`）。兼容常见 BLE 打印服务 0xFF00 / 0xFFE0 / 0x18F0 / 0xFEE7 / Microchip，但真机 RPB 300 若为 Classic SPP 则无法被 Web Bluetooth 发现，需 BLE 机型或浏览器打印。验证：前端单测 **23/23**、`npm run build` 通过；Playwright 注入假 BLE 设备跑通配对 → 测试打印 → 刷新重连 → 断开，并以 mock API 跑通加购 → 现金结算 → 自动出票（含单号 / 店名 / 找零）。**真机打印未验收**（打印机不在身边）。

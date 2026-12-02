@@ -41,6 +41,14 @@ const lowStockOnly = ref(false);
 const items = ref<InventoryItemDto[]>([]);
 const loading = ref(false);
 
+const totalWorthFen = computed(() =>
+  items.value.reduce((sum, item) => sum + item.stockValueFen, 0),
+);
+
+const lowCount = computed(
+  () => items.value.filter((item) => item.lowStock).length,
+);
+
 const selected = ref<InventoryItemDto | null>(null);
 const showActions = ref(false);
 
@@ -251,53 +259,117 @@ function goBack(): void {
 
 <template>
   <div class="page inventory page--narrow">
-    <van-nav-bar title="Inventory" left-arrow @click-left="goBack" />
-
-    <van-search
-      v-model="keyword"
-      placeholder="Search name or barcode"
-      shape="round"
-    />
-
-    <van-cell-group inset class="inventory__filter">
-      <van-cell title="Low stock only" center>
-        <template #right-icon>
-          <van-switch v-model="lowStockOnly" size="22" />
-        </template>
-      </van-cell>
-    </van-cell-group>
-
-    <van-cell-group inset class="inventory__list">
-      <van-cell
-        v-for="item in items"
-        :key="item.id"
-        :class="{ 'inventory__cell--low': item.lowStock }"
-        is-link
-        @click="openActions(item)"
+    <header class="inventory__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="goBack"
       >
-        <template #title>
-          <span class="inventory__name">{{ item.name }}</span>
-          <van-tag v-if="item.lowStock" type="danger" class="inventory__badge">
-            Low
-          </van-tag>
-        </template>
-        <template #label>
-          <span>{{ item.category?.name || 'Uncategorized' }}</span>
-          <span class="inventory__sep">·</span>
-          <span>Cost {{ formatMoney(item.costFen) }}</span>
-          <span class="inventory__sep">·</span>
-          <span>Safety {{ item.safetyStock }}</span>
-        </template>
-        <template #value>
-          <div class="inventory__value">
-            <div class="inventory__stock">{{ item.stock }} in stock</div>
-            <div class="inventory__worth">{{ formatMoney(item.stockValueFen) }}</div>
-          </div>
-        </template>
-      </van-cell>
-    </van-cell-group>
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="inventory__appbar-title">
+        <h1>Inventory</h1>
+        <span>{{ items.length }} product(s) tracked</span>
+      </div>
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Refresh inventory"
+        :disabled="loading"
+        @click="load"
+      >
+        <span class="md-icon">refresh</span>
+      </button>
+    </header>
 
-    <van-empty v-if="!loading && items.length === 0" description="No items" />
+    <main class="inventory__main">
+      <div class="inventory__search">
+        <span class="md-icon inventory__search-icon">search</span>
+        <input
+          v-model="keyword"
+          type="search"
+          class="inventory__search-input"
+          placeholder="Search name or barcode"
+          aria-label="Search inventory"
+        />
+      </div>
+
+      <section class="inventory__summary">
+        <div class="inventory__summary-main">
+          <span class="inventory__summary-label">Stock value</span>
+          <span class="inventory__summary-value">
+            {{ formatMoney(totalWorthFen) }}
+          </span>
+        </div>
+        <div class="inventory__summary-stats">
+          <div>
+            <span class="inventory__stat-value">{{ items.length }}</span>
+            <span class="inventory__stat-label">Products</span>
+          </div>
+          <div>
+            <span
+              class="inventory__stat-value"
+              :class="{ 'inventory__stat-value--error': lowCount > 0 }"
+            >
+              {{ lowCount }}
+            </span>
+            <span class="inventory__stat-label">Low stock</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="inventory__filters">
+        <button
+          type="button"
+          class="m3-chip"
+          :class="{ 'm3-chip--selected': lowStockOnly }"
+          @click="lowStockOnly = !lowStockOnly"
+        >
+          <span class="md-icon md-icon--sm">warning</span>
+          Low stock only
+        </button>
+      </div>
+
+      <div v-if="items.length" class="inventory__list">
+        <button
+          v-for="item in items"
+          :key="item.id"
+          type="button"
+          class="inventory__card"
+          :class="{ 'inventory__card--low': item.lowStock }"
+          @click="openActions(item)"
+        >
+          <span class="inventory__card-icon">
+            <span class="md-icon">inventory_2</span>
+          </span>
+          <span class="inventory__card-body">
+            <span class="inventory__name-row">
+              <span class="inventory__name">{{ item.name }}</span>
+              <span v-if="item.lowStock" class="inventory__low">Low</span>
+            </span>
+            <span class="inventory__meta">
+              {{ item.category?.name || 'Uncategorized' }} · Safety
+              {{ item.safetyStock }}
+            </span>
+            <span class="inventory__worth">
+              {{ formatMoney(item.stockValueFen) }} on hand
+            </span>
+          </span>
+          <span class="inventory__trailing">
+            <span class="inventory__stock">{{ item.stock }}</span>
+            <span class="inventory__unit">in stock</span>
+          </span>
+          <span class="md-icon inventory__chevron">more_horiz</span>
+        </button>
+      </div>
+
+      <div v-if="!loading && items.length === 0" class="inventory__empty">
+        <span class="md-icon inventory__empty-icon">inventory_2</span>
+        <h2>No items</h2>
+        <p class="md-support">Try a different search or clear the filter.</p>
+      </div>
+    </main>
 
     <!-- Row actions -->
     <van-action-sheet
@@ -311,25 +383,53 @@ function goBack(): void {
     <!-- Stock in -->
     <van-popup v-model:show="showIn" position="bottom" round>
       <div class="sheet">
-        <div class="sheet__title">Stock in · {{ selected?.name }}</div>
-        <van-cell-group inset>
-          <van-field
-            v-model="inQty"
-            type="digit"
-            label="Quantity"
-            placeholder="0"
-          />
-          <van-field
-            v-model="inCost"
-            type="digit"
-            label="Unit cost"
-            placeholder="Optional"
-          />
-        </van-cell-group>
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock in</div>
+        <div class="sheet__subtitle">{{ selected?.name }}</div>
+        <label class="m3-field sheet__field">
+          <span class="m3-field__icon material-symbols-rounded">add</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Quantity</span>
+            <input
+              v-model="inQty"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+            />
+          </span>
+        </label>
+        <label class="m3-field sheet__field">
+          <span class="m3-field__icon material-symbols-rounded"
+            >payments</span
+          >
+          <span class="m3-field__body">
+            <span class="m3-field__label">Unit cost (MMK)</span>
+            <input
+              v-model="inCost"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Optional"
+            />
+          </span>
+        </label>
         <div class="sheet__actions">
-          <van-button block round type="primary" :loading="saving" @click="submitIn">
-            Confirm
-          </van-button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showIn = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="saving"
+            @click="submitIn"
+          >
+            {{ saving ? 'Saving…' : 'Add stock' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -337,19 +437,40 @@ function goBack(): void {
     <!-- Stock out -->
     <van-popup v-model:show="showOut" position="bottom" round>
       <div class="sheet">
-        <div class="sheet__title">Stock out · {{ selected?.name }}</div>
-        <van-cell-group inset>
-          <van-field
-            v-model="outQty"
-            type="digit"
-            label="Quantity"
-            placeholder="0"
-          />
-        </van-cell-group>
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock out</div>
+        <div class="sheet__subtitle">
+          {{ selected?.name }} · {{ selected?.stock }} in stock
+        </div>
+        <label class="m3-field sheet__field">
+          <span class="m3-field__icon material-symbols-rounded">remove</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Quantity</span>
+            <input
+              v-model="outQty"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+            />
+          </span>
+        </label>
         <div class="sheet__actions">
-          <van-button block round type="primary" :loading="saving" @click="submitOut">
-            Confirm
-          </van-button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showOut = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="saving"
+            @click="submitOut"
+          >
+            {{ saving ? 'Saving…' : 'Remove stock' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -357,26 +478,40 @@ function goBack(): void {
     <!-- Stock check -->
     <van-popup v-model:show="showCheck" position="bottom" round>
       <div class="sheet">
-        <div class="sheet__title">Stock check · {{ selected?.name }}</div>
-        <div class="sheet__hint">Current stock: {{ selected?.stock }}</div>
-        <van-cell-group inset>
-          <van-field
-            v-model="checkQty"
-            type="digit"
-            label="Counted"
-            placeholder="0"
-          />
-        </van-cell-group>
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock check</div>
+        <div class="sheet__subtitle">
+          {{ selected?.name }} · system says {{ selected?.stock }}
+        </div>
+        <label class="m3-field sheet__field">
+          <span class="m3-field__icon material-symbols-rounded">fact_check</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Counted quantity</span>
+            <input
+              v-model="checkQty"
+              class="m3-field__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+            />
+          </span>
+        </label>
         <div class="sheet__actions">
-          <van-button
-            block
-            round
-            type="primary"
-            :loading="saving"
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showCheck = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="saving"
             @click="submitCheck"
           >
-            Confirm
-          </van-button>
+            {{ saving ? 'Saving…' : 'Adjust stock' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -388,27 +523,41 @@ function goBack(): void {
       round
       :style="{ maxHeight: '80%' }"
     >
-      <div class="sheet">
-        <div class="sheet__title">Stock logs · {{ selected?.name }}</div>
-        <van-loading v-if="logsLoading" class="sheet__loading" />
-        <van-cell-group v-else inset>
-          <van-cell
-            v-for="log in logs"
-            :key="log.id"
-            :title="LOG_TYPE_LABEL[log.type]"
-            :label="`${formatTime(log.createdAt)} · ${log.operator.name}`"
-          >
-            <template #value>
-              <div class="log__value">
-                <span :class="log.qty >= 0 ? 'log__in' : 'log__out'">
-                  {{ log.qty >= 0 ? '+' : '' }}{{ log.qty }}
-                </span>
-                <span class="log__balance">→ {{ log.balance }}</span>
-              </div>
-            </template>
-          </van-cell>
-        </van-cell-group>
-        <van-empty v-if="!logsLoading && logs.length === 0" description="No logs" />
+      <div class="sheet sheet--logs">
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock logs</div>
+        <div class="sheet__subtitle">{{ selected?.name }}</div>
+        <div v-if="logsLoading" class="sheet__loading">
+          <p class="md-support">Loading logs…</p>
+        </div>
+        <div v-else-if="logs.length" class="log-list">
+          <div v-for="log in logs" :key="log.id" class="log">
+            <span
+              class="log__icon md-icon"
+              :class="log.qty >= 0 ? 'log__icon--in' : 'log__icon--out'"
+            >
+              {{ log.qty >= 0 ? 'add' : 'remove' }}
+            </span>
+            <span class="log__body">
+              <span class="log__title">
+                {{ LOG_TYPE_LABEL[log.type] }}
+              </span>
+              <span class="log__meta">
+                {{ formatTime(log.createdAt) }} · {{ log.operator.name }}
+              </span>
+            </span>
+            <span class="log__value">
+              <span :class="log.qty >= 0 ? 'log__in' : 'log__out'">
+                {{ log.qty >= 0 ? '+' : '' }}{{ log.qty }}
+              </span>
+              <span class="log__balance">→ {{ log.balance }}</span>
+            </span>
+          </div>
+        </div>
+        <div v-else class="sheet__empty">
+          <span class="md-icon">history</span>
+          <p class="md-support">No stock movements yet</p>
+        </div>
       </div>
     </van-popup>
   </div>
@@ -502,5 +651,456 @@ function goBack(): void {
 .log__balance {
   font-size: 12px;
   color: var(--cobra-text-muted);
+}
+</style>
+
+<style scoped>
+.inventory {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.inventory__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.inventory__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inventory__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.inventory__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.inventory__main {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.inventory__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+}
+
+.inventory__search-icon {
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+}
+
+.inventory__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.inventory__summary {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.inventory__summary-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.75;
+}
+
+.inventory__summary-value {
+  display: block;
+  margin-top: 2px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+}
+
+.inventory__summary-stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.inventory__stat-value {
+  display: block;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.inventory__stat-value--error {
+  color: var(--md-error);
+}
+
+.inventory__stat-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  opacity: 0.75;
+}
+
+.inventory__filters {
+  padding: 12px 0 10px;
+}
+
+.inventory__filters .m3-chip {
+  height: 34px;
+  cursor: pointer;
+}
+
+.inventory__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inventory__card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inventory__card:hover {
+  background: var(--md-surface-container);
+}
+
+.inventory__card--low {
+  background: var(--md-error-container);
+}
+
+.inventory__card-icon {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  font-size: 24px;
+}
+
+.inventory__card--low .inventory__card-icon {
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--md-on-error-container);
+}
+
+.inventory__card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.inventory__name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inventory__name {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inventory__low {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-error);
+  color: var(--md-on-error);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.inventory__meta {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inventory__worth {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.inventory__card--low .inventory__meta,
+.inventory__card--low .inventory__worth {
+  color: var(--md-on-error-container);
+  opacity: 0.78;
+}
+
+.inventory__trailing {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.inventory__stock {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.inventory__unit {
+  color: var(--md-on-surface-variant);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.inventory__chevron {
+  flex: 0 0 auto;
+  color: var(--md-outline);
+  font-size: 18px;
+}
+
+.inventory__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.inventory__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.inventory__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.inventory__empty .md-support {
+  margin: 0;
+}
+
+.sheet {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.sheet__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.sheet__title {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.sheet__subtitle {
+  margin: 2px 0 16px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.sheet__field {
+  margin: 0 0 10px;
+  padding: 0 16px;
+  min-height: 56px;
+}
+
+.sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.sheet--logs {
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.sheet__loading {
+  padding: 32px 0;
+  text-align: center;
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+}
+
+.log {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+}
+
+.log + .log {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.log__icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  font-size: 16px;
+}
+
+.log__icon--in {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.log__icon--out {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.log__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.log__title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.log__meta {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.log__value {
+  text-align: right;
+}
+
+.log__in {
+  color: var(--md-tertiary);
+  font-weight: 600;
+}
+
+.log__out {
+  color: var(--md-error);
+  font-weight: 600;
+}
+
+.log__balance {
+  display: block;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.sheet__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 0;
+  text-align: center;
+  color: var(--md-on-surface-variant);
+}
+
+.sheet__empty .md-icon {
+  font-size: 36px;
+}
+
+.sheet__empty .md-support {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .inventory__appbar {
+    padding: 8px 24px;
+  }
+
+  .inventory__main {
+    padding-top: 16px;
+  }
+
+  .inventory__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sheet {
+    max-width: 560px;
+    margin: 0 auto;
+  }
 }
 </style>

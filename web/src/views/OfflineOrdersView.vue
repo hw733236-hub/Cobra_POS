@@ -140,83 +140,144 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 <template>
   <div class="page queue page--narrow">
-    <van-nav-bar title="Offline Orders" left-arrow @click-left="goBack">
-      <template #right>
-        <span class="nav-action" @click="syncNow">Sync now</span>
-      </template>
-    </van-nav-bar>
-
-    <van-cell-group inset class="queue__group">
-      <van-cell title="Connection">
-        <template #value>
-          <van-tag :type="offline.online ? 'success' : 'warning'">
-            {{ offline.online ? 'Online' : 'Offline' }}
-          </van-tag>
-        </template>
-      </van-cell>
-      <van-cell title="Waiting" :value="String(offline.pendingCount)" />
-      <van-cell title="Failed" :value="String(offline.failedCount)" />
-      <van-cell title="Last upload" :value="lastSyncLabel" />
-    </van-cell-group>
-
-    <div v-if="offline.failedCount > 0" class="queue__toolbar">
-      <van-button size="small" type="primary" plain @click="retryAll">
-        Retry failed
-      </van-button>
-    </div>
-
-    <div v-if="records.length > 0" class="queue__list">
-      <div
-        v-for="record in records"
-        :key="record.clientOrderNo"
-        class="queue__item"
+    <header class="queue__appbar">
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Back"
+        @click="goBack"
       >
-        <div class="queue__top">
-          <strong>{{ formatMoney(record.summary.payableFen) }}</strong>
-          <span class="queue__tags">
-            <van-tag
-              v-if="!record.payload.proofUrl && record.summary.payChannel !== 'cash'"
-              type="danger"
-              plain
-            >
-              No proof
-            </van-tag>
-            <van-tag :type="statusType(record)">{{ statusLabel(record) }}</van-tag>
-          </span>
-        </div>
-        <div class="queue__meta">
-          {{ CHANNEL_LABELS[record.summary.payChannel] }} ·
-          {{ itemCount(record) }} item(s) · {{ record.ownerName }}
-        </div>
-        <div class="queue__time">
-          {{ new Date(record.createdAt).toLocaleString() }} · attempt
-          {{ record.attempts }}
-        </div>
-        <div v-if="record.lastError" class="queue__error">
-          {{ record.lastError }}
-        </div>
-        <div class="queue__actions">
-          <van-button
-            size="small"
-            plain
-            type="primary"
-            :disabled="!isMine(record)"
-            @click="retry(record)"
-          >
-            Retry
-          </van-button>
-          <van-button size="small" plain type="danger" @click="discard(record)">
-            Discard
-          </van-button>
-        </div>
+        <span class="md-icon">arrow_back</span>
+      </button>
+      <div class="queue__appbar-title">
+        <h1>Offline orders</h1>
+        <span>{{ offline.pendingCount + offline.failedCount }} in queue</span>
       </div>
-    </div>
+      <button
+        type="button"
+        class="m3-icon-btn"
+        aria-label="Sync now"
+        :disabled="!offline.online || offline.syncing"
+        @click="syncNow"
+      >
+        <span class="md-icon">sync</span>
+      </button>
+    </header>
 
-    <van-empty
-      v-else-if="!loading"
-      description="No orders waiting to upload"
-    />
-    <van-loading v-else class="queue__loading" />
+    <main class="queue__main">
+      <section class="queue__status">
+        <div class="queue__status-head">
+          <span
+            class="queue__status-icon md-icon"
+            :class="{ 'queue__status-icon--off': !offline.online }"
+          >
+            {{ offline.online ? 'cloud_done' : 'cloud_off' }}
+          </span>
+          <div>
+            <div class="queue__status-title">
+              {{ offline.online ? 'Online' : 'Offline' }}
+            </div>
+            <div class="queue__status-support">{{ lastSyncLabel }}</div>
+          </div>
+        </div>
+        <div class="queue__counts">
+          <div class="queue__count">
+            <span class="queue__count-value">{{ offline.pendingCount }}</span>
+            <span class="queue__count-label">Waiting</span>
+          </div>
+          <div class="queue__count">
+            <span
+              class="queue__count-value"
+              :class="{ 'queue__count-value--error': offline.failedCount > 0 }"
+            >
+              {{ offline.failedCount }}
+            </span>
+            <span class="queue__count-label">Failed</span>
+          </div>
+        </div>
+      </section>
+
+      <div v-if="offline.failedCount > 0" class="queue__toolbar">
+        <button
+          type="button"
+          class="m3-btn m3-btn--tonal m3-btn--small"
+          @click="retryAll"
+        >
+          <span class="md-icon">refresh</span>
+          Retry failed
+        </button>
+      </div>
+
+      <div v-if="records.length > 0" class="queue__list">
+        <article
+          v-for="record in records"
+          :key="record.clientOrderNo"
+          class="queue__item"
+        >
+          <div class="queue__top">
+            <span class="queue__amount">
+              {{ formatMoney(record.summary.payableFen) }}
+            </span>
+            <span class="queue__tags">
+              <span
+                v-if="
+                  !record.payload.proofUrl &&
+                  record.summary.payChannel !== 'cash'
+                "
+                class="queue__tag queue__tag--danger"
+              >
+                No proof
+              </span>
+              <span
+                class="queue__tag"
+                :class="`queue__tag--${statusType(record)}`"
+              >
+                {{ statusLabel(record) }}
+              </span>
+            </span>
+          </div>
+          <div class="queue__meta">
+            {{ CHANNEL_LABELS[record.summary.payChannel] }} ·
+            {{ itemCount(record) }} item(s) · {{ record.ownerName }}
+          </div>
+          <div class="queue__time">
+            {{ new Date(record.createdAt).toLocaleString() }} · attempt
+            {{ record.attempts }}
+          </div>
+          <div v-if="record.lastError" class="queue__error">
+            <span class="md-icon">error</span>
+            {{ record.lastError }}
+          </div>
+          <div class="queue__actions">
+            <button
+              type="button"
+              class="m3-btn m3-btn--outlined m3-btn--small"
+              :disabled="!isMine(record)"
+              @click="retry(record)"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              class="m3-btn m3-btn--text m3-btn--small queue__discard"
+              @click="discard(record)"
+            >
+              Discard
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <div v-else-if="!loading" class="queue__empty">
+        <span class="md-icon queue__empty-icon">cloud_done</span>
+        <h2>Nothing to upload</h2>
+        <p class="md-support">Orders created offline will appear here.</p>
+      </div>
+
+      <div v-else class="queue__loading">
+        <p class="md-support">Reading the offline queue…</p>
+      </div>
+    </main>
   </div>
 </template>
 
@@ -298,5 +359,272 @@ async function discard(record: PendingOrderRecord): Promise<void> {
   display: flex;
   justify-content: center;
   padding: 48px 0;
+}
+</style>
+
+<style scoped>
+.queue {
+  padding-bottom: calc(32px + var(--cobra-safe-bottom));
+  background: var(--md-surface);
+}
+
+.queue__appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  background: var(--md-surface);
+}
+
+.queue__appbar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.queue__appbar-title h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.queue__appbar-title span {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.queue__main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+}
+
+.queue__status {
+  padding: 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.queue__status-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.queue__status-icon {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: 24px;
+}
+
+.queue__status-icon--off {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.queue__status-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.queue__status-support {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.queue__counts {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.queue__count {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+
+.queue__count-value {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+
+.queue__count-value--error {
+  color: var(--md-error);
+}
+
+.queue__count-label {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.queue__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0 0;
+}
+
+.queue__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.queue__item {
+  padding: 14px 16px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-low);
+}
+
+.queue__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.queue__amount {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.queue__tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.queue__tag {
+  padding: 2px 8px;
+  border-radius: var(--md-shape-full);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface-variant);
+}
+
+.queue__tag--warning {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.queue__tag--danger {
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.queue__meta {
+  margin-top: 4px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.queue__time {
+  margin-top: 2px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.queue__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.queue__error .md-icon {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+
+.queue__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.queue__discard {
+  color: var(--md-error);
+}
+
+.queue__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.queue__empty-icon {
+  width: 88px;
+  height: 88px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+.queue__empty h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.queue__empty .md-support {
+  margin: 0;
+}
+
+.queue__loading .md-support {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .queue__appbar {
+    padding: 8px 24px;
+  }
+
+  .queue__main {
+    padding-top: 16px;
+  }
+
+  .queue__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>
