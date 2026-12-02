@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { showFailToast } from 'vant';
+import { showFailToast, showSuccessToast } from 'vant';
 
 import { getOrder, type OrderDto } from '@/api/orders';
 import type { PayChannel } from '@/api/payment-accounts';
+import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
@@ -16,12 +17,15 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
 
 const route = useRoute();
 const router = useRouter();
+const printer = usePrinterStore();
 
 const order = ref<OrderDto | null>(null);
 const loading = ref(true);
 const showPreview = ref(false);
+const printLoading = ref(false);
 
 onMounted(async () => {
+  printer.init();
   const id = Number(route.params.id);
   try {
     order.value = await getOrder(id);
@@ -36,6 +40,32 @@ function goBack(): void {
   router.back();
 }
 
+async function printThermal(): Promise<void> {
+  if (!order.value) {
+    return;
+  }
+  printLoading.value = true;
+  try {
+    await printer.printOrder(order.value);
+    showSuccessToast('Receipt sent to printer');
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Print failed');
+  } finally {
+    printLoading.value = false;
+  }
+}
+
+function printBrowser(): void {
+  if (!order.value) {
+    return;
+  }
+  try {
+    printer.browserPrintOrder(order.value);
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Print failed');
+  }
+}
+
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
   const pad = (v: number) => v.toString().padStart(2, '0');
@@ -48,7 +78,11 @@ function formatDateTime(iso: string): string {
 
 <template>
   <div class="page detail page--narrow">
-    <van-nav-bar title="Order Detail" left-arrow @click-left="goBack" />
+    <van-nav-bar title="Order Detail" left-arrow @click-left="goBack">
+      <template v-if="order" #right>
+        <span class="detail__nav-action" @click="printThermal">Print</span>
+      </template>
+    </van-nav-bar>
 
     <template v-if="order">
       <van-cell-group inset title="Summary">
@@ -107,6 +141,18 @@ function formatDateTime(iso: string): string {
           </span>
         </div>
       </van-cell-group>
+
+      <div class="detail__actions">
+        <van-button
+          block
+          type="primary"
+          :loading="printLoading"
+          @click="printThermal"
+        >
+          Print receipt
+        </van-button>
+        <van-button block plain @click="printBrowser">Browser print</van-button>
+      </div>
     </template>
 
     <van-loading v-else-if="loading" class="detail__loading" />
@@ -147,5 +193,17 @@ function formatDateTime(iso: string): string {
   display: flex;
   justify-content: center;
   padding: 48px 0;
+}
+
+.detail__nav-action {
+  color: var(--cobra-primary);
+  font-size: 14px;
+}
+
+.detail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
 }
 </style>

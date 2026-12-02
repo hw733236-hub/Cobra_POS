@@ -83,6 +83,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Payment Accounts' },
   },
   {
+    path: '/settings/printer',
+    name: 'settings-printer',
+    component: () => import('@/views/PrinterView.vue'),
+    meta: { title: 'Printer' },
+  },
+  {
     path: '/settings/shift-close',
     name: 'settings-shift-close',
     component: () => import('@/views/ShiftCloseView.vue'),

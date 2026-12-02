@@ -13,6 +13,7 @@ import { errorMessage } from '@/offline/errors';
 import { syncPendingOrders } from '@/offline/sync';
 import type { SyncResult } from '@/offline/sync';
 import { useAuthStore } from './auth';
+import { usePrinterStore } from './printer';
 
 interface OfflineState {
   online: boolean;
@@ -114,6 +115,16 @@ export const useOfflineStore = defineStore('offline', {
           this.lastSyncAt = new Date().toISOString();
         }
         this.lastError = result.lastError;
+        if (result.syncedOrders.length > 0) {
+          const printer = usePrinterStore();
+          if (printer.autoPrintReady) {
+            for (const order of result.syncedOrders) {
+              void printer.printOrder(order).catch((error) => {
+                this.lastError = `Print failed: ${errorMessage(error)}`;
+              });
+            }
+          }
+        }
         if (result.stopReason === 'offline') {
           this.online = false;
         }

@@ -1,5 +1,5 @@
 import { createOrder } from '@/api/orders';
-import type { CreateOrderPayload } from '@/api/orders';
+import type { CreateOrderPayload, OrderDto } from '@/api/orders';
 import { readToken } from '@/utils/storage';
 import {
   listPendingOrders,
@@ -17,6 +17,8 @@ export interface SyncResult {
   remaining: number;
   stopReason: SyncStopReason;
   lastError: string | null;
+  /** 服务端返回的已补传订单，供自动补打小票使用 */
+  syncedOrders: OrderDto[];
 }
 
 export interface SyncDependencies {
@@ -56,6 +58,7 @@ function emptyResult(stopReason: SyncStopReason): SyncResult {
     remaining: 0,
     stopReason,
     lastError: null,
+    syncedOrders: [],
   };
 }
 
@@ -95,6 +98,7 @@ export async function runSync(
   let failed = 0;
   let stopReason: SyncStopReason = null;
   let lastError: string | null = null;
+  const syncedOrders: OrderDto[] = [];
 
   for (const record of targets) {
     const attempted: PendingOrderRecord = {
@@ -104,9 +108,12 @@ export async function runSync(
     };
 
     try {
-      await deps.submit(record.payload);
+      const submitted = await deps.submit(record.payload);
       await deps.remove(record.clientOrderNo);
       synced += 1;
+      if (isOrderResponse(submitted)) {
+        syncedOrders.push(submitted);
+      }
     } catch (error) {
       const status = getHttpStatus(error);
       const message = errorMessage(error);
@@ -140,7 +147,18 @@ export async function runSync(
     remaining: after.length,
     stopReason,
     lastError,
+    syncedOrders,
   };
+}
+
+function isOrderResponse(value: unknown): value is OrderDto {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'orderNo' in value &&
+    'items' in value &&
+    'user' in value
+  );
 }
 
 let inFlight: Promise<SyncResult> | null = null;

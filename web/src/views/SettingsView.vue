@@ -6,18 +6,30 @@ import { getStore } from '@/api/store';
 import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';
+import { usePrinterStore } from '@/stores/printer';
 
-const PRINT_KEY = 'cobra_print_receipt';
 const OFFLINE_KEY = 'cobra_offline_mode';
 
 const router = useRouter();
 const auth = useAuthStore();
 const offline = useOfflineStore();
+const printer = usePrinterStore();
 
-const printReceipt = ref(true);
 const offlineMode = ref(false);
 const storeName = ref('');
 const version = '0.0.1';
+
+const printReceipt = computed({
+  get: () => printer.autoPrintEnabled,
+  set: (value: boolean) => printer.setAutoPrint(value),
+});
+
+const printerValue = computed(() => {
+  if (printer.connected) {
+    return printer.deviceName || 'Connected';
+  }
+  return printer.hasSavedPrinter ? 'Not connected' : 'Not set';
+});
 
 const offlineValue = computed(() => {
   if (offline.queuedTotal === 0) {
@@ -30,7 +42,7 @@ const offlineValue = computed(() => {
 });
 
 onMounted(() => {
-  printReceipt.value = localStorage.getItem(PRINT_KEY) !== '0';
+  printer.init();
   offlineMode.value = localStorage.getItem(OFFLINE_KEY) === '1';
   void offline.refreshCounts();
   void loadStoreName();
@@ -43,10 +55,6 @@ async function loadStoreName(): Promise<void> {
   } catch {
     storeName.value = '';
   }
-}
-
-function onPrintChange(value: boolean): void {
-  localStorage.setItem(PRINT_KEY, value ? '1' : '0');
 }
 
 function onOfflineChange(value: boolean): void {
@@ -68,10 +76,15 @@ function go(path: string): void {
           <van-switch
             v-model="printReceipt"
             size="22"
-            @update:model-value="onPrintChange"
           />
         </template>
       </van-cell>
+      <van-cell
+        title="Printer"
+        :value="printerValue"
+        is-link
+        @click="go('/settings/printer')"
+      />
       <van-cell title="Offline mode" center>
         <template #right-icon>
           <van-switch

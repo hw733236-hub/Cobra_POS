@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { OrderDto } from '@/api/orders';
 import type { PendingOrderRecord } from '../db';
 import { runSync } from '../sync';
 import type { SyncDependencies } from '../sync';
@@ -46,7 +47,7 @@ interface Harness {
 
 function createHarness(
   records: PendingOrderRecord[],
-  submit: (clientOrderNo: string) => Promise<void>,
+  submit: (clientOrderNo: string) => Promise<unknown>,
   overrides: Partial<SyncDependencies> = {},
 ): Harness {
   const store = new Map(records.map((record) => [record.clientOrderNo, record]));
@@ -86,6 +87,43 @@ describe('runSync', () => {
     expect(result.remaining).toBe(1);
     expect(harness.submitted).toEqual(['p1']);
     expect(harness.store.has('f1')).toBe(true);
+  });
+
+  it('returns the server order for automatic receipt printing', async () => {
+    const record = makeRecord('p1', '2026-12-02T09:00:00.000Z');
+    const order: OrderDto = {
+      id: 101,
+      orderNo: 'SO202612020101',
+      userId: 1,
+      shiftId: 7,
+      subtotalFen: 5000,
+      discountFen: 0,
+      payableFen: 5000,
+      payChannel: 'cash',
+      proofUrl: null,
+      status: 'completed',
+      clientOrderNo: 'p1',
+      createdAt: '2026-12-02T09:00:00.000Z',
+      syncedAt: null,
+      user: { id: 1, name: 'Zhang Wei' },
+      items: [
+        {
+          id: 1,
+          productId: 1,
+          name: 'Coffee',
+          priceFen: 5000,
+          qty: 1,
+          amountFen: 5000,
+        },
+      ],
+    };
+    const harness = createHarness([record], async () => order);
+
+    const result = await runSync(harness.deps);
+
+    expect(result.synced).toBe(1);
+    expect(result.syncedOrders).toHaveLength(1);
+    expect(result.syncedOrders[0].orderNo).toBe('SO202612020101');
   });
 
   it('retries failed orders when includeFailed is set', async () => {

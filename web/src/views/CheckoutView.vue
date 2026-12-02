@@ -27,6 +27,7 @@ import { errorMessage, isNetworkFailure } from '@/offline/errors';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
+import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
@@ -39,6 +40,7 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
 const cart = useCartStore();
 const auth = useAuthStore();
 const offline = useOfflineStore();
+const printer = usePrinterStore();
 const router = useRouter();
 
 const accounts = ref<PaymentAccountDto[]>([]);
@@ -199,6 +201,12 @@ async function submitOrder(): Promise<void> {
       showQrPopup.value = false;
       cart.clear();
       showSuccessToast(`Order ${order.orderNo} paid`);
+      if (printer.autoPrintReady) {
+        const change = payChannel === 'cash' ? changeFen.value : undefined;
+        void printer.printOrder(order, change).catch((error) => {
+          showFailToast(`Print failed: ${errorMessage(error)}`);
+        });
+      }
       await router.replace(`/orders/${order.id}`);
     } catch (error) {
       // 网络中断 / 超时：订单入队，clientOrderNo 幂等保证补传不会重复
