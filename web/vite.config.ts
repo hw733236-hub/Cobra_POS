@@ -1,84 +1,125 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const certDir = fileURLToPath(new URL('./certs', import.meta.url));
+
+function readHttpsConfig() {
+  const keyPath = fileURLToPath(new URL('./certs/cobra-dev.key', import.meta.url));
+  const certPath = fileURLToPath(new URL('./certs/cobra-dev.crt', import.meta.url));
+  if (!existsSync(keyPath) || !existsSync(certPath)) {
+    throw new Error(
+      `Missing HTTPS certificate in ${certDir}. Run scripts/generate-local-cert.ps1 first.`,
+    );
+  }
+  return {
+    key: readFileSync(keyPath),
+    cert: readFileSync(certPath),
+  };
+}
+
+/** iOS needs the Apple certificate/profile content types to offer installation. */
+function localCertificateContentType(): Plugin {
+  return {
+    name: 'cobra-local-certificate-content-type',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0];
+        if (path === '/cobra-local-ca.mobileconfig') {
+          res.setHeader('Content-Type', 'application/x-apple-aspen-config');
+        } else if (path === '/cobra-local-ca.crt') {
+          res.setHeader('Content-Type', 'application/x-x509-ca-cert');
+        }
+        next();
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [
-    vue(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
-      manifest: {
-        id: '/',
-        name: 'Cobra POS',
-        short_name: 'Cobra',
-        description: 'Point of sale for a single-store retail shop.',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'any',
-        background_color: '#f5f7fa',
-        theme_color: '#2563eb',
-        icons: [
-          {
-            src: '/icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: '/icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any',
-          },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2,jpg,jpeg,webp}'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
-        runtimeCaching: [
-          {
-            // 商品图 / 收款码：离线时直接命中缓存
-            urlPattern: /\/uploads\//,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'cobra-uploads',
-              expiration: {
-                maxEntries: 300,
-                maxAgeSeconds: 30 * 24 * 60 * 60,
-              },
-              cacheableResponse: { statuses: [0, 200] },
+export default defineConfig(({ mode }) => {
+  const useHttps = mode === 'https';
+
+  return {
+    plugins: [
+      vue(),
+      localCertificateContentType(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+        manifest: {
+          id: '/',
+          name: 'Cobra POS',
+          short_name: 'Cobra',
+          description: 'Point of sale for a single-store retail shop.',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#f5f7fa',
+          theme_color: '#2563eb',
+          icons: [
+            {
+              src: '/icons/icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
             },
-          },
-        ],
+            {
+              src: '/icons/icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2,jpg,jpeg,webp}'],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+          runtimeCaching: [
+            {
+              // 商品图 / 收款码：离线时直接命中缓存
+              urlPattern: /\/uploads\//,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'cobra-uploads',
+                expiration: {
+                  maxEntries: 300,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+          ],
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
-      devOptions: {
-        enabled: false,
-      },
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-      '/uploads': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
+    server: {
+      host: '0.0.0.0',
+      port: useHttps ? 5174 : 5173,
+      https: useHttps ? readHttpsConfig() : undefined,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/uploads': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });

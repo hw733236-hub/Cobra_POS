@@ -2,6 +2,8 @@
 import { nextTick, onBeforeUnmount, watch } from 'vue';
 import type { Html5Qrcode } from 'html5-qrcode';
 
+import { cameraEnvironmentError, cameraFailureMessage } from '@/utils/camera';
+
 const props = defineProps<{ show: boolean }>();
 const emit = defineEmits<{
   'update:show': [value: boolean];
@@ -14,6 +16,15 @@ let scanner: Html5Qrcode | null = null;
 
 async function start(): Promise<void> {
   if (scanner) {
+    return;
+  }
+  const environmentError = cameraEnvironmentError(
+    window.isSecureContext,
+    Boolean(navigator.mediaDevices?.getUserMedia),
+  );
+  if (environmentError) {
+    emit('error', environmentError);
+    emit('update:show', false);
     return;
   }
   // 等待弹层内容渲染出扫码区域
@@ -35,7 +46,7 @@ async function start(): Promise<void> {
   } catch (error) {
     scanner = null;
     instance.clear();
-    emit('error', error instanceof Error ? error.message : 'Camera unavailable');
+    emit('error', cameraFailureMessage(error));
     emit('update:show', false);
   }
 }

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
+  showDialog,
   showFailToast,
   showSuccessToast,
   showToast,
@@ -242,7 +243,11 @@ function goCheckout(): void {
 }
 
 function onScanError(message: string): void {
-  showFailToast(message || 'Camera unavailable');
+  void showDialog({
+    title: 'Camera unavailable',
+    message: message || 'Camera unavailable. Please try again.',
+    confirmButtonText: 'OK',
+  });
 }
 </script>
 

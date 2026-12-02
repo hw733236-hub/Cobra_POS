@@ -8,3 +8,6 @@ server/uploads/
 !.env.example
 .DS_Store
 .screenshots/
+web/certs/
+web/public/cobra-local-ca.crt
+web/public/cobra-local-ca.mobileconfig
