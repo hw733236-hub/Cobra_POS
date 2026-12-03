@@ -295,18 +295,6 @@ async function signOut(): Promise<void> {
         </div>
         <div class="settings__group">
           <button
-            type="button"
-            class="settings__row"
-            @click="go('/settings/store')"
-          >
-            <span class="settings__row-icon md-icon">store</span>
-            <span class="settings__row-body">
-              <span class="settings__row-title">Store information</span>
-              <span class="settings__row-support">{{ storeName || 'Not set' }}</span>
-            </span>
-            <span class="md-icon settings__chevron">chevron_right</span>
-          </button>
-          <button
             v-if="auth.role === 'manager'"
             type="button"
             class="settings__row"
