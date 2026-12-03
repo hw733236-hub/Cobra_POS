@@ -11,6 +11,9 @@ import { PrismaService } from '../src/prisma/prisma.service';
 const MANAGER_ACCOUNT = '90000001';
 const MANAGER_PASSWORD = 'Manager123';
 const NEW_STAFF_PASSWORD = 'Staff1234';
+const MANAGER_DEVICE = 'e2e-manager-device';
+const STAFF_DEVICE = 'e2e-staff-device-a';
+const STAFF_DEVICE_B = 'e2e-staff-device-b';
 
 describe('Auth / Users / Shifts (e2e)', () => {
   let app: INestApplication;
@@ -20,6 +23,7 @@ describe('Auth / Users / Shifts (e2e)', () => {
   let staffId: number;
   let staffAccount: string;
   let staffToken: string;
+  let staffRefreshToken: string;
   const createdIds: number[] = [];
 
   beforeAll(async () => {
@@ -58,7 +62,12 @@ describe('Auth / Users / Shifts (e2e)', () => {
 
     const login = await request(server)
       .post('/api/auth/login')
-      .send({ account: MANAGER_ACCOUNT, password: MANAGER_PASSWORD })
+      .send({
+        account: MANAGER_ACCOUNT,
+        password: MANAGER_PASSWORD,
+        deviceId: MANAGER_DEVICE,
+        deviceName: 'E2E Manager Browser',
+      })
       .expect(201);
     managerToken = login.body.data.accessToken;
   });
@@ -81,7 +90,12 @@ describe('Auth / Users / Shifts (e2e)', () => {
   it('店长登录成功并返回 token 与角色', async () => {
     const res = await request(server)
       .post('/api/auth/login')
-      .send({ account: MANAGER_ACCOUNT, password: MANAGER_PASSWORD })
+      .send({
+        account: MANAGER_ACCOUNT,
+        password: MANAGER_PASSWORD,
+        deviceId: MANAGER_DEVICE,
+        deviceName: 'E2E Manager Browser',
+      })
       .expect(201);
     expect(res.body.code).toBe(0);
     expect(res.body.data.accessToken).toBeDefined();
@@ -136,10 +150,16 @@ describe('Auth / Users / Shifts (e2e)', () => {
   it('店员用初始密码登录成功且需强制改密', async () => {
     const res = await request(server)
       .post('/api/auth/login')
-      .send({ account: staffAccount, password: '12345678' })
+      .send({
+        account: staffAccount,
+        password: '12345678',
+        deviceId: STAFF_DEVICE,
+        deviceName: 'E2E Staff Phone',
+      })
       .expect(201);
     expect(res.body.data.user.mustChangePassword).toBe(true);
     staffToken = res.body.data.accessToken;
+    staffRefreshToken = res.body.data.refreshToken;
   });
 
   it('店员访问店长接口被拒 403', async () => {
@@ -170,9 +190,16 @@ describe('Auth / Users / Shifts (e2e)', () => {
 
     const ok = await request(server)
       .post('/api/auth/login')
-      .send({ account: staffAccount, password: NEW_STAFF_PASSWORD })
+      .send({
+        account: staffAccount,
+        password: NEW_STAFF_PASSWORD,
+        deviceId: STAFF_DEVICE,
+        deviceName: 'E2E Staff Phone',
+      })
       .expect(201);
     expect(ok.body.data.user.mustChangePassword).toBe(false);
+    staffToken = ok.body.data.accessToken;
+    staffRefreshToken = ok.body.data.refreshToken;
 
     await request(server)
       .post('/api/auth/login')
@@ -209,5 +236,57 @@ describe('Auth / Users / Shifts (e2e)', () => {
     expect(ended.body.data.shift.status).toBe('closed');
     expect(ended.body.data.summary.totalFen).toBe(0);
     expect(ended.body.data.shift.cashDiffFen).toBe(0);
+  });
+
+  it('同账号在另一台设备登录被拒，并提示先退出原设备', async () => {
+    const res = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: staffAccount,
+        password: NEW_STAFF_PASSWORD,
+        deviceId: STAFF_DEVICE_B,
+        deviceName: 'E2E Staff Tablet',
+      })
+      .expect(409);
+    expect(res.body.code).toBe(409);
+    expect(res.body.message).toContain('E2E Staff Phone');
+    expect(res.body.message).toContain('Sign out on that device first');
+  });
+
+  it('原设备退出后另一台设备才能登录，旧令牌同步失效', async () => {
+    await request(server)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(201);
+
+    await request(server)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: staffRefreshToken })
+      .expect(401);
+
+    await request(server)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .expect(401);
+
+    const second = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: staffAccount,
+        password: NEW_STAFF_PASSWORD,
+        deviceId: STAFF_DEVICE_B,
+        deviceName: 'E2E Staff Tablet',
+      })
+      .expect(201);
+    const secondToken = second.body.data.accessToken;
+    await request(server)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${secondToken}`)
+      .expect(403);
+
+    await request(server)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${secondToken}`)
+      .expect(201);
   });
 });

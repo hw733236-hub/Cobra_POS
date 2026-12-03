@@ -136,7 +136,7 @@ async function onConfirmClose(): Promise<void> {
     });
     showSuccessToast('Shift closed');
     cart.clear();
-    auth.clear();
+    await auth.signOut();
     await router.replace('/login');
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Shift close failed');

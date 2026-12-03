@@ -4,6 +4,8 @@ import type { ApiResult } from './types';
 export interface LoginPayload {
   account: string;
   password: string;
+  deviceId?: string;
+  deviceName?: string;
 }
 
 export interface AuthUserDto {
@@ -45,4 +47,12 @@ export function refresh(refreshToken: string): Promise<SessionDto> {
 
 export function fetchAuthProbe(): Promise<ApiResult<unknown>> {
   return http.get('/health') as unknown as Promise<ApiResult<unknown>>;
+}
+
+export function logout(): Promise<{ loggedOut: boolean }> {
+  return http.post(
+    '/auth/logout',
+    {},
+    { timeout: 5000 },
+  ) as unknown as Promise<{ loggedOut: boolean }>;
 }

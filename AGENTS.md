@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **单设备登录限制**：新增迁移 `3_add_single_device_session`，`User` 增加 `active_session_id` / `active_device_id` / `active_device_name` / `active_session_at`。登录改为事务内行锁校验活动会话：同设备重登复用原会话，其他设备返回 **409** 并提示 “This account is already signed in on Chrome on Windows. Sign out on that device first, then sign in here.”；access / refresh JWT 均携带 `sid`，JWT 守卫与刷新接口校验会话一致性，旧 token 自动 401。新增 `POST /api/auth/logout`，仅清除与当前 token 匹配的会话。前端新增 `utils/device.ts`（localStorage + cookie 持久化设备 ID，UA 归纳设备名），登录携带设备信息；Settings / 交班 / 改密退出均调用服务端 logout；登录冲突改为 `Already signed in` 对话框。验证：后端 e2e **127/127**、前端单测 **42/42**、前后端 `npm run build` 通过；Playwright 双浏览器上下文实测第二设备登录被 409 拦截并弹窗，原设备退出后旧 token 401、第二设备登录成功。限制：设备身份基于浏览器存储（清空站点数据会被判为新设备）；原设备离线退出无法释放服务端会话；升级后旧 token 全部失效，需要重新登录一次。
+
 - **Settings 列表对齐 Orders 卡片间距**：设置页每个设置项由合并分组改为独立卡片，移动端左右留白 **12px**、卡间距 **12px**、圆角 **24px**、最小高度 **76px**，内边距与图标尺寸对齐订单卡；桌面 `settings__main` 放宽至 1024px，列表实际宽 **976px**、外边距 24px。Store / Sync 卡片圆角同步为 24px。验证：前端单测 **37/37**、`npm run build` 通过；Playwright 在 390×844 实测首个设置卡 x=12 / 366×76 / 24px / gap 12，1280×900 实测 x=152 / 976×76 / 24px / gap 12，控制台无错误。
 
 - **购物车为空时隐藏底部 Cart 条**：收银台移动端 `.cartbar` 改为 `v-if="cart.count > 0"`，空购物车不再显示禁用状态的 `Cart · 0 item(s)` 与 `Checkout`；加入商品后购物车条恢复显示，金额与件数正常。验证：前端单测 **37/37**、`npm run build` 通过；Playwright 在 390×844 实测空车 `.cartbar` 数量为 0，点击 `Add Americano to cart` 后为 1，内容为 `Cart · 1 item(s) / MMK 3,500 / Checkout`，控制台无错误。

@@ -31,4 +31,10 @@ export class AuthController {
   ) {
     return this.authService.changePassword(user.id, dto);
   }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  logout(@CurrentUser() user: AuthUser) {
+    return this.authService.logout(user.id, user.sessionId);
+  }
 }

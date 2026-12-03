@@ -1,12 +1,14 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { Role, User, UserStatus } from '@prisma/client';
+import { Prisma, Role, User, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -24,24 +26,55 @@ export class AuthService {
   ) {}
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({
+    const candidate = await this.prisma.user.findUnique({
       where: { account: dto.account },
     });
-    if (!user) {
+    if (!candidate) {
       throw new UnauthorizedException('账号或密码错误');
     }
-    if (user.status === UserStatus.disabled) {
+    if (candidate.status === UserStatus.disabled) {
       throw new UnauthorizedException('账号已停用');
     }
-    const ok = await bcrypt.compare(dto.password, user.passwordHash);
+    const ok = await bcrypt.compare(dto.password, candidate.passwordHash);
     if (!ok) {
       throw new UnauthorizedException('账号或密码错误');
     }
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() },
+
+    const deviceId = this.resolveDeviceId(dto.deviceId, candidate.id);
+    const deviceName = this.resolveDeviceName(dto.deviceName);
+
+    // 行锁保证两台设备同时登录时只有一个能写入活动会话
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM \`user\` WHERE id = ${candidate.id} FOR UPDATE`,
+      );
+      const user = await tx.user.findUnique({ where: { id: candidate.id } });
+      if (!user || user.status === UserStatus.disabled) {
+        throw new UnauthorizedException('账号不存在或已停用');
+      }
+      if (
+        user.activeSessionId &&
+        user.activeDeviceId &&
+        user.activeDeviceId !== deviceId
+      ) {
+        throw new ConflictException(
+          `This account is already signed in on ${user.activeDeviceName || 'another device'}. Sign out on that device first, then sign in here.`,
+        );
+      }
+      const now = new Date();
+      const sessionId = user.activeSessionId || randomUUID();
+      const updated = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          lastLoginAt: now,
+          activeSessionId: sessionId,
+          activeDeviceId: deviceId,
+          activeDeviceName: deviceName,
+          activeSessionAt: now,
+        },
+      });
+      return this.buildSession(updated, sessionId);
     });
-    return this.buildSession(user);
   }
 
   async refresh(refreshToken: string) {
@@ -59,7 +92,28 @@ export class AuthService {
     if (!user || user.status === UserStatus.disabled) {
       throw new UnauthorizedException('账号不存在或已停用');
     }
-    return this.buildSession(user);
+    if (!payload.sid || user.activeSessionId !== payload.sid) {
+      throw new UnauthorizedException('登录状态已失效，请重新登录');
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { activeSessionAt: new Date() },
+    });
+    return this.buildSession(updated, payload.sid);
+  }
+
+  async logout(userId: number, sessionId: string) {
+    // 仅清除与当前 token 匹配的会话，避免旧设备退出时误踢新设备
+    await this.prisma.user.updateMany({
+      where: { id: userId, activeSessionId: sessionId },
+      data: {
+        activeSessionId: null,
+        activeDeviceId: null,
+        activeDeviceName: null,
+        activeSessionAt: null,
+      },
+    });
+    return { loggedOut: true };
   }
 
   async changePassword(userId: number, dto: ChangePasswordDto) {
@@ -98,11 +152,22 @@ export class AuthService {
     );
   }
 
-  private buildSession(user: User) {
+  private resolveDeviceId(deviceId: string | undefined, userId: number): string {
+    const normalized = deviceId?.trim();
+    return normalized || `legacy-device-${userId}`;
+  }
+
+  private resolveDeviceName(deviceName: string | undefined): string {
+    const normalized = deviceName?.replace(/\s+/g, ' ').trim().slice(0, 120);
+    return normalized || 'another device';
+  }
+
+  private buildSession(user: User, sessionId: string) {
     const payload: JwtPayload = {
       sub: user.id,
       account: user.account,
       role: user.role,
+      sid: sessionId,
     };
     const accessToken = this.jwt.sign(payload, {
       secret: this.accessSecret,

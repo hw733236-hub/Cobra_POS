@@ -148,7 +148,7 @@ async function signOut(): Promise<void> {
     return;
   }
   cart.clear();
-  auth.clear();
+  await auth.signOut();
   await router.replace('/login');
 }
 </script>

@@ -2,9 +2,11 @@ import { defineStore } from 'pinia';
 import {
   changePassword as apiChangePassword,
   login as apiLogin,
+  logout as apiLogout,
   type AuthUserDto,
   type SessionDto,
 } from '@/api/auth';
+import { getDeviceId, getDeviceName } from '@/utils/device';
 import {
   clearSession,
   readProfile,
@@ -34,9 +36,26 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     async login(account: string, password: string, remember = true): Promise<AuthUserDto> {
-      const session: SessionDto = await apiLogin({ account, password });
+      const session: SessionDto = await apiLogin({
+        account,
+        password,
+        deviceId: getDeviceId(),
+        deviceName: getDeviceName(),
+      });
       this.applySession(session, remember);
       return session.user;
+    },
+    async signOut(): Promise<void> {
+      const canReachServer =
+        typeof navigator === 'undefined' || navigator.onLine;
+      if (this.token && canReachServer) {
+        try {
+          await apiLogout();
+        } catch {
+          // 网络或服务异常时仍完成本地退出；下次联网后可在原设备重新退出释放会话
+        }
+      }
+      this.clear();
     },
     async changePassword(oldPassword: string, newPassword: string): Promise<void> {
       await apiChangePassword({ oldPassword, newPassword });

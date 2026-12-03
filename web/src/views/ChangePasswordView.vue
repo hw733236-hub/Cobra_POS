@@ -130,7 +130,7 @@ async function onSubmit(): Promise<void> {
 }
 
 async function onSignOut(): Promise<void> {
-  auth.clear();
+  await auth.signOut();
   await router.replace({ name: 'login' });
 }
 </script>

@@ -89,6 +89,7 @@
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showDialog, showFailToast, showSuccessToast } from 'vant';
+import { HttpError } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';
 
@@ -132,6 +133,15 @@ async function onSubmit(): Promise<void> {
         : '/register';
     await router.replace(redirect);
   } catch (error) {
+    if (error instanceof HttpError && error.status === 409) {
+      loading.value = false;
+      await showDialog({
+        title: 'Already signed in',
+        message: error.message,
+        confirmButtonText: 'Got it',
+      });
+      return;
+    }
     showFailToast(error instanceof Error ? error.message : 'Sign in failed');
   } finally {
     loading.value = false;
