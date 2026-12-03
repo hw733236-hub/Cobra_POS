@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import type { ActionSheetAction } from 'vant';
 import { showConfirmDialog, showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
@@ -67,20 +66,6 @@ const resultLabel = computed(() => {
   }
   const count = filteredUsers.value.length;
   return `${count} match${count === 1 ? '' : 'es'} · ${users.value.length} total`;
-});
-
-const actions = computed<ActionSheetAction[]>(() => {
-  if (!activeUser.value) {
-    return [];
-  }
-  return [
-    { name: 'Edit access' },
-    { name: 'Reset password' },
-    {
-      name:
-        activeUser.value.status === 'active' ? 'Disable account' : 'Enable account',
-    },
-  ];
 });
 
 onMounted(() => {
@@ -212,20 +197,30 @@ function openActions(user: UserDto): void {
   showActions.value = true;
 }
 
-async function onSelectAction(action: ActionSheetAction): Promise<void> {
+async function editAccessSelected(): Promise<void> {
   const user = activeUser.value;
-  showActions.value = false;
   if (!user) {
     return;
   }
-  if (action.name === 'Edit access') {
-    openEditAccess(user);
+  showActions.value = false;
+  openEditAccess(user);
+}
+
+async function resetSelected(): Promise<void> {
+  const user = activeUser.value;
+  if (!user) {
     return;
   }
-  if (action.name === 'Reset password') {
-    await onReset(user);
+  showActions.value = false;
+  await onReset(user);
+}
+
+async function toggleStatusSelected(): Promise<void> {
+  const user = activeUser.value;
+  if (!user) {
     return;
   }
+  showActions.value = false;
   await onToggleStatus(user);
 }
 
@@ -511,12 +506,51 @@ async function onToggleStatus(user: UserDto): Promise<void> {
       </div>
     </van-popup>
 
-    <van-action-sheet
-      v-model:show="showActions"
-      :actions="actions"
-      cancel-text="Cancel"
-      @select="onSelectAction"
-    />
+    <van-popup v-model:show="showActions" position="bottom" round>
+      <div class="staff-actions">
+        <span class="staff-actions__handle" />
+        <div class="staff-actions__title">{{ activeUser?.name }}</div>
+        <p class="staff-actions__meta">
+          {{ activeUser?.account }} ·
+          {{ activeUser ? roleLabel(activeUser) : '' }}
+        </p>
+        <div class="staff-actions__buttons">
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            @click="editAccessSelected"
+          >
+            Edit access
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="resetSelected"
+          >
+            Reset password
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--block"
+            :class="
+              activeUser?.status === 'active'
+                ? 'm3-btn--outlined-danger'
+                : 'm3-btn--outlined'
+            "
+            @click="toggleStatusSelected"
+          >
+            {{ activeUser?.status === 'active' ? 'Disable account' : 'Enable account' }}
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showActions = false"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
@@ -550,6 +584,38 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   display: flex;
   gap: 12px;
   padding: 20px 16px 0;
+}
+
+.staff-actions {
+  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+}
+
+.staff-actions__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 12px;
+  border-radius: 4px;
+  background: var(--md-outline);
+  opacity: 0.5;
+}
+
+.staff-actions__title {
+  margin-bottom: 4px;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.staff-actions__meta {
+  margin: 0 0 18px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.staff-actions__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>
 
