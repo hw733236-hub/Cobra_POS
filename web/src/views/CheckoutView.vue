@@ -37,6 +37,15 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
   trusty: 'Trusty',
 };
 
+/** How long the success alert stays up before the order detail opens. */
+const PAID_ALERT_MS = 1800;
+
+interface PaidAlert {
+  orderNo: string;
+  amountFen: number;
+  channel: PayChannel;
+}
+
 const cart = useCartStore();
 const auth = useAuthStore();
 const offline = useOfflineStore();
@@ -49,6 +58,7 @@ const submitting = ref(false);
 
 const showCashPopup = ref(false);
 const showQrPopup = ref(false);
+const paidAlert = ref<PaidAlert | null>(null);
 const receivedInput = ref('');
 const proofList = ref<UploaderFileListItem[]>([]);
 const proofUrl = ref('');
@@ -214,17 +224,25 @@ async function submitOrder(): Promise<void> {
     }
     try {
       const order = await createOrder(payload);
+      // 结算金额与找零必须在清空购物车前取快照
+      const paidFen = payableFen.value;
+      const change = payChannel === 'cash' ? changeFen.value : undefined;
       showCashPopup.value = false;
       showQrPopup.value = false;
-      cart.clear();
-      showSuccessToast(`Order ${order.orderNo} paid`);
+      paidAlert.value = {
+        orderNo: order.orderNo,
+        amountFen: paidFen,
+        channel: payChannel,
+      };
       if (printer.autoPrintReady) {
-        const change = payChannel === 'cash' ? changeFen.value : undefined;
         void printer.printOrder(order, change).catch((error) => {
           showFailToast(`Print failed: ${errorMessage(error)}`);
         });
       }
+      await new Promise((resolve) => setTimeout(resolve, PAID_ALERT_MS));
+      paidAlert.value = null;
       await router.replace(`/orders/${order.id}`);
+      cart.clear();
     } catch (error) {
       // 网络中断 / 超时：订单入队，clientOrderNo 幂等保证补传不会重复
       if (isNetworkFailure(error)) {
@@ -498,10 +516,115 @@ function generateClientOrderNo(): string {
         </button>
       </div>
     </van-popup>
+
+    <Transition name="paid-alert">
+      <div
+        v-if="paidAlert"
+        class="paid-alert"
+        role="alert"
+        aria-live="assertive"
+      >
+        <div class="paid-alert__card">
+          <span class="paid-alert__badge">
+            <span class="md-icon">check</span>
+          </span>
+          <h2 class="paid-alert__title">Payment successful</h2>
+          <p class="paid-alert__amount">{{ formatMoney(paidAlert.amountFen) }}</p>
+          <p class="paid-alert__meta">
+            {{ channelLabel(paidAlert.channel) }} · {{ paidAlert.orderNo }}
+          </p>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
+.paid-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 40%);
+}
+
+.paid-alert__card {
+  width: min(320px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-high);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 26%);
+  text-align: center;
+  animation: paid-alert-pop 260ms var(--md-ease-spring);
+}
+
+.paid-alert__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-primary);
+}
+
+.paid-alert__badge .md-icon {
+  font-size: 34px;
+}
+
+.paid-alert__title {
+  margin: 16px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+
+.paid-alert__amount {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+  color: var(--md-on-surface);
+}
+
+.paid-alert__meta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+  word-break: break-all;
+}
+
+.paid-alert-enter-active,
+.paid-alert-leave-active {
+  transition: opacity 200ms ease;
+}
+
+.paid-alert-enter-from,
+.paid-alert-leave-to {
+  opacity: 0;
+}
+
+@keyframes paid-alert-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paid-alert__card {
+    animation: none;
+  }
+}
+
 .checkout {
   padding-bottom: calc(16px + var(--cobra-safe-bottom));
 }
