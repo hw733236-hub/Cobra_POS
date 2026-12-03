@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Html5Qrcode } from 'html5-qrcode';
 
 import { cameraEnvironmentError, cameraFailureMessage } from '@/utils/camera';
@@ -12,7 +12,19 @@ const emit = defineEmits<{
 }>();
 
 const regionId = 'cobra-barcode-region';
+const DEFAULT_HINT = 'Fill the frame with the whole barcode.';
+const SLOW_HINT =
+  'Still looking — move a little closer and fill the frame with the barcode.';
+const hint = ref(DEFAULT_HINT);
 let scanner: Html5Qrcode | null = null;
+let hintTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearHintTimer(): void {
+  if (hintTimer !== null) {
+    clearTimeout(hintTimer);
+    hintTimer = null;
+  }
+}
 
 async function requestCameraPermission(): Promise<void> {
   const media = navigator.mediaDevices;
@@ -73,21 +85,54 @@ async function start(): Promise<void> {
   }
   try {
     // 按需加载扫码库，避免收银台首屏体积过大
-    const { Html5Qrcode: Html5QrcodeImpl } = await import('html5-qrcode');
+    const { Html5Qrcode: Html5QrcodeImpl, Html5QrcodeSupportedFormats } =
+      await import('html5-qrcode');
     if (!props.show) {
       return;
     }
-    const instance = new Html5QrcodeImpl(regionId);
+    const instance = new Html5QrcodeImpl(regionId, {
+      verbose: false,
+      // 手机 Chrome 支持原生条码检测时优先用它，解码更快更稳
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      // 只解零售条码，减少无用的解码尝试
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODABAR,
+      ],
+    });
     scanner = instance;
     await instance.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 240, height: 160 } },
+      {
+        fps: 12,
+        // 商品条码比二维码宽，扫描框必须覆盖整条码，否则解不出来
+        qrbox: (viewWidth: number, viewHeight: number) => ({
+          width: Math.floor(viewWidth * 0.9),
+          height: Math.floor(viewHeight * 0.55),
+        }),
+        aspectRatio: 1.5,
+        disableFlip: true,
+      },
       (decodedText) => {
+        clearHintTimer();
         emit('detected', decodedText);
         void close();
       },
       () => undefined,
     );
+    // 一直解不出来时给个提示，避免弹层看起来毫无反应
+    clearHintTimer();
+    hintTimer = setTimeout(() => {
+      hint.value = SLOW_HINT;
+    }, 8000);
   } catch (error) {
     // 任何失败都要说出来，否则弹层会停在黑屏上像是没有反应
     const instance = scanner;
@@ -103,6 +148,8 @@ async function start(): Promise<void> {
 }
 
 async function stop(): Promise<void> {
+  clearHintTimer();
+  hint.value = DEFAULT_HINT;
   const instance = scanner;
   if (!instance) {
     return;
@@ -147,7 +194,7 @@ onBeforeUnmount(() => {
     @update:show="emit('update:show', $event)"
   >
     <div class="scanner__title">Scan barcode</div>
-    <p class="scanner__hint">Allow Camera when your phone asks.</p>
+    <p class="scanner__hint">{{ hint }}</p>
     <div :id="regionId" class="scanner__region"></div>
     <button
       type="button"
