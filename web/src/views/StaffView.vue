@@ -261,6 +261,8 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     await showConfirmDialog({
       title: next === 'disabled' ? 'Disable account' : 'Enable account',
       message: `${next === 'disabled' ? 'Disable' : 'Enable'} ${user.name}?`,
+      confirmButtonText: next === 'disabled' ? 'Disable' : 'Enable',
+      className: next === 'disabled' ? 'app-dialog--danger' : 'app-dialog',
     });
   } catch {
     return;

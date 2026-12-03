@@ -90,6 +90,7 @@ async function forget(): Promise<void> {
       title: 'Forget printer?',
       message: 'The saved device will be removed. You can pair it again later.',
       confirmButtonText: 'Forget',
+      className: 'app-dialog--danger',
     });
     printer.forget();
     showSuccessToast('Printer removed');
@@ -287,7 +288,7 @@ async function forget(): Promise<void> {
       <button
         v-if="printer.hasSavedPrinter"
         type="button"
-        class="m3-btn m3-btn--text m3-btn--block printer__forget"
+        class="m3-btn m3-btn--text-danger m3-btn--block printer__forget"
         @click="forget"
       >
         Forget printer

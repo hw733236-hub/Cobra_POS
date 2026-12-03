@@ -128,6 +128,8 @@ async function discard(record: PendingOrderRecord): Promise<void> {
     await showConfirmDialog({
       title: 'Discard order',
       message: `Discard the ${formatMoney(record.summary.payableFen)} order? It will not be uploaded.`,
+      confirmButtonText: 'Discard',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
@@ -259,7 +261,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
             </button>
             <button
               type="button"
-              class="m3-btn m3-btn--text m3-btn--small queue__discard"
+              class="m3-btn m3-btn--text-danger m3-btn--small queue__discard"
               @click="discard(record)"
             >
               Discard

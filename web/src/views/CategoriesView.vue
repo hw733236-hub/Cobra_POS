@@ -115,7 +115,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
       title: 'Delete category',
       message: `Delete "${category.name}"? Products using it must be moved first.`,
       confirmButtonText: 'Delete',
-      confirmButtonColor: 'var(--md-error, #b3261e)',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;

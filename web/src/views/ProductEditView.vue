@@ -171,7 +171,7 @@ async function onDelete(): Promise<void> {
       title: 'Delete product',
       message: 'This product will be removed from the register catalog.',
       confirmButtonText: 'Delete',
-      confirmButtonColor: '#ba1a1a',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
@@ -389,7 +389,7 @@ async function onDelete(): Promise<void> {
         <button
           v-if="isEdit"
           type="button"
-          class="m3-btn m3-btn--text m3-btn--block pedit__delete"
+          class="m3-btn m3-btn--text-danger m3-btn--block pedit__delete"
           @click="onDelete"
         >
           Delete product

@@ -136,9 +136,13 @@ onBeforeUnmount(() => {
     <div class="scanner__title">Scan barcode</div>
     <p class="scanner__hint">Allow Camera when your phone asks.</p>
     <div :id="regionId" class="scanner__region"></div>
-    <van-button block round class="scanner__cancel" @click="close">
+    <button
+      type="button"
+      class="m3-btn m3-btn--outlined m3-btn--block scanner__cancel"
+      @click="close"
+    >
       Cancel
-    </van-button>
+    </button>
   </van-popup>
 </template>
 

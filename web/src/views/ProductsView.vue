@@ -137,6 +137,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
     await showConfirmDialog({
       title: 'Delete category',
       message: `Delete "${category.name}"?`,
+      confirmButtonText: 'Delete',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
@@ -324,14 +326,14 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
           <button
             v-if="editingCategoryId !== null"
             type="button"
-            class="m3-btn m3-btn--outlined m3-btn--small"
+            class="m3-btn m3-btn--outlined m3-btn--block"
             @click="resetCategoryForm"
           >
             Cancel
           </button>
           <button
             type="button"
-            class="m3-btn m3-btn--filled m3-btn--small"
+            class="m3-btn m3-btn--filled m3-btn--block"
             :disabled="categorySaving"
             @click="saveCategory"
           >
@@ -462,7 +464,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .cat-mgr__actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: 8px;
   padding: 12px 16px 0;
 }
@@ -802,7 +804,6 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 }
 
 .cat-mgr__actions {
-  justify-content: flex-end;
   padding: 20px 0 0;
 }
 

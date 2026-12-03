@@ -70,6 +70,8 @@ async function takeOffShelf(): Promise<void> {
     await showConfirmDialog({
       title: 'Take off shelf',
       message: 'This product will be hidden from the register.',
+      confirmButtonText: 'Take off shelf',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
@@ -201,7 +203,7 @@ async function takeOffShelf(): Promise<void> {
         <button
           v-if="product.onSale"
           type="button"
-          class="m3-btn m3-btn--text m3-btn--block pdetail__delete"
+          class="m3-btn m3-btn--text-danger m3-btn--block pdetail__delete"
           @click="takeOffShelf"
         >
           Delete product

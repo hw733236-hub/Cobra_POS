@@ -395,6 +395,7 @@ async function onCancel(): Promise<void> {
       message: `Cancel ${order.no}? Received goods will not be reversed.`,
       confirmButtonText: 'Cancel order',
       cancelButtonText: 'Keep',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
@@ -637,25 +638,21 @@ function goBack(): void {
           </van-cell-group>
 
           <div v-if="canOperate" class="sheet__actions">
-            <van-button
-              block
-              round
-              type="primary"
+            <button
+              type="button"
+              class="m3-btn m3-btn--filled m3-btn--block"
               :disabled="detail.items.every((item) => remainingQty(item) === 0)"
               @click="openReceive"
             >
               Receive goods
-            </van-button>
-            <van-button
-              block
-              round
-              plain
-              type="danger"
-              class="sheet__actions--spaced"
+            </button>
+            <button
+              type="button"
+              class="m3-btn m3-btn--outlined-danger m3-btn--block"
               @click="onCancel"
             >
               Cancel order
-            </van-button>
+            </button>
           </div>
         </template>
       </div>
@@ -683,7 +680,14 @@ function goBack(): void {
 
         <div class="draft__header">
           <span>Items</span>
-          <span class="draft__add" @click="openProductPicker">+ Add product</span>
+          <button
+            type="button"
+            class="m3-btn m3-btn--text m3-btn--small draft__add"
+            @click="openProductPicker"
+          >
+            <span class="md-icon md-icon--sm">add</span>
+            Add product
+          </button>
         </div>
 
         <div v-if="draftItems.length === 0" class="draft__empty">
@@ -697,7 +701,14 @@ function goBack(): void {
         >
           <div class="draft__head">
             <span class="draft__name">{{ item.name }}</span>
-            <van-icon name="cross" class="draft__remove" @click="removeDraft(index)" />
+            <button
+              type="button"
+              class="m3-icon-btn draft__remove"
+              :aria-label="`Remove ${item.name}`"
+              @click="removeDraft(index)"
+            >
+              <span class="md-icon">close</span>
+            </button>
           </div>
           <div class="draft__fields">
             <van-field
@@ -722,15 +733,14 @@ function goBack(): void {
         </div>
 
         <div class="sheet__actions">
-          <van-button
-            block
-            round
-            type="primary"
-            :loading="saving"
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="saving"
             @click="submitNew"
           >
-            Create purchase order
-          </van-button>
+            {{ saving ? 'Creating…' : 'Create purchase order' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -788,9 +798,13 @@ function goBack(): void {
           Quantities default to the remaining amount. Adjust for partial delivery.
         </div>
         <div class="receive__toolbar">
-          <van-button size="small" plain type="primary" @click="fillAll">
+          <button
+            type="button"
+            class="m3-btn m3-btn--text m3-btn--small"
+            @click="fillAll"
+          >
             Fill all
-          </van-button>
+          </button>
         </div>
         <van-cell-group inset>
           <van-field
@@ -803,15 +817,14 @@ function goBack(): void {
           />
         </van-cell-group>
         <div class="sheet__actions">
-          <van-button
-            block
-            round
-            type="primary"
-            :loading="receiving"
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            :disabled="receiving"
             @click="submitReceive"
           >
-            Confirm receipt
-          </van-button>
+            {{ receiving ? 'Receiving…' : 'Confirm receipt' }}
+          </button>
         </div>
       </div>
     </van-popup>
@@ -891,11 +904,10 @@ function goBack(): void {
 }
 
 .sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 16px 16px 0;
-}
-
-.sheet__actions--spaced {
-  margin-top: 10px;
 }
 
 .detail__items {

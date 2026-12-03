@@ -296,7 +296,7 @@ async function submitRefund(): Promise<void> {
             : 'Inventory will NOT be restocked.'
           : 'Inventory will NOT be restocked for a partial refund.'),
       confirmButtonText: 'Refund',
-      confirmButtonColor: '#c0392b',
+      className: 'app-dialog--danger',
     });
   } catch {
     return;
