@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showToast } from 'vant';
-import { showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
+import { showDialog, showFailToast } from '@/utils/feedback';
 
 import type { CategoryDto } from '@/api/categories';
 import { getCatalog } from '@/api/catalog';
@@ -171,7 +171,7 @@ async function addByBarcode(rawCode: string): Promise<void> {
   try {
     const product = await getProductByBarcode(code);
     if (!product.onSale || isSoldOut(product)) {
-      showFailToast('Product unavailable');
+      showToast('Product unavailable');
       return;
     }
     cart.add({
@@ -179,7 +179,7 @@ async function addByBarcode(rawCode: string): Promise<void> {
       name: product.name,
       priceFen: product.priceFen,
     });
-    showSuccessToast(`${product.name} added`);
+    showToast(`${product.name} added`);
   } catch {
     // 离线时按本地快照条码兜底，避免扫码完全失效
     if (!offline.online) {
@@ -190,11 +190,11 @@ async function addByBarcode(rawCode: string): Promise<void> {
           name: local.name,
           priceFen: local.priceFen,
         });
-        showSuccessToast(`${local.name} added`);
+        showToast(`${local.name} added`);
         return;
       }
     }
-    showFailToast('Product not found');
+    showToast('Product not found');
   }
 }
 

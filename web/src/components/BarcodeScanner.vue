@@ -67,11 +67,18 @@ async function start(): Promise<void> {
   }
   // 等待弹层内容渲染出扫码区域
   await nextTick();
-  // 按需加载扫码库，避免收银台首屏体积过大
-  const { Html5Qrcode: Html5QrcodeImpl } = await import('html5-qrcode');
-  const instance = new Html5QrcodeImpl(regionId);
-  scanner = instance;
+  if (!props.show) {
+    // 用户在授权过程中已经关掉弹层
+    return;
+  }
   try {
+    // 按需加载扫码库，避免收银台首屏体积过大
+    const { Html5Qrcode: Html5QrcodeImpl } = await import('html5-qrcode');
+    if (!props.show) {
+      return;
+    }
+    const instance = new Html5QrcodeImpl(regionId);
+    scanner = instance;
     await instance.start(
       { facingMode: 'environment' },
       { fps: 10, qrbox: { width: 240, height: 160 } },
@@ -82,8 +89,14 @@ async function start(): Promise<void> {
       () => undefined,
     );
   } catch (error) {
+    // 任何失败都要说出来，否则弹层会停在黑屏上像是没有反应
+    const instance = scanner;
     scanner = null;
-    instance.clear();
+    try {
+      instance?.clear();
+    } catch {
+      // 未启动时 clear 可能抛错，忽略
+    }
     emit('error', cameraFailureMessage(error));
     emit('update:show', false);
   }
