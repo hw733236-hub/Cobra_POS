@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { ActionSheetAction } from 'vant';
 import {
   showFailToast,
   showSuccessToast,
@@ -68,14 +67,30 @@ const showLogs = ref(false);
 const logs = ref<StockLogDto[]>([]);
 const logsLoading = ref(false);
 
-const actions = computed<ActionSheetAction[]>(() => {
-  const list: ActionSheetAction[] = [];
+type InventoryActionName =
+  | 'Stock in'
+  | 'Stock out'
+  | 'Stock check'
+  | 'Stock logs'
+  | 'Add to purchase';
+
+interface InventoryAction {
+  name: InventoryActionName;
+  icon: string;
+}
+
+const actions = computed<InventoryAction[]>(() => {
+  const list: InventoryAction[] = [];
   if (canAdjustStock.value) {
-    list.push({ name: 'Stock in' }, { name: 'Stock out' }, { name: 'Stock check' });
+    list.push(
+      { name: 'Stock in', icon: 'add_circle' },
+      { name: 'Stock out', icon: 'remove_circle' },
+      { name: 'Stock check', icon: 'fact_check' },
+    );
   }
-  list.push({ name: 'Stock logs' });
+  list.push({ name: 'Stock logs', icon: 'history' });
   if (canPurchase.value) {
-    list.push({ name: 'Add to purchase' });
+    list.push({ name: 'Add to purchase', icon: 'local_shipping' });
   }
   return list;
 });
@@ -120,7 +135,7 @@ function openActions(item: InventoryItemDto): void {
   showActions.value = true;
 }
 
-function onSelectAction(action: ActionSheetAction): void {
+function onSelectAction(action: InventoryAction): void {
   showActions.value = false;
   const item = selected.value;
   if (!item) {
@@ -373,13 +388,53 @@ function goBack(): void {
     </main>
 
     <!-- Row actions -->
-    <van-action-sheet
-      v-model:show="showActions"
-      :actions="actions"
-      :title="selected?.name"
-      cancel-text="Cancel"
-      @select="onSelectAction"
-    />
+    <van-popup v-model:show="showActions" position="bottom" round>
+      <div class="sheet inventory-sheet">
+        <span class="sheet__handle" />
+        <div class="inventory-sheet__head">
+          <span class="md-icon inventory-sheet__product-icon">inventory_2</span>
+          <div class="inventory-sheet__identity">
+            <h2>{{ selected?.name }}</h2>
+            <p>
+              {{ selected?.stock ?? 0 }} in stock · Safety
+              {{ selected?.safetyStock ?? 0 }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="inventory-sheet__close"
+            aria-label="Close actions"
+            @click="showActions = false"
+          >
+            <span class="md-icon">close</span>
+          </button>
+        </div>
+        <div class="inventory-sheet__actions">
+          <button
+            v-for="action in actions"
+            :key="action.name"
+            type="button"
+            class="inventory-sheet__action"
+            @click="onSelectAction(action)"
+          >
+            <span class="md-icon inventory-sheet__action-icon">
+              {{ action.icon }}
+            </span>
+            <span class="inventory-sheet__action-label">{{ action.name }}</span>
+            <span class="md-icon inventory-sheet__action-chevron">
+              chevron_right
+            </span>
+          </button>
+        </div>
+        <button
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--block inventory-sheet__cancel"
+          @click="showActions = false"
+        >
+          Cancel
+        </button>
+      </div>
+    </van-popup>
 
     <!-- Stock in -->
     <van-popup v-model:show="showIn" position="bottom" round>
@@ -907,6 +962,136 @@ function goBack(): void {
   flex: 0 0 auto;
   color: var(--md-outline);
   font-size: 18px;
+}
+
+.inventory-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0 18px;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.inventory-sheet__product-icon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 24px;
+}
+
+.inventory-sheet__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.inventory-sheet__identity h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inventory-sheet__identity p {
+  margin: 3px 0 0;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.inventory-sheet__close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--md-shape-full);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+
+.inventory-sheet__close:hover {
+  background: var(--md-surface-container-high);
+}
+
+.inventory-sheet__close:focus-visible,
+.inventory-sheet__action:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+.inventory-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+
+.inventory-sheet__action {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--md-duration-short) var(--md-ease-standard),
+    transform var(--md-duration-short) var(--md-ease-spring);
+}
+
+.inventory-sheet__action:hover {
+  background: var(--md-surface-container-high);
+}
+
+.inventory-sheet__action:active {
+  transform: scale(0.98);
+}
+
+.inventory-sheet__action-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 20px;
+}
+
+.inventory-sheet__action-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.inventory-sheet__action-chevron {
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+  font-size: 18px;
+}
+
+.inventory-sheet__cancel {
+  margin-top: 0;
 }
 
 .inventory__empty {
