@@ -507,9 +507,9 @@ async function signOut(): Promise<void> {
 
 .settings__main {
   width: 100%;
-  max-width: 820px;
+  max-width: 1024px;
   margin: 0 auto;
-  padding: 4px 16px 24px;
+  padding: 4px 12px 24px;
 }
 
 .settings__store {
@@ -519,7 +519,7 @@ async function signOut(): Promise<void> {
   gap: 14px;
   padding: 16px;
   border: 0;
-  border-radius: var(--md-shape-xl);
+  border-radius: 24px;
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   font-family: inherit;
@@ -582,7 +582,7 @@ async function signOut(): Promise<void> {
 .settings__sync {
   margin-top: 12px;
   padding: 16px;
-  border-radius: var(--md-shape-xl);
+  border-radius: 24px;
   background: var(--md-surface-container-low);
 }
 
@@ -659,34 +659,38 @@ async function signOut(): Promise<void> {
 }
 
 .settings__group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 0;
-  padding: 4px;
-  border-radius: var(--md-shape-xl);
-  background: var(--md-surface-container-low);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .settings__row {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 12px;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 16px;
   border: 0;
-  border-radius: var(--md-shape-md);
-  background: transparent;
+  border-radius: 24px;
+  background: var(--md-surface-container-low);
   color: var(--md-on-surface);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--md-duration-short) var(--md-ease-standard);
 }
 
 .settings__row:hover {
   background: var(--md-surface-container);
 }
 
-.settings__row + .settings__row {
-  border-top: 1px solid var(--md-outline-variant);
+.settings__row:active {
+  background: var(--md-surface-container-high);
 }
 
 .settings__row--static {
@@ -694,7 +698,7 @@ async function signOut(): Promise<void> {
 }
 
 .settings__row--static:hover {
-  background: transparent;
+  background: var(--md-surface-container-low);
 }
 
 .settings__row--danger .settings__row-icon {
@@ -708,15 +712,15 @@ async function signOut(): Promise<void> {
 
 .settings__row-icon {
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .settings__row-body {
@@ -770,11 +774,15 @@ async function signOut(): Promise<void> {
   }
 
   .settings__main {
-    padding-top: 12px;
+    padding: 12px 24px 24px;
   }
 
   .settings__store {
     padding: 20px;
+  }
+
+  .settings__row {
+    padding: 16px 20px;
   }
 }
 </style>
