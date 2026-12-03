@@ -256,39 +256,54 @@ function goBack(): void {
     </main>
 
     <van-popup v-model:show="showActions" position="bottom" round>
-      <div class="sheet actions-sheet">
-        <span class="sheet__handle" />
-        <div class="sheet__title">{{ selected?.name }}</div>
-        <p class="actions-sheet__meta">
-          {{ selected?.contact || 'No contact' }} ·
-          {{ selected?.phone || 'No phone' }}
-        </p>
-        <div class="actions-sheet__buttons">
+      <div class="m3-action-sheet">
+        <span class="m3-action-sheet__handle" />
+        <div class="m3-action-sheet__head">
+          <span class="md-icon m3-action-sheet__icon">local_shipping</span>
+          <div class="m3-action-sheet__identity">
+            <h2>{{ selected?.name }}</h2>
+            <p>
+              {{ selected?.contact || 'No contact' }} ·
+              {{ selected?.phone || 'No phone' }}
+            </p>
+          </div>
           <button
             type="button"
-            class="m3-btn m3-btn--filled m3-btn--block"
-            @click="editSelected"
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            class="m3-btn m3-btn--block"
-            :class="
-              selected?.status ? 'm3-btn--outlined-danger' : 'm3-btn--outlined'
-            "
-            @click="toggleSelected"
-          >
-            {{ selected?.status ? 'Disable' : 'Enable' }}
-          </button>
-          <button
-            type="button"
-            class="m3-btn m3-btn--outlined m3-btn--block"
+            class="m3-action-sheet__close"
+            aria-label="Close actions"
             @click="showActions = false"
           >
-            Cancel
+            <span class="md-icon">close</span>
           </button>
         </div>
+        <div class="m3-action-sheet__actions">
+          <button type="button" class="m3-action-row" @click="editSelected">
+            <span class="md-icon m3-action-row__icon">edit</span>
+            <span class="m3-action-row__label">Edit supplier</span>
+            <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            class="m3-action-row"
+            :class="{ 'm3-action-row--danger': selected?.status }"
+            @click="toggleSelected"
+          >
+            <span class="md-icon m3-action-row__icon">
+              {{ selected?.status ? 'block' : 'check_circle' }}
+            </span>
+            <span class="m3-action-row__label">
+              {{ selected?.status ? 'Disable supplier' : 'Enable supplier' }}
+            </span>
+            <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--block"
+          @click="showActions = false"
+        >
+          Cancel
+        </button>
       </div>
     </van-popup>
 
@@ -670,18 +685,6 @@ function goBack(): void {
   flex-direction: column;
   gap: 4px;
   margin-top: 18px;
-}
-
-.actions-sheet__meta {
-  margin: -6px 0 18px;
-  color: var(--md-on-surface-variant);
-  font-size: 13px;
-}
-
-.actions-sheet__buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 @media (min-width: 1024px) {

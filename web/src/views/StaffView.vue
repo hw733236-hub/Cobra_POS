@@ -507,48 +507,59 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     </van-popup>
 
     <van-popup v-model:show="showActions" position="bottom" round>
-      <div class="staff-actions">
-        <span class="staff-actions__handle" />
-        <div class="staff-actions__title">{{ activeUser?.name }}</div>
-        <p class="staff-actions__meta">
-          {{ activeUser?.account }} ·
-          {{ activeUser ? roleLabel(activeUser) : '' }}
-        </p>
-        <div class="staff-actions__buttons">
+      <div class="m3-action-sheet">
+        <span class="m3-action-sheet__handle" />
+        <div class="m3-action-sheet__head">
+          <span class="md-icon m3-action-sheet__icon">badge</span>
+          <div class="m3-action-sheet__identity">
+            <h2>{{ activeUser?.name }}</h2>
+            <p>
+              {{ activeUser?.account }} ·
+              {{ activeUser ? roleLabel(activeUser) : '' }}
+            </p>
+          </div>
           <button
             type="button"
-            class="m3-btn m3-btn--filled m3-btn--block"
-            @click="editAccessSelected"
-          >
-            Edit access
-          </button>
-          <button
-            type="button"
-            class="m3-btn m3-btn--outlined m3-btn--block"
-            @click="resetSelected"
-          >
-            Reset password
-          </button>
-          <button
-            type="button"
-            class="m3-btn m3-btn--block"
-            :class="
-              activeUser?.status === 'active'
-                ? 'm3-btn--outlined-danger'
-                : 'm3-btn--outlined'
-            "
-            @click="toggleStatusSelected"
-          >
-            {{ activeUser?.status === 'active' ? 'Disable account' : 'Enable account' }}
-          </button>
-          <button
-            type="button"
-            class="m3-btn m3-btn--outlined m3-btn--block"
+            class="m3-action-sheet__close"
+            aria-label="Close actions"
             @click="showActions = false"
           >
-            Cancel
+            <span class="md-icon">close</span>
           </button>
         </div>
+        <div class="m3-action-sheet__actions">
+          <button type="button" class="m3-action-row" @click="editAccessSelected">
+            <span class="md-icon m3-action-row__icon">admin_panel_settings</span>
+            <span class="m3-action-row__label">Edit access</span>
+            <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+          <button type="button" class="m3-action-row" @click="resetSelected">
+            <span class="md-icon m3-action-row__icon">lock_reset</span>
+            <span class="m3-action-row__label">Reset password</span>
+            <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            class="m3-action-row"
+            :class="{ 'm3-action-row--danger': activeUser?.status === 'active' }"
+            @click="toggleStatusSelected"
+          >
+            <span class="md-icon m3-action-row__icon">
+              {{ activeUser?.status === 'active' ? 'block' : 'check_circle' }}
+            </span>
+            <span class="m3-action-row__label">
+              {{ activeUser?.status === 'active' ? 'Disable account' : 'Enable account' }}
+            </span>
+            <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          class="m3-btn m3-btn--outlined m3-btn--block"
+          @click="showActions = false"
+        >
+          Cancel
+        </button>
       </div>
     </van-popup>
   </div>
@@ -584,38 +595,6 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   display: flex;
   gap: 12px;
   padding: 20px 16px 0;
-}
-
-.staff-actions {
-  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
-}
-
-.staff-actions__handle {
-  display: block;
-  width: 32px;
-  height: 4px;
-  margin: 8px auto 12px;
-  border-radius: 4px;
-  background: var(--md-outline);
-  opacity: 0.5;
-}
-
-.staff-actions__title {
-  margin-bottom: 4px;
-  font-size: 22px;
-  font-weight: 500;
-}
-
-.staff-actions__meta {
-  margin: 0 0 18px;
-  color: var(--md-on-surface-variant);
-  font-size: 13px;
-}
-
-.staff-actions__buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 </style>
 
