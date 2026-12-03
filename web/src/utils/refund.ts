@@ -83,19 +83,19 @@ export function refundAmountFromPercent(
 
 /**
  * 部分退款可选的最大百分比（基于订单总额，保留两位小数）。
- * floor(total × percent / 100) 必须小于剩余金额，因此上限取
- * 剩余金额对应比例之下最小的两位小数，最多 99.99%。
+ * 允许达到 100%，即把当前剩余金额一次退完；若此前已有部分退款，
+ * 上限会收窄到仍不超过剩余可退金额。
  */
 export function maxPartialRefundPercent(
   payableFen: number,
   remainingFen: number,
 ): number {
-  if (payableFen <= 0 || remainingFen <= 1) {
+  if (payableFen <= 0 || remainingFen <= 0) {
     return 0;
   }
   const hundredths = Math.min(
-    9999,
-    Math.floor((remainingFen * 10000) / payableFen) - 1,
+    10000,
+    Math.floor(((remainingFen + 1) * 10000 - 1) / payableFen),
   );
   return hundredths > 0 ? hundredths / 100 : 0;
 }

@@ -54,13 +54,20 @@ describe('refund helpers', () => {
     expect(refundAmountFromPercent(0, 50)).toBe(0);
   });
 
-  it('keeps part of the balance refundable when selecting a percentage', () => {
-    expect(maxPartialRefundPercent(3500, 3500)).toBe(99.99);
-    expect(refundAmountFromPercent(3500, 99.99)).toBe(3499);
-    expect(maxPartialRefundPercent(3500, 2450)).toBe(69.99);
-    expect(refundAmountFromPercent(3500, 69.99)).toBe(2449);
-    expect(maxPartialRefundPercent(3500, 1)).toBe(0);
+  it('allows a partial percentage up to the full remaining balance', () => {
+    expect(maxPartialRefundPercent(3500, 3500)).toBe(100);
+    expect(refundAmountFromPercent(3500, 100)).toBe(3500);
+    expect(maxPartialRefundPercent(3500, 2450)).toBe(70.02);
+    expect(refundAmountFromPercent(3500, 70.02)).toBe(2450);
+    expect(maxPartialRefundPercent(3500, 1)).toBe(0.05);
     expect(maxPartialRefundPercent(3500, 0)).toBe(0);
+  });
+
+  it('caps a 100% partial refund at the remaining balance after prior refunds', () => {
+    expect(refundAmountFromPercent(7000, 100)).toBe(7000);
+    expect(maxPartialRefundPercent(7000, 4900)).toBe(70.01);
+    expect(refundAmountFromPercent(7000, 70.01)).toBe(4900);
+    expect(Math.min(refundAmountFromPercent(7000, 100), 4900)).toBe(4900);
   });
 
   it('reports the remaining refundable balance', () => {

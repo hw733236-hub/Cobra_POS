@@ -130,7 +130,7 @@ const partialAmountFen = computed(() => {
     order.value.payableFen,
     Number(partialPercent.value),
   );
-  return Math.min(amount, Math.max(0, remainingFen.value - 1));
+  return Math.min(amount, remainingFen.value);
 });
 const maxPartialAmountFen = computed(() => {
   if (!order.value || maxPartialPercent.value <= 0) {
@@ -138,7 +138,7 @@ const maxPartialAmountFen = computed(() => {
   }
   return Math.min(
     refundAmountFromPercent(order.value.payableFen, maxPartialPercent.value),
-    remainingFen.value - 1,
+    remainingFen.value,
   );
 });
 const refundAmountFen = computed(() =>
@@ -272,7 +272,7 @@ async function submitRefund(): Promise<void> {
       showFailToast('Refund amount must be at least MMK 1');
       return;
     }
-    amountFen = Math.min(amountFen, remainingFen.value - 1);
+    amountFen = Math.min(amountFen, remainingFen.value);
     percentLabel = `${formatPercent(percent)}% of ${formatMoney(
       order.value.payableFen,
     )}. `;
