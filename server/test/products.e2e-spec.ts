@@ -345,12 +345,21 @@ describe('Categories / Products / Uploads (e2e)', () => {
         .expect(403);
     });
 
-    it('店员上传图片被拒 403', async () => {
-      await request(server)
+    it('店员可上传付款凭证图片', async () => {
+      const res = await request(server)
         .post('/api/uploads')
         .set(auth(staffToken))
-        .attach('file', PNG_BUFFER, 'photo.png')
-        .expect(403);
+        .attach('file', PNG_BUFFER, 'proof.png')
+        .expect(201);
+      expect(res.body.data.url).toMatch(/^\/uploads\/.+\.png$/);
+      uploadedFiles.push(basename(res.body.data.url));
+    });
+
+    it('未携带 token 上传返回 401', async () => {
+      await request(server)
+        .post('/api/uploads')
+        .attach('file', PNG_BUFFER, 'proof.png')
+        .expect(401);
     });
 
     it('未携带 token 访问商品列表返回 401', async () => {

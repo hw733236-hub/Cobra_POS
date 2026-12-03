@@ -299,7 +299,7 @@ function generateClientOrderNo(): string {
       <button
         type="button"
         class="m3-icon-btn"
-        aria-label="Back to register"
+        aria-label="Back to POS"
         @click="goBack"
       >
         <span class="md-icon">arrow_back</span>
@@ -406,9 +406,9 @@ function generateClientOrderNo(): string {
     <div v-else class="checkout__empty">
       <span class="md-icon checkout__empty-icon">shopping_cart</span>
       <h2>Your cart is empty</h2>
-      <p class="md-support">Add products on the register to start a sale.</p>
+      <p class="md-support">Add products in POS to start a sale.</p>
       <button type="button" class="m3-btn m3-btn--filled" @click="goBack">
-        Back to Register
+        Back to POS
       </button>
     </div>
 

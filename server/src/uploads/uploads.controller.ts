@@ -7,13 +7,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
 import { extname, join } from 'path';
-import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
 import { UPLOAD_DIR, UPLOAD_ROUTE } from './uploads.constants';
 
 /** 允许的图片扩展名 */
@@ -23,10 +20,9 @@ const ALLOWED_MIME = /^image\/(png|jpe?g|gif|webp|bmp)$/;
 /** 单张图片大小上限 2MB */
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
-/** 图片上传（仅店长）：落本地 uploads/ 并返回可访问 URL */
+/** 图片上传（登录员工）：收银员可上传付款凭证，店长可上传商品图 / 收款码 */
 @Controller('uploads')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.manager)
+@UseGuards(JwtAuthGuard)
 export class UploadsController {
   @Post()
   @UseInterceptors(FileInterceptor('file'))
