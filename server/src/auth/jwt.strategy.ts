@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { UserStatus } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../prisma/prisma.service';
+import { permissionsFromUser } from '../common/permissions';
 import { JwtPayload } from './jwt-payload.interface';
 
 @Injectable()
@@ -35,6 +36,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       account: user.account,
       name: user.name,
       role: user.role,
+      permissions: permissionsFromUser(user),
       canManageInventory: user.canManageInventory,
       mustChangePassword: user.mustChangePassword,
       sessionId: payload.sid,

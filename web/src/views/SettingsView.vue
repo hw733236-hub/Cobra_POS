@@ -28,6 +28,19 @@ const printReceipt = computed({
   set: (value: boolean) => printer.setAutoPrint(value),
 });
 
+const canInventory = computed(() => auth.can('inventory'));
+const canPurchases = computed(() => auth.can('purchases'));
+const canSuppliers = computed(() => auth.can('suppliers'));
+const canCategories = computed(() => auth.can('categories'));
+const canFinance = computed(() => auth.can('finance'));
+const canStaff = computed(() => auth.can('staff'));
+const canOperations = computed(
+  () => canInventory.value || canPurchases.value || canSuppliers.value,
+);
+const canManagement = computed(
+  () => canCategories.value || canFinance.value || canStaff.value,
+);
+
 const printerValue = computed(() => {
   if (printer.connected) {
     return printer.deviceName || 'Connected';
@@ -328,12 +341,13 @@ async function signOut(): Promise<void> {
         </div>
       </section>
 
-      <section class="settings__section">
+      <section v-if="canOperations" class="settings__section">
         <div class="settings__section-head">
-          <h2>Inventory</h2>
+          <h2>Operations</h2>
         </div>
         <div class="settings__group">
           <button
+            v-if="canInventory"
             type="button"
             class="settings__row"
             @click="go('/inventory')"
@@ -346,6 +360,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
+            v-if="canPurchases"
             type="button"
             class="settings__row"
             @click="go('/purchases')"
@@ -358,6 +373,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
+            v-if="canSuppliers"
             type="button"
             class="settings__row"
             @click="go('/suppliers')"
@@ -372,12 +388,13 @@ async function signOut(): Promise<void> {
         </div>
       </section>
 
-      <section v-if="auth.role === 'manager'" class="settings__section">
+      <section v-if="canManagement" class="settings__section">
         <div class="settings__section-head">
-          <h2>Manager</h2>
+          <h2>Management</h2>
         </div>
         <div class="settings__group">
           <button
+            v-if="canCategories"
             type="button"
             class="settings__row"
             @click="go('/settings/categories')"
@@ -392,6 +409,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
+            v-if="canFinance"
             type="button"
             class="settings__row"
             @click="go('/finance')"
@@ -404,6 +422,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
+            v-if="canStaff"
             type="button"
             class="settings__row"
             @click="go('/staff')"

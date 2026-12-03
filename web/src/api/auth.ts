@@ -1,5 +1,6 @@
 import http from './http';
 import type { ApiResult } from './types';
+import type { PermissionKey } from '@/utils/permissions';
 
 export interface LoginPayload {
   account: string;
@@ -13,6 +14,7 @@ export interface AuthUserDto {
   account: string;
   name: string;
   role: 'manager' | 'staff';
+  permissions: PermissionKey[];
   canManageInventory: boolean;
   mustChangePassword: boolean;
 }

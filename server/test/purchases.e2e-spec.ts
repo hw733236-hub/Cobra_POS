@@ -12,6 +12,8 @@ const MANAGER_ACCOUNT = '90000010';
 const MANAGER_PASSWORD = 'Manager123';
 const STAFF_ACCOUNT = '90000011';
 const STAFF_PASSWORD = 'Staff1234';
+const SUPPLY_STAFF_ACCOUNT = '90000013';
+const SUPPLY_STAFF_PASSWORD = 'Supply123';
 
 const P1_BARCODE = '9000000000040';
 const P2_BARCODE = '9000000000041';
@@ -22,6 +24,7 @@ describe('Suppliers & Purchases (e2e)', () => {
   let server: any;
   let managerToken: string;
   let staffToken: string;
+  let supplyStaffToken: string;
   const createdUserIds: number[] = [];
   const createdCategoryIds: number[] = [];
   const createdProductIds: number[] = [];
@@ -52,6 +55,7 @@ describe('Suppliers & Purchases (e2e)', () => {
 
     const managerHash = await bcrypt.hash(MANAGER_PASSWORD, 10);
     const staffHash = await bcrypt.hash(STAFF_PASSWORD, 10);
+    const supplyStaffHash = await bcrypt.hash(SUPPLY_STAFF_PASSWORD, 10);
 
     const manager = await prisma.user.upsert({
       where: { account: MANAGER_ACCOUNT },
@@ -76,6 +80,8 @@ describe('Suppliers & Purchases (e2e)', () => {
         mustChangePassword: false,
         status: UserStatus.active,
         role: Role.staff,
+        canManagePurchases: false,
+        canManageSuppliers: false,
       },
       create: {
         account: STAFF_ACCOUNT,
@@ -85,7 +91,27 @@ describe('Suppliers & Purchases (e2e)', () => {
         role: Role.staff,
       },
     });
-    createdUserIds.push(manager.id, staff.id);
+    const supplyStaff = await prisma.user.upsert({
+      where: { account: SUPPLY_STAFF_ACCOUNT },
+      update: {
+        passwordHash: supplyStaffHash,
+        mustChangePassword: false,
+        status: UserStatus.active,
+        role: Role.staff,
+        canManagePurchases: true,
+        canManageSuppliers: true,
+      },
+      create: {
+        account: SUPPLY_STAFF_ACCOUNT,
+        name: 'E2E P1-2 Supply Staff',
+        passwordHash: supplyStaffHash,
+        mustChangePassword: false,
+        role: Role.staff,
+        canManagePurchases: true,
+        canManageSuppliers: true,
+      },
+    });
+    createdUserIds.push(manager.id, staff.id, supplyStaff.id);
 
     const managerLogin = await request(server)
       .post('/api/auth/login')
@@ -98,6 +124,19 @@ describe('Suppliers & Purchases (e2e)', () => {
       .send({ account: STAFF_ACCOUNT, password: STAFF_PASSWORD })
       .expect(201);
     staffToken = staffLogin.body.data.accessToken;
+
+    const supplyStaffLogin = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: SUPPLY_STAFF_ACCOUNT,
+        password: SUPPLY_STAFF_PASSWORD,
+      })
+      .expect(201);
+    supplyStaffToken = supplyStaffLogin.body.data.accessToken;
+    expect(supplyStaffLogin.body.data.user.permissions).toEqual([
+      'purchases',
+      'suppliers',
+    ]);
 
     const category = await request(server)
       .post('/api/categories')
@@ -202,7 +241,7 @@ describe('Suppliers & Purchases (e2e)', () => {
       const res = await request(server)
         .get('/api/suppliers')
         .query({ keyword: 'E2E Supplier', pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(supplyStaffToken))
         .expect(200);
 
       const ids = res.body.data.items.map((s: { id: number }) => s.id);
@@ -231,6 +270,13 @@ describe('Suppliers & Purchases (e2e)', () => {
         .post('/api/suppliers')
         .set(auth(staffToken))
         .send({ name: 'Nope' })
+        .expect(403);
+    });
+
+    it('无 Supplier 权限的店员读取供应商被拒 403', async () => {
+      await request(server)
+        .get('/api/suppliers')
+        .set(auth(staffToken))
         .expect(403);
     });
 
@@ -269,7 +315,7 @@ describe('Suppliers & Purchases (e2e)', () => {
       const res = await request(server)
         .get('/api/purchases')
         .query({ supplierId, status: 'pending', pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(supplyStaffToken))
         .expect(200);
 
       const ids = res.body.data.items.map((o: { id: number }) => o.id);
@@ -284,7 +330,7 @@ describe('Suppliers & Purchases (e2e)', () => {
     it('采购单详情含商品名与未收数量', async () => {
       const res = await request(server)
         .get(`/api/purchases/${purchaseId}`)
-        .set(auth(staffToken))
+        .set(auth(supplyStaffToken))
         .expect(200);
 
       expect(res.body.data.id).toBe(purchaseId);
@@ -421,6 +467,13 @@ describe('Suppliers & Purchases (e2e)', () => {
 
     it('未携带 token 返回 401', async () => {
       await request(server).get('/api/purchases').expect(401);
+    });
+
+    it('无 Purchases 权限的店员读取采购单被拒 403', async () => {
+      await request(server)
+        .get('/api/purchases')
+        .set(auth(staffToken))
+        .expect(403);
     });
 
     it('导出 CSV：UTF-8 BOM、含表头与采购单号', async () => {

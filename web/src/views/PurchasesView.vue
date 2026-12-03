@@ -59,7 +59,7 @@ interface ReceiveRow {
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
-const isManager = computed(() => auth.role === 'manager');
+const canManagePurchases = computed(() => auth.can('purchases'));
 
 const statusIndex = ref(0);
 const items = ref<PurchaseOrderDto[]>([]);
@@ -161,7 +161,7 @@ const detailLoading = ref(false);
 
 const canOperate = computed(
   () =>
-    isManager.value &&
+    canManagePurchases.value &&
     detail.value !== null &&
     (detail.value.status === 'pending' || detail.value.status === 'partial'),
 );
@@ -486,7 +486,7 @@ function goBack(): void {
         <span>{{ total }} order(s)</span>
       </div>
       <button
-        v-if="isManager"
+        v-if="canManagePurchases"
         type="button"
         class="m3-icon-btn"
         aria-label="New purchase order"

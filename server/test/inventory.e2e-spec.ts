@@ -246,11 +246,18 @@ describe('Inventory (e2e)', () => {
   });
 
   describe('GET /api/inventory', () => {
+    it('无 Inventory 权限的店员访问库存被拒 403', async () => {
+      await request(server)
+        .get('/api/inventory')
+        .set(auth(staffToken))
+        .expect(403);
+    });
+
     it('返回库存总览：库存 / 成本价 / 库存金额 / 安全库存与低库存标记', async () => {
       const res = await request(server)
         .get('/api/inventory')
         .query({ keyword: 'E2E Inventory', pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(inventoryStaffToken))
         .expect(200);
 
       const items = res.body.data.items as Array<{
@@ -276,7 +283,7 @@ describe('Inventory (e2e)', () => {
       const res = await request(server)
         .get('/api/inventory')
         .query({ keyword: 'E2E Inventory', lowStock: true, pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(inventoryStaffToken))
         .expect(200);
 
       const ids = res.body.data.items.map((i: { id: number }) => i.id);
@@ -408,7 +415,7 @@ describe('Inventory (e2e)', () => {
       const res = await request(server)
         .get('/api/inventory/logs')
         .query({ productId: p1, pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(inventoryStaffToken))
         .expect(200);
 
       const logs = res.body.data.items as Array<{
@@ -432,7 +439,7 @@ describe('Inventory (e2e)', () => {
       const res = await request(server)
         .get('/api/inventory/logs')
         .query({ productId: p1, type: 'manual_out', pageSize: 50 })
-        .set(auth(staffToken))
+        .set(auth(inventoryStaffToken))
         .expect(200);
 
       const types = res.body.data.items.map((l: { type: string }) => l.type);

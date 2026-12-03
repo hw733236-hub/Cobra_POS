@@ -26,7 +26,7 @@ const showForm = ref(false);
 const editingId = ref<number | null>(null);
 const form = ref({ name: '', sort: '0', status: true });
 
-const isManager = computed(() => auth.role === 'manager');
+const canManageCategories = computed(() => auth.can('categories'));
 const activeCount = computed(
   () => categories.value.filter((category) => category.status).length,
 );
@@ -35,7 +35,7 @@ const formTitle = computed(() =>
 );
 
 onMounted(() => {
-  if (isManager.value) {
+  if (canManageCategories.value) {
     void load();
   }
 });
@@ -146,7 +146,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
         <span>Product tabs in POS</span>
       </div>
       <button
-        v-if="isManager"
+        v-if="canManageCategories"
         type="button"
         class="m3-icon-btn"
         aria-label="Add category"
@@ -156,7 +156,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
       </button>
     </header>
 
-    <main v-if="isManager" class="categories__main">
+    <main v-if="canManageCategories" class="categories__main">
       <section class="categories__hero">
         <span class="categories__hero-label">Category database</span>
         <span class="categories__hero-value">{{ categories.length }}</span>
@@ -228,8 +228,10 @@ async function onDelete(category: CategoryDto): Promise<void> {
 
     <div v-else class="categories__denied">
       <span class="md-icon categories__denied-icon">lock</span>
-      <h2>Manager access only</h2>
-      <p class="md-support">Ask a manager to change product categories.</p>
+      <h2>Categories access required</h2>
+      <p class="md-support">
+        Ask a manager to grant Categories permission to this account.
+      </p>
     </div>
 
     <van-popup v-model:show="showForm" position="bottom" round>

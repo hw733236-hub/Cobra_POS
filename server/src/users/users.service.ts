@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,14 @@ import { Prisma, Role, User, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomInt } from 'crypto';
 import { INITIAL_PASSWORD } from '../auth/auth.service';
+import type { AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  ALL_PERMISSION_KEYS,
+  permissionData,
+  permissionsFromUser,
+  normalizePermissions,
+  type PermissionKey,
+} from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -26,8 +35,15 @@ export class UsersService {
     return users.map((u) => this.toView(u));
   }
 
-  async create(dto: CreateUserDto) {
+  async create(dto: CreateUserDto, actor: AuthUser) {
     const role = dto.role ?? Role.staff;
+    if (role === Role.manager && actor.role !== Role.manager) {
+      throw new ForbiddenException('Only a manager can create a manager account');
+    }
+    const permissions =
+      role === Role.manager
+        ? [...ALL_PERMISSION_KEYS]
+        : this.resolvePermissions(dto);
     const passwordHash = await bcrypt.hash(INITIAL_PASSWORD, 10);
     for (let attempt = 0; attempt < ACCOUNT_ATTEMPTS; attempt += 1) {
       const account = await this.generateAccount();
@@ -38,8 +54,7 @@ export class UsersService {
             name: dto.name,
             passwordHash,
             role,
-            canManageInventory:
-              role === Role.manager || dto.canManageInventory === true,
+            ...permissionData(permissions),
             mustChangePassword: true,
           },
         });
@@ -58,25 +73,50 @@ export class UsersService {
     throw new ConflictException('无法生成唯一员工号，请重试');
   }
 
-  async update(id: number, dto: UpdateUserDto) {
+  async update(id: number, dto: UpdateUserDto, actor: AuthUser) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('用户不存在');
+    }
+    if (user.role === Role.manager && actor.role !== Role.manager) {
+      throw new ForbiddenException('Only a manager can update a manager account');
     }
     if (user.role === Role.manager && dto.status === UserStatus.disabled) {
       throw new BadRequestException('店长账号不可停用');
     }
+    if (
+      actor.role !== Role.manager &&
+      actor.id === id &&
+      (dto.permissions !== undefined || dto.canManageInventory !== undefined)
+    ) {
+      throw new ForbiddenException('You cannot change your own permissions');
+    }
+
+    const data: Prisma.UserUpdateInput = {
+      name: dto.name,
+      status: dto.status,
+    };
+    if (
+      user.role !== Role.manager &&
+      (dto.permissions !== undefined || dto.canManageInventory !== undefined)
+    ) {
+      Object.assign(data, permissionData(this.resolvePermissions(dto, user)));
+    }
+
     const updated = await this.prisma.user.update({
       where: { id },
-      data: { name: dto.name, status: dto.status },
+      data,
     });
     return this.toView(updated);
   }
 
-  async resetPassword(id: number) {
+  async resetPassword(id: number, actor: AuthUser) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('用户不存在');
+    }
+    if (user.role === Role.manager && actor.role !== Role.manager) {
+      throw new ForbiddenException('Only a manager can reset a manager account');
     }
     const passwordHash = await bcrypt.hash(INITIAL_PASSWORD, 10);
     await this.prisma.user.update({
@@ -84,6 +124,29 @@ export class UsersService {
       data: { passwordHash, mustChangePassword: true },
     });
     return { ...this.toView(user), initialPassword: INITIAL_PASSWORD };
+  }
+
+  /**
+   * 合并权限来源：permissions 为覆盖值；canManageInventory 为旧字段增量，
+   * 未显式传 permissions 时在现有权限基础上调整 inventory。
+   */
+  private resolvePermissions(
+    dto: { permissions?: string[]; canManageInventory?: boolean },
+    current?: User,
+  ): PermissionKey[] {
+    let permissions =
+      dto.permissions !== undefined
+        ? normalizePermissions(dto.permissions)
+        : current
+          ? permissionsFromUser(current)
+          : [];
+    if (dto.canManageInventory === true && !permissions.includes('inventory')) {
+      permissions = [...permissions, 'inventory'];
+    }
+    if (dto.canManageInventory === false) {
+      permissions = permissions.filter((key) => key !== 'inventory');
+    }
+    return permissions;
   }
 
   /** 生成未占用的随机 8 位数字账号 */
@@ -102,12 +165,19 @@ export class UsersService {
   }
 
   private toView(user: User) {
+    const permissions = permissionsFromUser(user);
     return {
       id: user.id,
       account: user.account,
       name: user.name,
       role: user.role,
-      canManageInventory: user.canManageInventory,
+      permissions,
+      canManageInventory: permissions.includes('inventory'),
+      canManagePurchases: permissions.includes('purchases'),
+      canManageSuppliers: permissions.includes('suppliers'),
+      canManageCategories: permissions.includes('categories'),
+      canManageFinance: permissions.includes('finance'),
+      canManageStaff: permissions.includes('staff'),
       status: user.status,
       mustChangePassword: user.mustChangePassword,
       lastLoginAt: user.lastLoginAt,

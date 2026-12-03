@@ -24,6 +24,8 @@ describe('Auth / Users / Shifts (e2e)', () => {
   let staffAccount: string;
   let staffToken: string;
   let staffRefreshToken: string;
+  let multiStaffId = 0;
+  let multiStaffAccount = '';
   const createdIds: number[] = [];
 
   beforeAll(async () => {
@@ -149,15 +151,47 @@ describe('Auth / Users / Shifts (e2e)', () => {
     createdIds.push(staffId);
   });
 
-  it('新增员工可授予库存权限或经理权限，账号随机不连续', async () => {
-    const inventoryUser = await request(server)
+  it('新增员工可按模块授予权限，经理拥有全部权限', async () => {
+    const multiUser = await request(server)
       .post('/api/users')
       .set('Authorization', `Bearer ${managerToken}`)
-      .send({ name: 'E2E Inventory Staff', canManageInventory: true })
+      .send({
+        name: 'E2E Multi Access Staff',
+        permissions: [
+          'inventory',
+          'purchases',
+          'suppliers',
+          'categories',
+          'finance',
+          'staff',
+        ],
+      })
       .expect(201);
-    expect(inventoryUser.body.data.role).toBe('staff');
-    expect(inventoryUser.body.data.canManageInventory).toBe(true);
-    createdIds.push(inventoryUser.body.data.id);
+    expect(multiUser.body.data.role).toBe('staff');
+    expect(multiUser.body.data.permissions).toEqual([
+      'inventory',
+      'purchases',
+      'suppliers',
+      'categories',
+      'finance',
+      'staff',
+    ]);
+    expect(multiUser.body.data.canManageInventory).toBe(true);
+    createdIds.push(multiUser.body.data.id);
+    multiStaffId = multiUser.body.data.id;
+    multiStaffAccount = multiUser.body.data.account;
+
+    const partialUser = await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({
+        name: 'E2E Partial Access Staff',
+        permissions: ['purchases', 'finance'],
+      })
+      .expect(201);
+    expect(partialUser.body.data.permissions).toEqual(['purchases', 'finance']);
+    expect(partialUser.body.data.canManageInventory).toBe(false);
+    createdIds.push(partialUser.body.data.id);
 
     const managerUser = await request(server)
       .post('/api/users')
@@ -165,12 +199,58 @@ describe('Auth / Users / Shifts (e2e)', () => {
       .send({ name: 'E2E Second Manager', role: 'manager' })
       .expect(201);
     expect(managerUser.body.data.role).toBe('manager');
+    expect(managerUser.body.data.permissions).toHaveLength(6);
     expect(managerUser.body.data.canManageInventory).toBe(true);
     createdIds.push(managerUser.body.data.id);
 
-    const first = Number(inventoryUser.body.data.account);
+    const first = Number(multiUser.body.data.account);
     const second = Number(managerUser.body.data.account);
     expect(Math.abs(first - second)).toBeGreaterThan(1);
+  });
+
+  it('Staff management 权限可管理员工，但不可创建经理或修改自身权限', async () => {
+    const login = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: multiStaffAccount,
+        password: '12345678',
+        deviceId: 'e2e-staff-management-device',
+        deviceName: 'E2E Staff Management',
+      })
+      .expect(201);
+    const token = login.body.data.accessToken;
+
+    const list = await request(server)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const ids = list.body.data.map((user: { id: number }) => user.id);
+    expect(ids).toContain(multiStaffId);
+
+    const created = await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'E2E Access Clerk', permissions: ['purchases'] })
+      .expect(201);
+    expect(created.body.data.permissions).toEqual(['purchases']);
+    createdIds.push(created.body.data.id);
+
+    await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'E2E Escalated Manager', role: 'manager' })
+      .expect(403);
+
+    await request(server)
+      .patch(`/api/users/${multiStaffId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ permissions: ['finance'] })
+      .expect(403);
+
+    await request(server)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(201);
   });
 
   it('店员用初始密码登录成功且需强制改密', async () => {

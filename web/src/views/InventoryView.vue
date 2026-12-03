@@ -34,10 +34,8 @@ const LOG_TYPE_LABEL: Record<StockLogType, string> = {
 const auth = useAuthStore();
 const router = useRouter();
 
-const isManager = computed(() => auth.role === 'manager');
-const canAdjustStock = computed(
-  () => isManager.value || auth.profile?.canManageInventory === true,
-);
+const canAdjustStock = computed(() => auth.can('inventory'));
+const canPurchase = computed(() => auth.can('purchases'));
 
 const keyword = ref('');
 const lowStockOnly = ref(false);
@@ -76,7 +74,7 @@ const actions = computed<ActionSheetAction[]>(() => {
     list.push({ name: 'Stock in' }, { name: 'Stock out' }, { name: 'Stock check' });
   }
   list.push({ name: 'Stock logs' });
-  if (isManager.value) {
+  if (canPurchase.value) {
     list.push({ name: 'Add to purchase' });
   }
   return list;

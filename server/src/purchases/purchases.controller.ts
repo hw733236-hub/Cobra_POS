@@ -10,14 +10,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { Role } from '@prisma/client';
 import {
   AuthUser,
   CurrentUser,
 } from '../common/decorators/current-user.decorator';
-import { Roles } from '../common/decorators/roles.decorator';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
+import { ModuleAccessGuard } from '../common/guards/module-access.guard';
 import { CreatePurchaseDto } from './dto/create-purchase.dto';
 import { ExportPurchasesDto } from './dto/export-purchases.dto';
 import { QueryPurchasesDto } from './dto/query-purchases.dto';
@@ -25,7 +24,8 @@ import { ReceivePurchaseDto } from './dto/receive-purchase.dto';
 import { PurchasesService } from './purchases.service';
 
 @Controller('purchases')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, ModuleAccessGuard)
+@RequirePermission('purchases')
 export class PurchasesController {
   constructor(private readonly purchasesService: PurchasesService) {}
 
@@ -55,13 +55,11 @@ export class PurchasesController {
   }
 
   @Post()
-  @Roles(Role.manager)
   create(@CurrentUser() user: AuthUser, @Body() dto: CreatePurchaseDto) {
     return this.purchasesService.create(dto, user.id);
   }
 
   @Post(':id/receive')
-  @Roles(Role.manager)
   receive(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: AuthUser,
@@ -71,7 +69,6 @@ export class PurchasesController {
   }
 
   @Post(':id/cancel')
-  @Roles(Role.manager)
   cancel(@Param('id', ParseIntPipe) id: number) {
     return this.purchasesService.cancel(id);
   }

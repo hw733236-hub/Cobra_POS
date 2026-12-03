@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
+import type { PermissionKey } from '@/utils/permissions';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -74,7 +75,7 @@ const routes: RouteRecordRaw[] = [
     path: '/settings/categories',
     name: 'settings-categories',
     component: () => import('@/views/CategoriesView.vue'),
-    meta: { title: 'Categories' },
+    meta: { title: 'Categories', permission: 'categories' },
   },
   {
     path: '/settings/store',
@@ -110,31 +111,31 @@ const routes: RouteRecordRaw[] = [
     path: '/inventory',
     name: 'inventory',
     component: () => import('@/views/InventoryView.vue'),
-    meta: { title: 'Inventory' },
+    meta: { title: 'Inventory', permission: 'inventory' },
   },
   {
     path: '/purchases',
     name: 'purchases',
     component: () => import('@/views/PurchasesView.vue'),
-    meta: { title: 'Purchases' },
+    meta: { title: 'Purchases', permission: 'purchases' },
   },
   {
     path: '/suppliers',
     name: 'suppliers',
     component: () => import('@/views/SuppliersView.vue'),
-    meta: { title: 'Suppliers' },
+    meta: { title: 'Suppliers', permission: 'suppliers' },
   },
   {
     path: '/finance',
     name: 'finance',
     component: () => import('@/views/FinanceView.vue'),
-    meta: { title: 'Finance' },
+    meta: { title: 'Finance', permission: 'finance' },
   },
   {
     path: '/staff',
     name: 'staff',
     component: () => import('@/views/StaffView.vue'),
-    meta: { title: 'Staff' },
+    meta: { title: 'Staff', permission: 'staff' },
   },
   {
     path: '/',
@@ -163,6 +164,14 @@ router.beforeEach((to) => {
   }
   if (auth.isAuthenticated && to.name === 'login') {
     return { name: 'register' };
+  }
+  const permission = to.meta.permission;
+  if (
+    auth.isAuthenticated &&
+    typeof permission === 'string' &&
+    !auth.can(permission as PermissionKey)
+  ) {
+    return { name: 'settings' };
   }
   return true;
 });

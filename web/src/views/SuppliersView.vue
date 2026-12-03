@@ -16,7 +16,7 @@ const PAGE_SIZE = 100;
 
 const router = useRouter();
 const auth = useAuthStore();
-const isManager = computed(() => auth.role === 'manager');
+const canManageSuppliers = computed(() => auth.can('suppliers'));
 
 const keyword = ref('');
 const statusTab = ref<'all' | 'active' | 'inactive'>('all');
@@ -82,7 +82,7 @@ onMounted(() => {
 });
 
 function openActions(item: SupplierDto): void {
-  if (!isManager.value) {
+  if (!canManageSuppliers.value) {
     return;
   }
   selected.value = item;
@@ -179,7 +179,7 @@ function goBack(): void {
         <span>{{ items.length }} vendor(s)</span>
       </div>
       <button
-        v-if="isManager"
+        v-if="canManageSuppliers"
         type="button"
         class="m3-icon-btn"
         aria-label="New supplier"
@@ -248,7 +248,7 @@ function goBack(): void {
             </span>
             <span class="supplier__phone">{{ item.phone || 'No phone' }}</span>
           </span>
-          <span v-if="isManager" class="md-icon supplier__chevron"
+          <span v-if="canManageSuppliers" class="md-icon supplier__chevron"
             >more_horiz</span
           >
         </button>

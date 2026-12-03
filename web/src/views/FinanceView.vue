@@ -58,7 +58,7 @@ const expenseDate = ref('');
 const expenseNote = ref('');
 const expenseLoading = ref(false);
 
-const isManager = computed(() => auth.role === 'manager');
+const canManageFinance = computed(() => auth.can('finance'));
 
 function initDates(): void {
   const now = new Date();
@@ -68,7 +68,7 @@ function initDates(): void {
 }
 
 async function loadAll(): Promise<void> {
-  if (!isManager.value) {
+  if (!canManageFinance.value) {
     loading.value = false;
     return;
   }
@@ -242,7 +242,7 @@ onMounted(() => {
         <span>{{ activeTab === 'balance' ? 'As of ' : '' }}{{ toDate }}</span>
       </div>
       <button
-        v-if="isManager && (income || balance || cashFlow)"
+        v-if="canManageFinance && (income || balance || cashFlow)"
         type="button"
         class="m3-icon-btn"
         aria-label="Export report"
@@ -252,7 +252,7 @@ onMounted(() => {
       </button>
     </header>
 
-    <main v-if="isManager" class="finance__main">
+    <main v-if="canManageFinance" class="finance__main">
       <section class="finance__range-card">
         <label v-if="activeTab !== 'balance'" class="finance__range-field">
           <span>From</span>
@@ -584,9 +584,9 @@ onMounted(() => {
 
     <div v-else class="finance__denied">
       <span class="md-icon finance__denied-icon">lock</span>
-      <h2>Manager access only</h2>
+      <h2>Finance access required</h2>
       <p class="md-support">
-        Ask a manager to sign in to view financial reports.
+        Ask a manager to grant Finance permission to this account.
       </p>
     </div>
 

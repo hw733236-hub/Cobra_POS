@@ -7,6 +7,7 @@ import {
   type SessionDto,
 } from '@/api/auth';
 import { getDeviceId, getDeviceName } from '@/utils/device';
+import { hasPermission, type PermissionKey } from '@/utils/permissions';
 import {
   clearSession,
   readProfile,
@@ -33,6 +34,10 @@ export const useAuthStore = defineStore('auth', {
     mustChangePassword: (state): boolean =>
       state.profile?.mustChangePassword ?? false,
     displayName: (state): string => state.profile?.name ?? '',
+    can:
+      (state) =>
+      (permission: PermissionKey): boolean =>
+        hasPermission(state.profile, permission),
   },
   actions: {
     async login(account: string, password: string, remember = true): Promise<AuthUserDto> {

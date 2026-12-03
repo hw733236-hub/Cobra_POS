@@ -17,6 +17,13 @@ import {
   type UserDto,
 } from '@/api/users';
 import { useAuthStore } from '@/stores/auth';
+import {
+  PERMISSION_KEYS,
+  PERMISSION_OPTIONS,
+  PERMISSION_SHORT_LABELS,
+  permissionsOf,
+  type PermissionKey,
+} from '@/utils/permissions';
 import { matchesStaffQuery } from '@/utils/staff';
 
 const router = useRouter();
@@ -27,14 +34,30 @@ const keyword = ref('');
 const loading = ref(true);
 const showAdd = ref(false);
 const newName = ref('');
-const newInventory = ref(false);
 const newManager = ref(false);
+const editingUser = ref<UserDto | null>(null);
 const saving = ref(false);
+const permissionChecks = ref<Record<PermissionKey, boolean>>(
+  emptyPermissionChecks(),
+);
 
 const showActions = ref(false);
 const activeUser = ref<UserDto | null>(null);
 
-const isManager = computed(() => auth.role === 'manager');
+const canManageStaff = computed(() => auth.can('staff'));
+const canCreateManager = computed(() => auth.role === 'manager');
+const isEditing = computed(() => editingUser.value !== null);
+const editingInitial = computed(
+  () => editingUser.value?.name.charAt(0).toUpperCase() ?? '',
+);
+const sheetTitle = computed(() =>
+  isEditing.value ? 'Edit access' : 'Add staff',
+);
+const sheetSupport = computed(() =>
+  isEditing.value
+    ? 'Choose which modules this staff member can use.'
+    : 'A random 8-digit account and initial password will be generated.',
+);
 const activeCount = computed(
   () => users.value.filter((user) => user.status === 'active').length,
 );
@@ -56,6 +79,7 @@ const actions = computed<ActionSheetAction[]>(() => {
     return [];
   }
   return [
+    { name: 'Edit access' },
     { name: 'Reset password' },
     {
       name:
@@ -65,12 +89,23 @@ const actions = computed<ActionSheetAction[]>(() => {
 });
 
 onMounted(() => {
-  if (isManager.value) {
+  if (canManageStaff.value) {
     void load();
   } else {
     loading.value = false;
   }
 });
+
+function emptyPermissionChecks(): Record<PermissionKey, boolean> {
+  return {
+    inventory: false,
+    purchases: false,
+    suppliers: false,
+    categories: false,
+    finance: false,
+    staff: false,
+  };
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -91,6 +126,10 @@ function roleLabel(user: UserDto): string {
   return user.role === 'manager' ? 'Manager' : 'Staff';
 }
 
+function visiblePermissions(user: UserDto): PermissionKey[] {
+  return user.role === 'manager' ? [] : permissionsOf(user);
+}
+
 function formatDateTime(iso: string | null): string {
   if (!iso) {
     return 'Never';
@@ -104,27 +143,58 @@ function formatDateTime(iso: string | null): string {
 }
 
 function openAdd(): void {
+  editingUser.value = null;
   newName.value = '';
-  newInventory.value = false;
   newManager.value = false;
+  permissionChecks.value = emptyPermissionChecks();
   showAdd.value = true;
 }
 
-function onInventoryChange(event: Event): void {
-  newInventory.value = (event.target as HTMLInputElement).checked;
+function openEditAccess(user: UserDto): void {
+  if (user.role === 'manager') {
+    return;
+  }
+  editingUser.value = user;
+  newName.value = user.name;
+  newManager.value = false;
+  const retained = permissionsOf(user);
+  permissionChecks.value = emptyPermissionChecks();
+  for (const permission of retained) {
+    permissionChecks.value[permission] = true;
+  }
+  showAdd.value = true;
 }
 
-async function onAdd(): Promise<void> {
-  if (!newName.value.trim()) {
+function onPermissionChange(key: PermissionKey, event: Event): void {
+  permissionChecks.value[key] = (event.target as HTMLInputElement).checked;
+}
+
+function selectedPermissions(): PermissionKey[] {
+  return PERMISSION_KEYS.filter((key) => permissionChecks.value[key]);
+}
+
+async function onSave(): Promise<void> {
+  if (!isEditing.value && !newName.value.trim()) {
     showFailToast('Please enter a name');
     return;
   }
   saving.value = true;
   try {
+    if (editingUser.value) {
+      await updateUser(editingUser.value.id, {
+        permissions: selectedPermissions(),
+      });
+      showAdd.value = false;
+      await load();
+      showSuccessToast('Staff access updated');
+      return;
+    }
     const created = await createUser({
       name: newName.value.trim(),
       role: newManager.value ? 'manager' : 'staff',
-      canManageInventory: newManager.value || newInventory.value,
+      permissions: newManager.value
+        ? [...PERMISSION_KEYS]
+        : selectedPermissions(),
     });
     showAdd.value = false;
     await load();
@@ -133,7 +203,7 @@ async function onAdd(): Promise<void> {
       message: `Account: ${created.account}\nInitial password: ${created.initialPassword}`,
     });
   } catch (error) {
-    showFailToast(error instanceof Error ? error.message : 'Create failed');
+    showFailToast(error instanceof Error ? error.message : 'Save failed');
   } finally {
     saving.value = false;
   }
@@ -151,6 +221,10 @@ async function onSelectAction(action: ActionSheetAction): Promise<void> {
   const user = activeUser.value;
   showActions.value = false;
   if (!user) {
+    return;
+  }
+  if (action.name === 'Edit access') {
+    openEditAccess(user);
     return;
   }
   if (action.name === 'Reset password') {
@@ -217,7 +291,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
         <span>{{ users.length }} account(s)</span>
       </div>
       <button
-        v-if="isManager"
+        v-if="canManageStaff"
         type="button"
         class="m3-icon-btn"
         aria-label="Add staff"
@@ -227,7 +301,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
       </button>
     </header>
 
-    <main v-if="isManager" class="staff__main">
+    <main v-if="canManageStaff" class="staff__main">
       <div class="staff__search">
         <span class="md-icon staff__search-icon">search</span>
         <input
@@ -272,10 +346,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
                 {{ roleLabel(user) }}
               </span>
               <span
-                v-if="user.role === 'staff' && user.canManageInventory"
-                class="staff__role staff__role--inventory"
+                v-for="permission in visiblePermissions(user)"
+                :key="permission"
+                class="staff__role staff__role--access"
               >
-                Inventory
+                {{ PERMISSION_SHORT_LABELS[permission] }}
               </span>
             </span>
             <span class="staff__account">{{ user.account }}</span>
@@ -318,18 +393,17 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
     <div v-else class="staff__empty">
       <span class="md-icon staff__empty-icon">lock</span>
-      <h2>Managers only</h2>
-      <p class="md-support">Ask a manager to manage staff accounts.</p>
+      <h2>Staff access required</h2>
+      <p class="md-support">Ask a manager to grant Staff management access.</p>
     </div>
 
     <van-popup v-model:show="showAdd" position="bottom" round>
       <div class="add">
         <span class="add__handle" />
-        <div class="add__title">Add staff</div>
-        <p class="md-support add__support">
-          A random 8-digit account and initial password will be generated.
-        </p>
-        <label class="m3-field add__field">
+        <div class="add__title">{{ sheetTitle }}</div>
+        <p class="md-support add__support">{{ sheetSupport }}</p>
+
+        <label v-if="!isEditing" class="m3-field add__field">
           <span class="m3-field__icon material-symbols-rounded">person</span>
           <span class="m3-field__body">
             <span class="m3-field__label">Staff name</span>
@@ -343,42 +417,58 @@ async function onToggleStatus(user: UserDto): Promise<void> {
           </span>
         </label>
 
+        <div v-else class="add__identity">
+          <span class="add__identity-avatar">
+            {{ editingInitial }}
+          </span>
+          <span class="add__identity-body">
+            <span class="add__identity-name">{{ editingUser?.name }}</span>
+            <span class="add__identity-account">{{ editingUser?.account }}</span>
+          </span>
+        </div>
+
         <section class="add__permissions" aria-labelledby="add-permissions-title">
           <div class="add__permissions-head">
             <span id="add-permissions-title" class="add__permissions-title">
-              Permissions
+              Module access
             </span>
             <span class="add__permissions-optional">Optional</span>
           </div>
 
           <label
+            v-for="option in PERMISSION_OPTIONS"
+            :key="option.key"
             class="add__perm"
-            :class="{ 'add__perm--selected': newManager || newInventory }"
+            :class="{
+              'add__perm--selected':
+                newManager || permissionChecks[option.key],
+            }"
           >
             <span class="add__check">
               <input
                 type="checkbox"
                 class="add__check-input"
-                :checked="newManager || newInventory"
+                :checked="newManager || permissionChecks[option.key]"
                 :disabled="newManager"
-                @change="onInventoryChange"
+                @change="onPermissionChange(option.key, $event)"
               />
               <span class="md-icon add__check-icon">check</span>
             </span>
             <span class="add__perm-body">
-              <span class="add__perm-title">Inventory permission</span>
+              <span class="add__perm-title">{{ option.label }}</span>
               <span class="add__perm-support">
                 {{
                   newManager
                     ? 'Included with manager access'
-                    : 'Stock in, stock out and stock count'
+                    : option.description
                 }}
               </span>
             </span>
           </label>
 
           <label
-            class="add__perm"
+            v-if="canCreateManager && !isEditing"
+            class="add__perm add__perm--manager"
             :class="{ 'add__perm--selected': newManager }"
           >
             <span class="add__check">
@@ -390,9 +480,9 @@ async function onToggleStatus(user: UserDto): Promise<void> {
               <span class="md-icon add__check-icon">check</span>
             </span>
             <span class="add__perm-body">
-              <span class="add__perm-title">Manager permission</span>
+              <span class="add__perm-title">Manager access</span>
               <span class="add__perm-support">
-                Full manager tools, staff and store settings
+                All modules, store settings and staff administration
               </span>
             </span>
           </label>
@@ -410,9 +500,15 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             type="button"
             class="m3-btn m3-btn--filled m3-btn--block"
             :disabled="saving"
-            @click="onAdd"
+            @click="onSave"
           >
-            {{ saving ? 'Creating…' : 'Create account' }}
+            {{
+              saving
+                ? 'Saving…'
+                : isEditing
+                  ? 'Save access'
+                  : 'Create account'
+            }}
           </button>
         </div>
       </div>
@@ -639,10 +735,13 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 .staff__name-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 .staff__name {
+  min-width: 0;
+  max-width: 100%;
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
@@ -666,9 +765,10 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   color: var(--md-on-primary-container);
 }
 
-.staff__role--inventory {
+.staff__role--access {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
+  text-transform: none;
 }
 
 .staff__account {
@@ -779,6 +879,47 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   min-height: 56px;
 }
 
+.add__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+}
+
+.add__identity-avatar {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-shape-full);
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.add__identity-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.add__identity-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.add__identity-account {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
 .add__permissions {
   display: flex;
   flex-direction: column;
@@ -828,6 +969,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     var(--md-primary-container) 58%,
     var(--md-surface-container-low)
   );
+}
+
+.add__perm--manager {
+  margin-top: 6px;
+  border-color: color-mix(in srgb, var(--md-outline) 30%, transparent);
 }
 
 .add__check {

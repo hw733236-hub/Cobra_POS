@@ -6,20 +6,19 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { Role } from '@prisma/client';
-import { Roles } from '../common/decorators/roles.decorator';
+import { RequirePermission } from '../common/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../common/guards/roles.guard';
+import { ModuleAccessGuard } from '../common/guards/module-access.guard';
 import { BalanceSheetDto } from './dto/balance-sheet.dto';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 import { FinanceRangeDto } from './dto/finance-range.dto';
 import { QueryExpensesDto } from './dto/query-expenses.dto';
 import { FinanceService } from './finance.service';
 
-/** 财务三表与费用管理：仅店长可访问 */
+/** 财务三表与费用管理：店长或获得 Finance permission 的员工可访问 */
 @Controller('finance')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.manager)
+@UseGuards(JwtAuthGuard, ModuleAccessGuard)
+@RequirePermission('finance')
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 

@@ -1,4 +1,5 @@
 import http from './http';
+import type { PermissionKey } from '@/utils/permissions';
 
 export type UserRole = 'manager' | 'staff';
 export type UserAccountStatus = 'active' | 'disabled';
@@ -8,6 +9,7 @@ export interface UserDto {
   account: string;
   name: string;
   role: UserRole;
+  permissions: PermissionKey[];
   canManageInventory: boolean;
   status: UserAccountStatus;
   mustChangePassword: boolean;
@@ -25,10 +27,11 @@ export function listUsers(): Promise<UserDto[]> {
   return http.get('/users') as unknown as Promise<UserDto[]>;
 }
 
-/** 新增店员：系统随机生成 8 位账号 + 初始密码（仅店长） */
+/** 新增店员：系统随机生成 8 位账号 + 初始密码（店长或 Staff management 权限） */
 export function createUser(payload: {
   name: string;
   role?: UserRole;
+  permissions?: PermissionKey[];
   canManageInventory?: boolean;
 }): Promise<UserWithPasswordDto> {
   return http.post(
@@ -37,15 +40,20 @@ export function createUser(payload: {
   ) as unknown as Promise<UserWithPasswordDto>;
 }
 
-/** 更新店员姓名 / 启用停用（仅店长） */
+/** 更新店员姓名 / 启用停用 / 模块权限 */
 export function updateUser(
   id: number,
-  payload: { name?: string; status?: UserAccountStatus },
+  payload: {
+    name?: string;
+    status?: UserAccountStatus;
+    permissions?: PermissionKey[];
+    canManageInventory?: boolean;
+  },
 ): Promise<UserDto> {
   return http.patch(`/users/${id}`, payload) as unknown as Promise<UserDto>;
 }
 
-/** 重置密码（仅店长） */
+/** 重置密码（店长或 Staff management 权限） */
 export function resetUserPassword(id: number): Promise<UserWithPasswordDto> {
   return http.post(
     `/users/${id}/reset-password`,

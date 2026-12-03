@@ -10,6 +10,7 @@ import { Prisma, Role, User, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { permissionsFromUser } from '../common/permissions';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
@@ -185,6 +186,7 @@ export class AuthService {
         account: user.account,
         name: user.name,
         role: user.role as Role,
+        permissions: permissionsFromUser(user),
         canManageInventory: user.canManageInventory,
         mustChangePassword: user.mustChangePassword,
       },
