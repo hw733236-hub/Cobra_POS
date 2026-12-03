@@ -35,6 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       account: user.account,
       name: user.name,
       role: user.role,
+      canManageInventory: user.canManageInventory,
       mustChangePassword: user.mustChangePassword,
       sessionId: payload.sid,
     };

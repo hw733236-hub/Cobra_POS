@@ -35,6 +35,9 @@ const auth = useAuthStore();
 const router = useRouter();
 
 const isManager = computed(() => auth.role === 'manager');
+const canAdjustStock = computed(
+  () => isManager.value || auth.profile?.canManageInventory === true,
+);
 
 const keyword = ref('');
 const lowStockOnly = ref(false);
@@ -69,7 +72,7 @@ const logsLoading = ref(false);
 
 const actions = computed<ActionSheetAction[]>(() => {
   const list: ActionSheetAction[] = [];
-  if (isManager.value) {
+  if (canAdjustStock.value) {
     list.push({ name: 'Stock in' }, { name: 'Stock out' }, { name: 'Stock check' });
   }
   list.push({ name: 'Stock logs' });

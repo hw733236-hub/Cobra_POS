@@ -132,19 +132,45 @@ describe('Auth / Users / Shifts (e2e)', () => {
     });
   });
 
-  it('店长新增店员：8 位数字账号 + 初始密码 + 需改密', async () => {
+  it('店长新增店员：随机 8 位账号 + 初始密码 + 需改密', async () => {
     const res = await request(server)
       .post('/api/users')
       .set('Authorization', `Bearer ${managerToken}`)
       .send({ name: 'E2E Staff' })
       .expect(201);
     expect(res.body.data.account).toMatch(/^\d{8}$/);
+    expect(res.body.data.account).not.toBe('10000002');
     expect(res.body.data.initialPassword).toBe('12345678');
     expect(res.body.data.mustChangePassword).toBe(true);
     expect(res.body.data.role).toBe('staff');
+    expect(res.body.data.canManageInventory).toBe(false);
     staffId = res.body.data.id;
     staffAccount = res.body.data.account;
     createdIds.push(staffId);
+  });
+
+  it('新增员工可授予库存权限或经理权限，账号随机不连续', async () => {
+    const inventoryUser = await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ name: 'E2E Inventory Staff', canManageInventory: true })
+      .expect(201);
+    expect(inventoryUser.body.data.role).toBe('staff');
+    expect(inventoryUser.body.data.canManageInventory).toBe(true);
+    createdIds.push(inventoryUser.body.data.id);
+
+    const managerUser = await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ name: 'E2E Second Manager', role: 'manager' })
+      .expect(201);
+    expect(managerUser.body.data.role).toBe('manager');
+    expect(managerUser.body.data.canManageInventory).toBe(true);
+    createdIds.push(managerUser.body.data.id);
+
+    const first = Number(inventoryUser.body.data.account);
+    const second = Number(managerUser.body.data.account);
+    expect(Math.abs(first - second)).toBeGreaterThan(1);
   });
 
   it('店员用初始密码登录成功且需强制改密', async () => {

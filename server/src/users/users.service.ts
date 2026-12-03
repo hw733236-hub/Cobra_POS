@@ -4,15 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Role, User, UserStatus } from '@prisma/client';
+import { Prisma, Role, User, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomInt } from 'crypto';
 import { INITIAL_PASSWORD } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
-/** 店员账号从 10000002 起（10000001 保留给店长） */
-const STAFF_ACCOUNT_START = 10000002;
+/** 8 位员工号随机区间：10000000–99999999 */
+const ACCOUNT_MIN = 10000000;
+const ACCOUNT_MAX = 100000000;
+const ACCOUNT_ATTEMPTS = 20;
 
 @Injectable()
 export class UsersService {
@@ -24,18 +27,35 @@ export class UsersService {
   }
 
   async create(dto: CreateUserDto) {
-    const account = await this.generateAccount();
+    const role = dto.role ?? Role.staff;
     const passwordHash = await bcrypt.hash(INITIAL_PASSWORD, 10);
-    const user = await this.prisma.user.create({
-      data: {
-        account,
-        name: dto.name,
-        passwordHash,
-        role: Role.staff,
-        mustChangePassword: true,
-      },
-    });
-    return { ...this.toView(user), initialPassword: INITIAL_PASSWORD };
+    for (let attempt = 0; attempt < ACCOUNT_ATTEMPTS; attempt += 1) {
+      const account = await this.generateAccount();
+      try {
+        const user = await this.prisma.user.create({
+          data: {
+            account,
+            name: dto.name,
+            passwordHash,
+            role,
+            canManageInventory:
+              role === Role.manager || dto.canManageInventory === true,
+            mustChangePassword: true,
+          },
+        });
+        return { ...this.toView(user), initialPassword: INITIAL_PASSWORD };
+      } catch (error) {
+        // 并发创建时随机员工号可能撞车，换一个再试。
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new ConflictException('无法生成唯一员工号，请重试');
   }
 
   async update(id: number, dto: UpdateUserDto) {
@@ -66,17 +86,19 @@ export class UsersService {
     return { ...this.toView(user), initialPassword: INITIAL_PASSWORD };
   }
 
-  /** 生成未占用的 8 位数字账号 */
+  /** 生成未占用的随机 8 位数字账号 */
   private async generateAccount(): Promise<string> {
-    const rows = await this.prisma.user.findMany({ select: { account: true } });
-    const used = new Set(rows.map((r) => r.account));
-    for (let i = STAFF_ACCOUNT_START; i <= 99999999; i += 1) {
-      const candidate = String(i);
-      if (!used.has(candidate)) {
+    for (let attempt = 0; attempt < ACCOUNT_ATTEMPTS; attempt += 1) {
+      const candidate = String(randomInt(ACCOUNT_MIN, ACCOUNT_MAX));
+      const existing = await this.prisma.user.findUnique({
+        where: { account: candidate },
+        select: { id: true },
+      });
+      if (!existing) {
         return candidate;
       }
     }
-    throw new ConflictException('8 位账号已用尽');
+    throw new ConflictException('无法生成唯一员工号，请重试');
   }
 
   private toView(user: User) {
@@ -85,6 +107,7 @@ export class UsersService {
       account: user.account,
       name: user.name,
       role: user.role,
+      canManageInventory: user.canManageInventory,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
       lastLoginAt: user.lastLoginAt,

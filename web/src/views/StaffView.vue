@@ -27,6 +27,8 @@ const keyword = ref('');
 const loading = ref(true);
 const showAdd = ref(false);
 const newName = ref('');
+const newInventory = ref(false);
+const newManager = ref(false);
 const saving = ref(false);
 
 const showActions = ref(false);
@@ -103,7 +105,13 @@ function formatDateTime(iso: string | null): string {
 
 function openAdd(): void {
   newName.value = '';
+  newInventory.value = false;
+  newManager.value = false;
   showAdd.value = true;
+}
+
+function onInventoryChange(event: Event): void {
+  newInventory.value = (event.target as HTMLInputElement).checked;
 }
 
 async function onAdd(): Promise<void> {
@@ -113,7 +121,11 @@ async function onAdd(): Promise<void> {
   }
   saving.value = true;
   try {
-    const created = await createUser(newName.value.trim());
+    const created = await createUser({
+      name: newName.value.trim(),
+      role: newManager.value ? 'manager' : 'staff',
+      canManageInventory: newManager.value || newInventory.value,
+    });
     showAdd.value = false;
     await load();
     showDialog({
@@ -259,6 +271,12 @@ async function onToggleStatus(user: UserDto): Promise<void> {
               >
                 {{ roleLabel(user) }}
               </span>
+              <span
+                v-if="user.role === 'staff' && user.canManageInventory"
+                class="staff__role staff__role--inventory"
+              >
+                Inventory
+              </span>
             </span>
             <span class="staff__account">{{ user.account }}</span>
             <span class="staff__login">
@@ -309,7 +327,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
         <span class="add__handle" />
         <div class="add__title">Add staff</div>
         <p class="md-support add__support">
-          An 8-digit account and initial password will be generated.
+          A random 8-digit account and initial password will be generated.
         </p>
         <label class="m3-field add__field">
           <span class="m3-field__icon material-symbols-rounded">person</span>
@@ -324,6 +342,62 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             />
           </span>
         </label>
+
+        <section class="add__permissions" aria-labelledby="add-permissions-title">
+          <div class="add__permissions-head">
+            <span id="add-permissions-title" class="add__permissions-title">
+              Permissions
+            </span>
+            <span class="add__permissions-optional">Optional</span>
+          </div>
+
+          <label
+            class="add__perm"
+            :class="{ 'add__perm--selected': newManager || newInventory }"
+          >
+            <span class="add__check">
+              <input
+                type="checkbox"
+                class="add__check-input"
+                :checked="newManager || newInventory"
+                :disabled="newManager"
+                @change="onInventoryChange"
+              />
+              <span class="md-icon add__check-icon">check</span>
+            </span>
+            <span class="add__perm-body">
+              <span class="add__perm-title">Inventory permission</span>
+              <span class="add__perm-support">
+                {{
+                  newManager
+                    ? 'Included with manager access'
+                    : 'Stock in, stock out and stock count'
+                }}
+              </span>
+            </span>
+          </label>
+
+          <label
+            class="add__perm"
+            :class="{ 'add__perm--selected': newManager }"
+          >
+            <span class="add__check">
+              <input
+                v-model="newManager"
+                type="checkbox"
+                class="add__check-input"
+              />
+              <span class="md-icon add__check-icon">check</span>
+            </span>
+            <span class="add__perm-body">
+              <span class="add__perm-title">Manager permission</span>
+              <span class="add__perm-support">
+                Full manager tools, staff and store settings
+              </span>
+            </span>
+          </label>
+        </section>
+
         <div class="add__actions">
           <button
             type="button"
@@ -592,6 +666,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   color: var(--md-on-primary-container);
 }
 
+.staff__role--inventory {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
 .staff__account {
   color: var(--md-on-surface-variant);
   font-size: 12px;
@@ -668,7 +747,10 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 }
 
 .add {
+  max-height: calc(100dvh - 24px);
   padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .add__handle {
@@ -695,6 +777,133 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   margin: 0;
   padding: 0 16px;
   min-height: 56px;
+}
+
+.add__permissions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.add__permissions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.add__permissions-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.add__permissions-optional {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.add__perm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.add__perm:hover {
+  background: var(--md-surface-container);
+}
+
+.add__perm--selected {
+  border-color: color-mix(in srgb, var(--md-primary) 38%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--md-primary-container) 58%,
+    var(--md-surface-container-low)
+  );
+}
+
+.add__check {
+  position: relative;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+}
+
+.add__check-input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 2px solid var(--md-outline);
+  border-radius: 7px;
+  outline: 0;
+  background: var(--md-surface);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.add__check-input:checked {
+  border-color: var(--md-primary);
+  background: var(--md-primary);
+}
+
+.add__check-input:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+.add__check-input:disabled {
+  border-color: color-mix(in srgb, var(--md-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--md-primary) 72%, transparent);
+  cursor: default;
+}
+
+.add__check-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-on-primary);
+  font-size: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.add__check-input:checked + .add__check-icon {
+  opacity: 1;
+}
+
+.add__perm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.add__perm-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.add__perm-support {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .add__actions {

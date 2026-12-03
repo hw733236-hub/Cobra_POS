@@ -185,6 +185,7 @@ export class AuthService {
         account: user.account,
         name: user.name,
         role: user.role as Role,
+        canManageInventory: user.canManageInventory,
         mustChangePassword: user.mustChangePassword,
       },
     };

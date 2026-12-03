@@ -6,6 +6,8 @@ export interface AuthUser {
   account: string;
   name: string;
   role: Role;
+  /** 是否被授权管理库存（入库 / 出库 / 盘点） */
+  canManageInventory: boolean;
   mustChangePassword: boolean;
   /** 当前请求 token 绑定的活动会话标识 */
   sessionId: string;

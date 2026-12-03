@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
-import Vant from 'vant';
+import Vant, { Locale } from 'vant';
+import enUS from 'vant/es/locale/lang/en-US';
 import 'vant/lib/index.css';
 
 import App from './App.vue';
@@ -11,6 +12,9 @@ import './styles/global.css';
 
 const app = createApp(App);
 const pinia = createPinia();
+
+// 界面语言统一为英文（Vant 弹窗按钮、空态等默认文案）
+Locale.use('en-US', enUS);
 
 app.use(pinia);
 app.use(router);

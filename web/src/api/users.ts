@@ -8,6 +8,7 @@ export interface UserDto {
   account: string;
   name: string;
   role: UserRole;
+  canManageInventory: boolean;
   status: UserAccountStatus;
   mustChangePassword: boolean;
   lastLoginAt: string | null;
@@ -24,9 +25,16 @@ export function listUsers(): Promise<UserDto[]> {
   return http.get('/users') as unknown as Promise<UserDto[]>;
 }
 
-/** 新增店员：系统生成 8 位账号 + 初始密码（仅店长） */
-export function createUser(name: string): Promise<UserWithPasswordDto> {
-  return http.post('/users', { name }) as unknown as Promise<UserWithPasswordDto>;
+/** 新增店员：系统随机生成 8 位账号 + 初始密码（仅店长） */
+export function createUser(payload: {
+  name: string;
+  role?: UserRole;
+  canManageInventory?: boolean;
+}): Promise<UserWithPasswordDto> {
+  return http.post(
+    '/users',
+    payload,
+  ) as unknown as Promise<UserWithPasswordDto>;
 }
 
 /** 更新店员姓名 / 启用停用（仅店长） */

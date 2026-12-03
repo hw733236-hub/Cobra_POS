@@ -13,9 +13,12 @@ const MANAGER_ACCOUNT = '90000008';
 const MANAGER_PASSWORD = 'Manager123';
 const STAFF_ACCOUNT = '90000009';
 const STAFF_PASSWORD = 'Staff1234';
+const INVENTORY_STAFF_ACCOUNT = '90000012';
+const INVENTORY_STAFF_PASSWORD = 'Stock1234';
 
 const P1_BARCODE = '9000000000030';
 const P2_BARCODE = '9000000000031';
+const P3_BARCODE = '9000000000032';
 
 describe('Inventory (e2e)', () => {
   let app: INestApplication;
@@ -23,6 +26,7 @@ describe('Inventory (e2e)', () => {
   let server: any;
   let managerToken: string;
   let staffToken: string;
+  let inventoryStaffToken: string;
   const createdUserIds: number[] = [];
   const createdCategoryIds: number[] = [];
   const createdProductIds: number[] = [];
@@ -32,6 +36,7 @@ describe('Inventory (e2e)', () => {
 
   let p1: number; // 正常库存商品
   let p2: number; // 低于安全库存商品
+  let p3: number; // 库存权限店员操作商品
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -50,6 +55,7 @@ describe('Inventory (e2e)', () => {
 
     const managerHash = await bcrypt.hash(MANAGER_PASSWORD, 10);
     const staffHash = await bcrypt.hash(STAFF_PASSWORD, 10);
+    const inventoryStaffHash = await bcrypt.hash(INVENTORY_STAFF_PASSWORD, 10);
 
     const manager = await prisma.user.upsert({
       where: { account: MANAGER_ACCOUNT },
@@ -58,6 +64,7 @@ describe('Inventory (e2e)', () => {
         mustChangePassword: false,
         status: UserStatus.active,
         role: Role.manager,
+        canManageInventory: true,
       },
       create: {
         account: MANAGER_ACCOUNT,
@@ -65,6 +72,7 @@ describe('Inventory (e2e)', () => {
         passwordHash: managerHash,
         mustChangePassword: false,
         role: Role.manager,
+        canManageInventory: true,
       },
     });
     const staff = await prisma.user.upsert({
@@ -74,6 +82,7 @@ describe('Inventory (e2e)', () => {
         mustChangePassword: false,
         status: UserStatus.active,
         role: Role.staff,
+        canManageInventory: false,
       },
       create: {
         account: STAFF_ACCOUNT,
@@ -81,9 +90,28 @@ describe('Inventory (e2e)', () => {
         passwordHash: staffHash,
         mustChangePassword: false,
         role: Role.staff,
+        canManageInventory: false,
       },
     });
-    createdUserIds.push(manager.id, staff.id);
+    const inventoryStaff = await prisma.user.upsert({
+      where: { account: INVENTORY_STAFF_ACCOUNT },
+      update: {
+        passwordHash: inventoryStaffHash,
+        mustChangePassword: false,
+        status: UserStatus.active,
+        role: Role.staff,
+        canManageInventory: true,
+      },
+      create: {
+        account: INVENTORY_STAFF_ACCOUNT,
+        name: 'E2E P1-1 Inventory Staff',
+        passwordHash: inventoryStaffHash,
+        mustChangePassword: false,
+        role: Role.staff,
+        canManageInventory: true,
+      },
+    });
+    createdUserIds.push(manager.id, staff.id, inventoryStaff.id);
 
     const managerLogin = await request(server)
       .post('/api/auth/login')
@@ -96,6 +124,16 @@ describe('Inventory (e2e)', () => {
       .send({ account: STAFF_ACCOUNT, password: STAFF_PASSWORD })
       .expect(201);
     staffToken = staffLogin.body.data.accessToken;
+
+    const inventoryStaffLogin = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: INVENTORY_STAFF_ACCOUNT,
+        password: INVENTORY_STAFF_PASSWORD,
+      })
+      .expect(201);
+    inventoryStaffToken = inventoryStaffLogin.body.data.accessToken;
+    expect(inventoryStaffLogin.body.data.user.canManageInventory).toBe(true);
 
     await request(server)
       .post('/api/shifts/start')
@@ -146,6 +184,22 @@ describe('Inventory (e2e)', () => {
       .expect(201);
     p2 = low.body.data.id;
     createdProductIds.push(p2);
+
+    const permissionProduct = await request(server)
+      .post('/api/products')
+      .set(auth(managerToken))
+      .send({
+        name: 'E2E Inventory Permission',
+        categoryId: category.body.data.id,
+        priceFen: 2000,
+        costFen: 800,
+        stock: 10,
+        safetyStock: 2,
+        barcode: P3_BARCODE,
+      })
+      .expect(201);
+    p3 = permissionProduct.body.data.id;
+    createdProductIds.push(p3);
   });
 
   afterAll(async () => {
@@ -257,6 +311,18 @@ describe('Inventory (e2e)', () => {
         .set(auth(staffToken))
         .send({ productId: p1, qty: 1 })
         .expect(403);
+    });
+
+    it('授予 Inventory permission 的店员可入库', async () => {
+      const res = await request(server)
+        .post('/api/inventory/in')
+        .set(auth(inventoryStaffToken))
+        .send({ productId: p3, qty: 1, costFen: 900 })
+        .expect(201);
+
+      expect(res.body.data.product.stock).toBe(11);
+      expect(res.body.data.product.costFen).toBe(900);
+      expect(res.body.data.log.operatorId).toBeDefined();
     });
 
     it('未携带 token 返回 401', async () => {

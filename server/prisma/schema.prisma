@@ -74,6 +74,7 @@ model User {
   passwordHash       String     @map("password_hash") @db.VarChar(100)
   mustChangePassword Boolean    @default(true) @map("must_change_password")
   role               Role       @default(staff)
+  canManageInventory Boolean    @default(false) @map("can_manage_inventory")
   status             UserStatus @default(active)
   lastLoginAt        DateTime?  @map("last_login_at")
   activeSessionId    String?    @map("active_session_id") @db.VarChar(64)

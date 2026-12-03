@@ -13,6 +13,7 @@ export interface AuthUserDto {
   account: string;
   name: string;
   role: 'manager' | 'staff';
+  canManageInventory: boolean;
   mustChangePassword: boolean;
 }
 
