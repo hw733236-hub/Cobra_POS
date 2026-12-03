@@ -14,8 +14,10 @@ const emit = defineEmits<{
 const regionId = 'cobra-barcode-region';
 const DEFAULT_HINT = 'Fill the frame with the whole barcode.';
 const SLOW_HINT =
-  'Still looking — move a little closer and fill the frame with the barcode.';
+  'Still looking — tap the picture to refocus, or step back a little.';
 const hint = ref(DEFAULT_HINT);
+const torchOn = ref(false);
+const torchSupported = ref(false);
 let scanner: Html5Qrcode | null = null;
 let hintTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -23,6 +25,73 @@ function clearHintTimer(): void {
   if (hintTimer !== null) {
     clearTimeout(hintTimer);
     hintTimer = null;
+  }
+}
+
+function currentVideo(): HTMLVideoElement | null {
+  return document.querySelector<HTMLVideoElement>(`#${regionId} video`);
+}
+
+function currentTrack(): MediaStreamTrack | null {
+  const stream = currentVideo()?.srcObject;
+  if (!(stream instanceof MediaStream)) {
+    return null;
+  }
+  return stream.getVideoTracks()[0] ?? null;
+}
+
+async function applyAdvanced(
+  track: MediaStreamTrack,
+  constraint: Record<string, unknown>,
+): Promise<boolean> {
+  try {
+    await track.applyConstraints({
+      advanced: [constraint],
+    } as unknown as MediaTrackConstraints);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 手机相机默认常常是「对不上焦」的固定焦距，这里显式打开连续对焦
+async function tuneCamera(): Promise<void> {
+  const track = currentTrack();
+  if (!track) {
+    return;
+  }
+  const caps = (track.getCapabilities?.() ?? {}) as Record<string, unknown>;
+  const focusModes = Array.isArray(caps.focusMode)
+    ? (caps.focusMode as unknown[]).map(String)
+    : [];
+  // 不同机型暴露的值不一样，按可靠度依次尝试
+  for (const mode of ['continuous', 'continuous-video', 'single-shot']) {
+    if (focusModes.includes(mode) && (await applyAdvanced(track, { focusMode: mode }))) {
+      break;
+    }
+  }
+  torchSupported.value = Boolean(caps.torch);
+}
+
+async function refocus(): Promise<void> {
+  const track = currentTrack();
+  if (!track) {
+    return;
+  }
+  await applyAdvanced(track, { focusMode: 'single-shot' });
+  await applyAdvanced(track, { focusMode: 'continuous' });
+}
+
+async function toggleTorch(): Promise<void> {
+  const track = currentTrack();
+  if (!track) {
+    return;
+  }
+  const next = !torchOn.value;
+  const ok = await applyAdvanced(track, { torch: next });
+  torchOn.value = ok ? next : false;
+  if (!ok) {
+    torchSupported.value = false;
   }
 }
 
@@ -110,7 +179,12 @@ async function start(): Promise<void> {
     });
     scanner = instance;
     await instance.start(
-      { facingMode: 'environment' },
+      {
+        facingMode: { ideal: 'environment' },
+        // 高分辨率是远处能解出细条码的前提，扫码库只在框内取像素
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
       {
         fps: 12,
         // 商品条码比二维码宽，扫描框必须覆盖整条码，否则解不出来
@@ -128,6 +202,7 @@ async function start(): Promise<void> {
       },
       () => undefined,
     );
+    await tuneCamera();
     // 一直解不出来时给个提示，避免弹层看起来毫无反应
     clearHintTimer();
     hintTimer = setTimeout(() => {
@@ -150,6 +225,8 @@ async function start(): Promise<void> {
 async function stop(): Promise<void> {
   clearHintTimer();
   hint.value = DEFAULT_HINT;
+  torchOn.value = false;
+  torchSupported.value = false;
   const instance = scanner;
   if (!instance) {
     return;
@@ -195,14 +272,24 @@ onBeforeUnmount(() => {
   >
     <div class="scanner__title">Scan barcode</div>
     <p class="scanner__hint">{{ hint }}</p>
-    <div :id="regionId" class="scanner__region"></div>
-    <button
-      type="button"
-      class="m3-btn m3-btn--outlined m3-btn--block scanner__cancel"
-      @click="close"
-    >
-      Cancel
-    </button>
+    <div :id="regionId" class="scanner__region" @click="refocus"></div>
+    <div class="scanner__actions">
+      <button
+        v-if="torchSupported"
+        type="button"
+        class="m3-btn m3-btn--tonal scanner__action"
+        @click="toggleTorch"
+      >
+        {{ torchOn ? 'Light off' : 'Light on' }}
+      </button>
+      <button
+        type="button"
+        class="m3-btn m3-btn--outlined scanner__action"
+        @click="close"
+      >
+        Cancel
+      </button>
+    </div>
   </van-popup>
 </template>
 
@@ -225,11 +312,18 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 220px;
   overflow: hidden;
+  cursor: pointer;
   background: #000;
   border-radius: 8px;
 }
 
-.scanner__cancel {
+.scanner__actions {
+  display: flex;
+  gap: 12px;
   margin-top: 12px;
+}
+
+.scanner__action {
+  flex: 1;
 }
 </style>
