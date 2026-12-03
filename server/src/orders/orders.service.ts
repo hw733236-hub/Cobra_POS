@@ -8,6 +8,7 @@ import {
   OrderStatus,
   PayChannel,
   Prisma,
+  RefundMethod,
   ShiftStatus,
   StockLogType,
 } from '@prisma/client';
@@ -163,7 +164,7 @@ export class OrdersService {
   /**
    * 整单退款（仅店长）：事务内先以 `status=completed` 条件抢占退款，
    * 防止并发重复退款；默认按明细回补库存并写 `refund_in` 流水。
-   * 退款后订单状态置 `refunded`，班次汇总按原班次自动扣减现金应收。
+   * 退款金额固定为订单应收金额，退款路径决定是否抵减当班现金。
    */
   async refund(id: number, userId: number, dto: RefundOrderDto) {
     const reason = dto.reason.trim();
@@ -183,6 +184,11 @@ export class OrdersService {
       if (order.status === OrderStatus.refunded) {
         throw new ConflictException('订单已退款');
       }
+      const refundMethod =
+        dto.refundMethod ??
+        (order.payChannel === PayChannel.cash
+          ? RefundMethod.cash
+          : RefundMethod.bank);
 
       // 条件更新同时充当退款占位，重复请求只有一个能成功
       const claimed = await tx.order.updateMany({
@@ -192,6 +198,8 @@ export class OrdersService {
           refundedAt: new Date(),
           refundReason: reason,
           refundedBy: userId,
+          refundedFen: order.payableFen,
+          refundMethod,
           restocked: restock,
         },
       });

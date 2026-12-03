@@ -175,6 +175,8 @@ describe('Finance (e2e)', () => {
         refundedAt: new Date(2020, 0, 15, 11, 0, 0),
         refundReason: 'E2E finance refund',
         refundedBy: managerId,
+        refundedFen: PRICE_FEN,
+        refundMethod: 'cash',
         restocked: true,
         items: {
           create: [

@@ -53,6 +53,11 @@ enum OrderStatus {
   refunded
 }
 
+enum RefundMethod {
+  cash
+  bank
+}
+
 // 门店（单条配置记录）
 model Store {
   id            Int     @id @default(autoincrement())
@@ -68,26 +73,26 @@ model Store {
 
 // 用户（店长唯一 + 店员）
 model User {
-  id                 Int        @id @default(autoincrement())
-  account            String     @unique @db.VarChar(8)
-  name               String     @db.VarChar(40)
-  passwordHash       String     @map("password_hash") @db.VarChar(100)
-  mustChangePassword Boolean    @default(true) @map("must_change_password")
-  role               Role       @default(staff)
-  canManageInventory Boolean    @default(false) @map("can_manage_inventory")
-  canManagePurchases Boolean    @default(false) @map("can_manage_purchases")
-  canManageSuppliers Boolean    @default(false) @map("can_manage_suppliers")
-  canManageCategories Boolean   @default(false) @map("can_manage_categories")
-  canManageFinance   Boolean    @default(false) @map("can_manage_finance")
-  canManageStaff     Boolean    @default(false) @map("can_manage_staff")
-  status             UserStatus @default(active)
-  lastLoginAt        DateTime?  @map("last_login_at")
-  activeSessionId    String?    @map("active_session_id") @db.VarChar(64)
-  activeDeviceId     String?    @map("active_device_id") @db.VarChar(64)
-  activeDeviceName   String?    @map("active_device_name") @db.VarChar(120)
-  activeSessionAt    DateTime?  @map("active_session_at")
-  createdAt          DateTime   @default(now()) @map("created_at")
-  updatedAt          DateTime   @updatedAt @map("updated_at")
+  id                  Int        @id @default(autoincrement())
+  account             String     @unique @db.VarChar(8)
+  name                String     @db.VarChar(40)
+  passwordHash        String     @map("password_hash") @db.VarChar(100)
+  mustChangePassword  Boolean    @default(true) @map("must_change_password")
+  role                Role       @default(staff)
+  canManageInventory  Boolean    @default(false) @map("can_manage_inventory")
+  canManagePurchases  Boolean    @default(false) @map("can_manage_purchases")
+  canManageSuppliers  Boolean    @default(false) @map("can_manage_suppliers")
+  canManageCategories Boolean    @default(false) @map("can_manage_categories")
+  canManageFinance    Boolean    @default(false) @map("can_manage_finance")
+  canManageStaff      Boolean    @default(false) @map("can_manage_staff")
+  status              UserStatus @default(active)
+  lastLoginAt         DateTime?  @map("last_login_at")
+  activeSessionId     String?    @map("active_session_id") @db.VarChar(64)
+  activeDeviceId      String?    @map("active_device_id") @db.VarChar(64)
+  activeDeviceName    String?    @map("active_device_name") @db.VarChar(120)
+  activeSessionAt     DateTime?  @map("active_session_at")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
 
   shifts    Shift[]
   orders    Order[]         @relation("OrderCreator")
@@ -228,22 +233,24 @@ model StockLog {
 
 // 订单
 model Order {
-  id            Int         @id @default(autoincrement())
-  orderNo       String      @unique @map("order_no") @db.VarChar(32)
-  userId        Int         @map("user_id")
-  shiftId       Int?        @map("shift_id")
-  subtotalFen   Int         @map("subtotal_fen")
-  discountFen   Int         @default(0) @map("discount_fen")
-  payableFen    Int         @map("payable_fen")
-  payChannel    PayChannel  @map("pay_channel")
-  proofUrl      String?     @map("proof_url") @db.VarChar(255)
-  status        OrderStatus @default(completed)
-  clientOrderNo String      @unique @map("client_order_no") @db.VarChar(64)
-  createdAt     DateTime    @default(now()) @map("created_at")
-  syncedAt      DateTime?   @map("synced_at")
-  refundedAt    DateTime?   @map("refunded_at")
-  refundReason  String?     @map("refund_reason") @db.VarChar(255)
-  refundedBy    Int?        @map("refunded_by")
+  id            Int           @id @default(autoincrement())
+  orderNo       String        @unique @map("order_no") @db.VarChar(32)
+  userId        Int           @map("user_id")
+  shiftId       Int?          @map("shift_id")
+  subtotalFen   Int           @map("subtotal_fen")
+  discountFen   Int           @default(0) @map("discount_fen")
+  payableFen    Int           @map("payable_fen")
+  payChannel    PayChannel    @map("pay_channel")
+  proofUrl      String?       @map("proof_url") @db.VarChar(255)
+  status        OrderStatus   @default(completed)
+  clientOrderNo String        @unique @map("client_order_no") @db.VarChar(64)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  syncedAt      DateTime?     @map("synced_at")
+  refundedAt    DateTime?     @map("refunded_at")
+  refundReason  String?       @map("refund_reason") @db.VarChar(255)
+  refundedBy    Int?          @map("refunded_by")
+  refundedFen   Int           @default(0) @map("refunded_fen")
+  refundMethod  RefundMethod? @map("refund_method")
   restocked     Boolean?
 
   user           User        @relation("OrderCreator", fields: [userId], references: [id])

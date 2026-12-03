@@ -64,7 +64,7 @@
 
 **口径与限制**
 
-- 本期按 PRD 4.6 / 4.15 实现**整单退款**：PRD 只定义“退款后状态置已退款”，未要求部分金额退款；如需部分退款，需新增 `refundedFen` / `partially_refunded` 状态，并把班次汇总改为按退款金额累加，留待后续。
+- 本期按 PRD 4.6 / 4.15 实现**整单退款**：PRD 只定义“退款后状态置已退款”，未要求部分金额退款。已新增 `refundedFen` / `refundMethod` 记录全额与退款路径；如需部分退款，仍需新增 `partially_refunded` 状态、部分金额校验，并把班次汇总改为按实际退款金额累加，留待后续。
 - 三方渠道（Kpay / Wave / Trusty）不调用真实退款接口，由店长线下退款后在系统标记；现金退款进入班次对账。
 - 若订单所属班次已 `closed` 后再退款，已落库的闭班汇总不会回溯重写；订单详情保留退款审计，需按异常订单人工对账。
 
@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 - 证书、私钥和导出的 CA/描述文件均在 `.gitignore`；更换 Wi-Fi 或 IP 后重跑脚本再重启 HTTPS dev server。
 
 # 变更日志
+
+- **退款金额与退款路径**：退款保持整单全额，新增 `Order.refundedFen`（`refunded_fen`，默认 0）记录实际退款金额，新增 `RefundMethod { cash, bank }` 与 `Order.refundMethod`（`refund_method`，可空枚举）；迁移 `6_add_refund_amount_method` 已将历史退款订单回填为 `refundedFen=payableFen`、`refundMethod=cash`。`POST /api/orders/:id/refund` 接收可选 `refundMethod`，未传时现金订单默认 `cash`、其他渠道默认 `bank`，非法值返回 400；退款事务内写入金额与路径。班次汇总 `refundFen` 统计全部退款，`cashRefundFen` 只统计 `refundMethod=cash` 的退款，`expectedCashFen = 现金收款 − 现金退款`，银行退款不再抵减钱箱；财务三表统一改用 `refundedFen` 作为退款金额。前端订单详情退款卡展示 `Refund amount` / `Refund method`，退款弹层新增 `Cash`（`From the cash drawer`）与 `Bank transfer`（`Outside the cash drawer`）两张可选卡片，默认按订单原收款渠道，确认文案包含金额和路径；新增 `web/src/utils/refund.ts`。验证：后端 e2e **135/135**、前端单测 12 文件 **53/53**、前后端构建通过（PWA 71 项 2452.54 KiB）；Playwright 实测银行退款弹层与详情、API 现金退款、1280×900 深色弹层，金额与路径均正确、控制台无错误。限制：本期仍为整单退款，不提供部分退款金额输入；财务分渠道退款仍按订单原收款渠道归类，未按 `cash / bank` 拆分。
 
 - **手机扫码显式请求相机权限**：`cameraEnvironmentError` 不再因 `isSecureContext=false` 提前拦截，只要存在 `navigator.mediaDevices.getUserMedia` 就继续；`BarcodeScanner` 在启动扫码库前先调用 `getUserMedia({ facingMode: { ideal: 'environment' } })` 触发手机相机授权，`OverconstrainedError` 时回退默认摄像头，授权成功后停止临时轨道再交给 `html5-qrcode` 持续取流；扫码弹层新增 `Allow Camera when your phone asks.`，拒绝权限提示改为 `Allow Camera for Cobra POS in your browser or phone settings`。验证：前端单测 **51/51**、`npm run build` 通过（PWA 71 项 2449.62 KiB）；Playwright 在 390×844 实测 HTTP 5173 无 `getUserMedia`（提示 HTTPS、请求次数 0），HTTPS 5174 显式请求相机 2 次后出现扫描 video、无报错；模拟 `NotAllowedError` 时请求 1 次、扫描不启动并显示权限提示。限制：现代手机浏览器在 HTTP 下不暴露相机 API，必须使用 HTTPS 5174 并信任本地 CA。
 

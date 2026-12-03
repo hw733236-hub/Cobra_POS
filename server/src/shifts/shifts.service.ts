@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus, PayChannel, Shift, ShiftStatus } from '@prisma/client';
+import { OrderStatus, PayChannel, RefundMethod, Shift, ShiftStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EndShiftDto } from './dto/end-shift.dto';
 
@@ -84,8 +84,8 @@ export class ShiftsService {
   }
 
   /**
-   * 按收款渠道汇总当前班次：各渠道收款与笔数、退款（含现金退款）与合计。
-   * `expectedCashFen` = 现金收款 − 现金退款，供交班现金清点比对。
+   * 按收款渠道汇总当前班次：各渠道收款与笔数、退款与合计。
+   * 只有现金退款抵减 `expectedCashFen`；银行退款只计入退款总额。
    */
   private async buildSummary(shift: Shift) {
     const [grouped, refundGrouped] = await Promise.all([
@@ -96,9 +96,9 @@ export class ShiftsService {
         _count: { _all: true },
       }),
       this.prisma.order.groupBy({
-        by: ['payChannel'],
+        by: ['payChannel', 'refundMethod'],
         where: { shiftId: shift.id, status: OrderStatus.refunded },
-        _sum: { payableFen: true },
+        _sum: { refundedFen: true },
       }),
     ]);
 
@@ -114,16 +114,14 @@ export class ShiftsService {
       orderCount += row._count._all;
     }
 
-    const refundByChannel: Record<PayChannel, number> = {
-      cash: 0,
-      kpay: 0,
-      wave: 0,
-      trusty: 0,
-    };
     let refundFen = 0;
+    let cashRefundFen = 0;
     for (const row of refundGrouped) {
-      refundByChannel[row.payChannel] = row._sum.payableFen ?? 0;
-      refundFen += row._sum.payableFen ?? 0;
+      const amount = row._sum.refundedFen ?? 0;
+      refundFen += amount;
+      if (row.refundMethod !== RefundMethod.bank) {
+        cashRefundFen += amount;
+      }
     }
 
     return {
@@ -135,14 +133,14 @@ export class ShiftsService {
       waveFen: byChannel.wave,
       trustyFen: byChannel.trusty,
       refundFen,
-      cashRefundFen: refundByChannel.cash,
+      cashRefundFen,
       totalFen:
         byChannel.cash +
         byChannel.kpay +
         byChannel.wave +
         byChannel.trusty,
       orderCount,
-      expectedCashFen: byChannel.cash - refundByChannel.cash,
+      expectedCashFen: byChannel.cash - cashRefundFen,
     };
   }
 }

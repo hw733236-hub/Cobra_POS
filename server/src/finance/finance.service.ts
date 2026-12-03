@@ -62,8 +62,8 @@ export class FinanceService {
     let refundRevenueFen = 0;
     let refundCogsFen = 0;
     for (const order of refunds) {
-      refundRevenueFen += order.payableFen;
-      refundByChannel[order.payChannel] += order.payableFen;
+      refundRevenueFen += order.refundedFen;
+      refundByChannel[order.payChannel] += order.refundedFen;
       refundCogsFen += orderCost(order.items);
     }
 
@@ -125,7 +125,7 @@ export class FinanceService {
           status: OrderStatus.refunded,
           refundedAt: { lte: asOf },
         },
-        _sum: { payableFen: true },
+        _sum: { refundedFen: true },
       }),
       this.prisma.purchaseOrder.aggregate({
         where: { status: PurchaseStatus.done, createdAt: { lte: asOf } },
@@ -165,7 +165,7 @@ export class FinanceService {
     }
 
     const collectionsFen = collections._sum.payableFen ?? 0;
-    const refundsFen = refunds._sum.payableFen ?? 0;
+    const refundsFen = refunds._sum.refundedFen ?? 0;
     const purchasesFen = paidPurchases._sum.totalFen ?? 0;
     const expensesFen = expenses._sum.amountFen ?? 0;
     const cashFen = collectionsFen - refundsFen - purchasesFen - expensesFen;
@@ -211,7 +211,7 @@ export class FinanceService {
           status: OrderStatus.refunded,
           refundedAt: { gte: from, lte: to },
         },
-        _sum: { payableFen: true },
+        _sum: { refundedFen: true },
       }),
       this.prisma.purchaseOrder.aggregate({
         where: {
@@ -237,7 +237,7 @@ export class FinanceService {
     const refundByChannel = emptyChannelMap();
     let refundOutflowFen = 0;
     for (const row of refunds) {
-      const amount = row._sum.payableFen ?? 0;
+      const amount = row._sum.refundedFen ?? 0;
       refundByChannel[row.payChannel] = amount;
       refundOutflowFen += amount;
     }

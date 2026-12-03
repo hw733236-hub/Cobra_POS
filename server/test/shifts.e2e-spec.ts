@@ -275,13 +275,13 @@ describe('Shifts / shift close (e2e)', () => {
       .expect(409);
   });
 
-  it('退款计入班次汇总：现金退款抵减应收现金', async () => {
+  it('退款计入班次汇总：现金退款抵减应收现金，银行退款不扣现金', async () => {
     await request(server)
       .post('/api/shifts/start')
       .set(auth(staffToken))
       .expect(201);
 
-    const order = await request(server)
+    const cashOrder = await request(server)
       .post('/api/orders')
       .set(auth(staffToken))
       .send({
@@ -290,12 +290,29 @@ describe('Shifts / shift close (e2e)', () => {
         payChannel: 'cash',
       })
       .expect(201);
-    createdOrderIds.push(order.body.data.id);
+    createdOrderIds.push(cashOrder.body.data.id);
+
+    const bankOrder = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 1 }],
+        payChannel: 'cash',
+      })
+      .expect(201);
+    createdOrderIds.push(bankOrder.body.data.id);
 
     await request(server)
-      .post(`/api/orders/${order.body.data.id}/refund`)
+      .post(`/api/orders/${cashOrder.body.data.id}/refund`)
       .set(auth(managerToken))
-      .send({ reason: 'E2E shift refund' })
+      .send({ reason: 'E2E cash refund', refundMethod: 'cash' })
+      .expect(201);
+
+    await request(server)
+      .post(`/api/orders/${bankOrder.body.data.id}/refund`)
+      .set(auth(managerToken))
+      .send({ reason: 'E2E bank refund', refundMethod: 'bank' })
       .expect(201);
 
     const current = await request(server)
@@ -305,7 +322,7 @@ describe('Shifts / shift close (e2e)', () => {
 
     const summary = current.body.data;
     expect(summary.cashFen).toBe(0);
-    expect(summary.refundFen).toBe(PRICE_FEN * 2);
+    expect(summary.refundFen).toBe(PRICE_FEN * 3);
     expect(summary.cashRefundFen).toBe(PRICE_FEN * 2);
     expect(summary.totalFen).toBe(0);
     expect(summary.orderCount).toBe(0);

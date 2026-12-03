@@ -367,12 +367,14 @@ describe('Orders (e2e)', () => {
       const res = await request(server)
         .post(`/api/orders/${order.id}/refund`)
         .set(auth(managerToken))
-        .send({ reason: 'Customer changed mind' })
+        .send({ reason: 'Customer changed mind', refundMethod: 'cash' })
         .expect(201);
 
       const refunded = res.body.data;
       expect(refunded.status).toBe('refunded');
       expect(refunded.refundReason).toBe('Customer changed mind');
+      expect(refunded.refundMethod).toBe('cash');
+      expect(refunded.refundedFen).toBe(order.payableFen);
       expect(refunded.restocked).toBe(true);
       expect(refunded.refundedBy).toBeTruthy();
       expect(refunded.refundedAt).toBeTruthy();
@@ -403,10 +405,12 @@ describe('Orders (e2e)', () => {
       const res = await request(server)
         .post(`/api/orders/${order.id}/refund`)
         .set(auth(managerToken))
-        .send({ reason: 'Damaged goods', restock: false })
+        .send({ reason: 'Damaged goods', refundMethod: 'bank', restock: false })
         .expect(201);
 
       expect(res.body.data.status).toBe('refunded');
+      expect(res.body.data.refundMethod).toBe('bank');
+      expect(res.body.data.refundedFen).toBe(order.payableFen);
       expect(res.body.data.restocked).toBe(false);
 
       const after = await prisma.product.findUnique({
@@ -417,6 +421,15 @@ describe('Orders (e2e)', () => {
         where: { productId, type: 'refund_in', refId: order.id },
       });
       expect(log).toBeNull();
+    });
+
+    it('退款路径非法返回 400', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Bad route', refundMethod: 'card' })
+        .expect(400);
     });
 
     it('店员发起退款返回 403', async () => {

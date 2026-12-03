@@ -12,6 +12,12 @@ import type { PayChannel } from '@/api/payment-accounts';
 import { useAuthStore } from '@/stores/auth';
 import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
+import {
+  defaultRefundMethod,
+  type RefundMethod,
+  refundMethodHint,
+  refundMethodLabel,
+} from '@/utils/refund';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
   cash: 'Cash',
@@ -33,6 +39,7 @@ const printLoading = ref(false);
 const showRefund = ref(false);
 const refundReason = ref('');
 const refundRestock = ref(true);
+const refundMethod = ref<RefundMethod>('cash');
 const refundLoading = ref(false);
 const canRefund = computed(
   () => auth.role === 'manager' && order.value?.status === 'completed',
@@ -83,6 +90,9 @@ function printBrowser(): void {
 function openRefund(): void {
   refundReason.value = '';
   refundRestock.value = true;
+  refundMethod.value = order.value
+    ? defaultRefundMethod(order.value.payChannel)
+    : 'cash';
   showRefund.value = true;
 }
 
@@ -100,7 +110,8 @@ async function submitRefund(): Promise<void> {
     await showConfirmDialog({
       title: 'Refund this order?',
       message:
-        `Full refund ${formatMoney(order.value.payableFen)}. ` +
+        `Full refund ${formatMoney(order.value.payableFen)} by ` +
+        `${refundMethodLabel(refundMethod.value).toLowerCase()}. ` +
         (refundRestock.value
           ? 'Inventory will be restocked.'
           : 'Inventory will NOT be restocked.'),
@@ -115,6 +126,7 @@ async function submitRefund(): Promise<void> {
   try {
     order.value = await refundOrder(order.value.id, {
       reason,
+      refundMethod: refundMethod.value,
       restock: refundRestock.value,
     });
     showRefund.value = false;
@@ -267,6 +279,22 @@ function formatDateTime(iso: string): string {
         </div>
         <div class="detail__card">
           <div class="detail__meta-row">
+            <span>Refund amount</span>
+            <span class="detail__refund-amount">
+              {{
+                formatMoney(order.refundedFen || order.payableFen)
+              }}
+            </span>
+          </div>
+          <div class="detail__meta-row">
+            <span>Refund method</span>
+            <span>{{
+              refundMethodLabel(
+                order.refundMethod ?? defaultRefundMethod(order.payChannel),
+              )
+            }}</span>
+          </div>
+          <div class="detail__meta-row">
             <span>Refunded at</span>
             <span>{{
               order.refundedAt ? formatDateTime(order.refundedAt) : '-'
@@ -353,6 +381,37 @@ function formatDateTime(iso: string): string {
         <div class="refund__amount">
           {{ order?.orderNo }} · Full refund
           <strong>{{ order ? formatMoney(order.payableFen) : '' }}</strong>
+        </div>
+        <div class="refund__method">
+          <span class="refund__label">Refund to</span>
+          <div class="refund__methods" role="radiogroup" aria-label="Refund method">
+            <button
+              type="button"
+              class="refund__method-option"
+              :class="{ 'refund__method-option--active': refundMethod === 'cash' }"
+              :aria-pressed="refundMethod === 'cash'"
+              @click="refundMethod = 'cash'"
+            >
+              <span class="md-icon">payments</span>
+              <span class="refund__method-name">Cash</span>
+              <span class="refund__method-hint">{{
+                refundMethodHint('cash')
+              }}</span>
+            </button>
+            <button
+              type="button"
+              class="refund__method-option"
+              :class="{ 'refund__method-option--active': refundMethod === 'bank' }"
+              :aria-pressed="refundMethod === 'bank'"
+              @click="refundMethod = 'bank'"
+            >
+              <span class="md-icon">account_balance</span>
+              <span class="refund__method-name">Bank transfer</span>
+              <span class="refund__method-hint">{{
+                refundMethodHint('bank')
+              }}</span>
+            </button>
+          </div>
         </div>
         <label class="refund__reason">
           <span class="refund__label">Reason</span>
@@ -713,6 +772,12 @@ function formatDateTime(iso: string): string {
   padding: 10px 12px;
 }
 
+.detail__refund-amount {
+  color: var(--md-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .detail__proof {
   display: flex;
   align-items: center;
@@ -798,6 +863,66 @@ function formatDateTime(iso: string): string {
   margin-left: 6px;
   color: var(--md-on-surface);
   font-size: 16px;
+}
+
+.refund__method {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.refund__methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.refund__method-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-md);
+  background: transparent;
+  color: var(--md-on-surface);
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.refund__method-option .md-icon {
+  margin-bottom: 2px;
+  color: var(--md-on-surface-variant);
+  font-size: 20px;
+}
+
+.refund__method-option--active {
+  border-color: var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+.refund__method-option--active .md-icon,
+.refund__method-option--active .refund__method-name {
+  color: var(--md-on-primary-container);
+}
+
+.refund__method-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.refund__method-hint {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.refund__method-option--active .refund__method-hint {
+  color: color-mix(in srgb, var(--md-on-primary-container) 74%, transparent);
 }
 
 .refund__reason {

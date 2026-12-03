@@ -1,6 +1,7 @@
 import type { AxiosResponse } from 'axios';
 import http from './http';
 import type { PayChannel } from './payment-accounts';
+import type { RefundMethod } from '@/utils/refund';
 
 export interface OrderItemDto {
   id: number;
@@ -28,6 +29,8 @@ export interface OrderDto {
   refundedAt?: string | null;
   refundReason?: string | null;
   refundedBy?: number | null;
+  refundedFen?: number;
+  refundMethod?: RefundMethod | null;
   restocked?: boolean | null;
   user: { id: number; name: string };
   refundedByUser?: { id: number; name: string } | null;
@@ -65,6 +68,7 @@ export interface CreateOrderPayload {
 
 export interface RefundOrderPayload {
   reason: string;
+  refundMethod: RefundMethod;
   restock?: boolean;
 }
 
