@@ -417,11 +417,10 @@ function onScanError(message: string): void {
       </aside>
     </div>
 
-    <div class="cartbar">
+    <div v-if="cart.count > 0" class="cartbar">
       <button
         type="button"
         class="cartbar__summary"
-        :disabled="cart.count === 0"
         @click="goCheckout"
       >
         <span class="cartbar__cart-icon material-symbols-rounded">
@@ -436,7 +435,6 @@ function onScanError(message: string): void {
       <button
         type="button"
         class="m3-btn m3-btn--filled cartbar__checkout"
-        :disabled="cart.count === 0"
         @click="goCheckout"
       >
         Checkout

@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **购物车为空时隐藏底部 Cart 条**：收银台移动端 `.cartbar` 改为 `v-if="cart.count > 0"`，空购物车不再显示禁用状态的 `Cart · 0 item(s)` 与 `Checkout`；加入商品后购物车条恢复显示，金额与件数正常。验证：前端单测 **37/37**、`npm run build` 通过；Playwright 在 390×844 实测空车 `.cartbar` 数量为 0，点击 `Add Americano to cart` 后为 1，内容为 `Cart · 1 item(s) / MMK 3,500 / Checkout`，控制台无错误。
+
 - **iPhone Safari 扫码相机修复**：定位为局域网 `http://<IP>:5173` 不是安全上下文，iOS 不暴露 `navigator.mediaDevices`，与权限设置无关。新增 `scripts/generate-local-cert.ps1` 生成本地 CA 与含局域网 IP SAN 的开发证书，并提供 iPhone 安装用 `.mobileconfig`；Vite 新增 `npm run dev:https`（5174）与证书 MIME 处理。扫码组件增加 HTTPS / API 可用性预检，`NotAllowedError`、无相机、相机被占用分别转成英文可操作提示，收银台改用弹窗展示完整原因。验证：前端单测 **37/37**、`npm run build` 通过；Playwright 使用局域网地址实测 HTTP 下 `isSecureContext=false`、点击扫码弹出 HTTPS 提示，HTTPS 下 `isSecureContext=true` 且扫码区域正常启动，控制台无错误。
 
 - **商品搜索支持名称 / 条码 / 商品编号**：收银台与 Products 搜索框提示统一为 `Search name, barcode or product #`；收银台本地搜索新增条码与商品编号匹配，纯数字或 `#<id>` 命中商品编号时优先只返回该商品，避免条码子串干扰；Products 接口 `keyword` 先按商品编号精确匹配（存在即只返回该商品），否则继续按名称 / 条码模糊查询；Products 卡片副标题展示 `#<id>`，收银台商品详情新增 `Product #`。验证：前端单测 **35/35**、后端 e2e **125/125**、前后端 `npm run build` 通过（PWA 70 项 2431.82 KiB）；Playwright 以 Americano（id 1、条码 `6901234567890`）实测名称 / 条码 / `1` / `#1` 均只命中 1 条、无匹配为 0 条，两页占位文案正确，控制台无错误。
