@@ -179,14 +179,16 @@ async function start(): Promise<void> {
     });
     scanner = instance;
     await instance.start(
-      {
-        facingMode: { ideal: 'environment' },
-        // 高分辨率是远处能解出细条码的前提，扫码库只在框内取像素
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
+      // 扫码库要求这个对象只有一个 key，分辨率只能走 videoConstraints
+      { facingMode: 'environment' },
       {
         fps: 12,
+        // 高分辨率是远处能解出细条码的前提，扫码库只在框内取像素
+        videoConstraints: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
         // 商品条码比二维码宽，扫描框必须覆盖整条码，否则解不出来
         qrbox: (viewWidth: number, viewHeight: number) => ({
           width: Math.floor(viewWidth * 0.9),
