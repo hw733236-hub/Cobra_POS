@@ -879,6 +879,11 @@ body {
   border-color: var(--md-error);
 }
 
+.van-button--plain.van-button--danger {
+  background: transparent;
+  color: var(--md-error);
+}
+
 .van-cell-group {
   background: var(--md-surface-container-low);
 }
