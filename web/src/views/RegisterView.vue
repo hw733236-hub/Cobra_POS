@@ -498,7 +498,7 @@ function onScanError(message: string): void {
         <div class="productinfo__actions">
           <button
             type="button"
-            class="m3-btn m3-btn--text"
+            class="m3-btn m3-btn--outlined"
             @click="showProductInfo = false"
           >
             Close
