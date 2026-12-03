@@ -17,11 +17,13 @@ import {
   type UserDto,
 } from '@/api/users';
 import { useAuthStore } from '@/stores/auth';
+import { matchesStaffQuery } from '@/utils/staff';
 
 const router = useRouter();
 const auth = useAuthStore();
 
 const users = ref<UserDto[]>([]);
+const keyword = ref('');
 const loading = ref(true);
 const showAdd = ref(false);
 const newName = ref('');
@@ -31,6 +33,21 @@ const showActions = ref(false);
 const activeUser = ref<UserDto | null>(null);
 
 const isManager = computed(() => auth.role === 'manager');
+const activeCount = computed(
+  () => users.value.filter((user) => user.status === 'active').length,
+);
+const filteredUsers = computed(() =>
+  users.value.filter((user) =>
+    matchesStaffQuery(user.name, user.account, keyword.value),
+  ),
+);
+const resultLabel = computed(() => {
+  if (!keyword.value.trim()) {
+    return `${activeCount.value} active · ${users.value.length} total`;
+  }
+  const count = filteredUsers.value.length;
+  return `${count} match${count === 1 ? '' : 'es'} · ${users.value.length} total`;
+});
 
 const actions = computed<ActionSheetAction[]>(() => {
   if (!activeUser.value) {
@@ -199,22 +216,28 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     </header>
 
     <main v-if="isManager" class="staff__main">
+      <div class="staff__search">
+        <span class="md-icon staff__search-icon">search</span>
+        <input
+          v-model="keyword"
+          type="search"
+          class="staff__search-input"
+          placeholder="Search name or staff ID"
+          aria-label="Search staff by name or staff ID"
+        />
+      </div>
+
       <section class="staff__hero">
         <span class="staff__hero-icon md-icon">group</span>
         <div class="staff__hero-body">
           <span class="staff__hero-title">Team accounts</span>
-          <span class="staff__hero-support">
-            {{
-              users.filter((user) => user.status === 'active').length
-            }}
-            active · {{ users.length }} total
-          </span>
+          <span class="staff__hero-support">{{ resultLabel }}</span>
         </div>
       </section>
 
-      <div v-if="users.length" class="staff__list">
+      <div v-if="filteredUsers.length" class="staff__list">
         <button
-          v-for="user in users"
+          v-for="user in filteredUsers"
           :key="user.id"
           type="button"
           class="staff__card"
@@ -258,6 +281,12 @@ async function onToggleStatus(user: UserDto): Promise<void> {
         </button>
       </div>
 
+      <div v-else-if="!loading && keyword.trim()" class="staff__empty">
+        <span class="md-icon staff__empty-icon">search_off</span>
+        <h2>No matches</h2>
+        <p class="md-support">Try another name or staff ID.</p>
+      </div>
+
       <div v-else-if="!loading" class="staff__empty">
         <span class="md-icon staff__empty-icon">group</span>
         <h2>No staff</h2>
@@ -266,17 +295,6 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
       <div v-else class="staff__loading">
         <p class="md-support">Loading staff…</p>
-      </div>
-
-      <div class="staff__actions">
-        <button
-          type="button"
-          class="m3-btn m3-btn--filled m3-btn--block"
-          @click="openAdd"
-        >
-          <span class="md-icon">person_add</span>
-          Add staff
-        </button>
       </div>
     </main>
 
@@ -350,10 +368,6 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   padding: 48px 0;
 }
 
-.staff__actions {
-  padding: 24px 16px 0;
-}
-
 .add {
   padding: 20px 0 24px;
 }
@@ -414,6 +428,43 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   max-width: 680px;
   margin: 0 auto;
   padding: 8px 16px 24px;
+}
+
+.staff__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  margin-bottom: 12px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+}
+
+.staff__search:focus-within {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 1px;
+}
+
+.staff__search-icon {
+  color: var(--md-on-surface-variant);
+  font-size: 22px;
+}
+
+.staff__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.staff__search-input::-webkit-search-cancel-button {
+  appearance: none;
 }
 
 .staff__hero {
@@ -614,10 +665,6 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__loading .md-support {
   margin: 0;
-}
-
-.staff__actions {
-  margin-top: 24px;
 }
 
 .add {

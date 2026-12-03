@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **Staff 页搜索与操作精简**：移除 Team accounts 列表下方重复的 `Add staff` 按钮，只保留右上角新增入口；在 Team accounts 上方新增 56px 搜索栏，按姓名或工号（`user.account`）本地过滤，忽略大小写、支持工号片段；hero 摘要在有查询时显示 `N match(es) · total`，无结果显示 `No matches` 空态。新增 `web/src/utils/staff.ts` 与 4 项单测。验证：前端单测 **46/46**、`npm run build` 通过（PWA 71 项 2437.40 KiB）；Playwright 以 manager 权限 mock 列表在 390×844、1280×900 与深色模式核对姓名 / 工号搜索、无结果空态及底部按钮移除，控制台无错误。
+
 - **登录页视觉整理（unslop / Counter access）**：在不改页面结构（品牌块 → 一行说明 → Staff ID / Password → 记住登录 → Sign in → 忘记密码 → 页脚）的前提下，将 `point_of_sale` 图标块替换为 **48px 真实 Cobra Logo**（唯一高饱和品牌标记），`Cobra POS` 由 32px/700 降为 26px/600，说明改为 `Staff access`；工号字段改为 `Staff ID`（`badge` 图标、8 位等宽数字、占位 `8 digits`），密码移除重复占位，提交按钮去掉 `login` 图标，忘记密码改为中性文字链接（hover 才转蓝并加下划线），页脚文案收紧并保留分隔线；复选框改为 20px 自绘（checked 使用 primary、focus-visible 描边），remember / forgot 触控高度补到 44px。验证：前端单测 **42/42**、`npm run build` 通过（PWA 71 项 2436.14 KiB）；Playwright 在 390×844、1280×900、320×568 与深色模式截图核对，报错态文案与间距正常，页面无横向溢出、控制台无错误。
 
 - **单设备登录限制**：新增迁移 `3_add_single_device_session`，`User` 增加 `active_session_id` / `active_device_id` / `active_device_name` / `active_session_at`。登录改为事务内行锁校验活动会话：同设备重登复用原会话，其他设备返回 **409** 并提示 “This account is already signed in on Chrome on Windows. Sign out on that device first, then sign in here.”；access / refresh JWT 均携带 `sid`，JWT 守卫与刷新接口校验会话一致性，旧 token 自动 401。新增 `POST /api/auth/logout`，仅清除与当前 token 匹配的会话。前端新增 `utils/device.ts`（localStorage + cookie 持久化设备 ID，UA 归纳设备名），登录携带设备信息；Settings / 交班 / 改密退出均调用服务端 logout；登录冲突改为 `Already signed in` 对话框。验证：后端 e2e **127/127**、前端单测 **42/42**、前后端 `npm run build` 通过；Playwright 双浏览器上下文实测第二设备登录被 409 拦截并弹窗，原设备退出后旧 token 401、第二设备登录成功。限制：设备身份基于浏览器存储（清空站点数据会被判为新设备）；原设备离线退出无法释放服务端会话；升级后旧 token 全部失效，需要重新登录一次。
