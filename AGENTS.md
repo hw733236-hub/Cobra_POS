@@ -148,6 +148,10 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **员工六模块权限**：员工权限由原来的 `Inventory` / `Manager` 两项扩展为按模块自由勾选：`Inventory`、`Purchases`、`Suppliers`、`Categories`、`Finance`、`Staff management`，并保留 `Manager access` 作为全模块快捷选项。`User` 新增 `can_manage_purchases` / `can_manage_suppliers` / `can_manage_categories` / `can_manage_finance` / `can_manage_staff`，迁移 `5_add_staff_module_permissions` 已应用。服务端 `ModuleAccessGuard` 按 `@RequirePermission` 校验库存、采购、供应商、分类写接口、财务与员工管理，权限每次请求从数据库实时读取；`/api/categories` 读取对所有登录员工开放，商品写接口仍限店长。前端 `StaffView` 支持创建与 `Edit access` 时多选六项，`SettingsView` 和六个模块路由按 `auth.can()` 显示与拦截。验证：后端 e2e **134/134**（`--runInBand`）、前端单测 **50/50**、前后端构建通过（PWA 71 项 2448.62 KiB）；Playwright 创建仅含 Inventory / Purchases / Suppliers 的店员，服务端对应接口 200、Categories / Finance / Staff 接口 403，页面可进入前三个模块、其余模块回退 Settings；Add staff 弹层实测 6 个模块 + Manager access。Android 已安装 PWA 若仍显示旧版两项权限，需要完全关闭并重开一次以加载新 Service Worker 缓存。
+
+- **POS 商品卡价格防重叠**：`.card__meta` 增加 `flex-wrap`，价格改为可伸缩宽度；即使极窄卡片或更长金额，加号会换行而不会覆盖价格。验证：320 / 360 / 390 / 412 / 480 / 600 / 768 / 1280 八种宽度全部价格完整、无横向溢出、控制台无错误；320 为 2 列，360–430 为 3 列，480 起 4 列，600 起 5 列，桌面 4 列。Android 旧截图中的 4 列截断属于 PWA 缓存旧包，关闭并重开应用后生效。
+
 - **POS 商品卡手机屏幕适配**：收银台商品网格由固定 4 列改为 `repeat(auto-fill, minmax(104px, 1fr))`，窄屏自动降为 3 列、320px 降为 2 列；480px 起 4 列、600px 起 5 列，桌面保留购物车侧栏 4 列。卡片正文与价格行补 `min-width: 0`，价格字号从 10px 提到 12px（桌面 13px）并使用等宽数字；搜索占位缩短为 `Search name, barcode or #`。验证：前端单测 **46/46**、`npm run build` 通过（PWA 71 项 2444.46 KiB）；Playwright 在 320 / 360 / 390 / 412 / 480 / 600 / 768 / 1280 八种宽度实测 **全部价格完整显示、无与加号重叠、无横向溢出**，控制台无错误。列数分别为 2 / 3 / 3 / 3 / 4 / 5 / 5 / 4，360px 卡宽 106.7px、价格与加号间距 8.8px。
 
 - **修复店员付款凭证上传 + POS 文案**：`POST /api/uploads` 由仅店长改为登录员工可用，保留图片类型、2MB 限制与未登录 401 校验，收银员结算上传 Kpay / Wave 付款截屏不再返回 403。Checkout 空购物车按钮与返回按钮 aria 改为 `Back to POS`，辅助文案改为 `Add products in POS to start a sale.`，`/register` 的页面标题改为 `POS`。验证：后端 e2e **130/130**（店员上传付款凭证 201、未登录 401）、前端单测 **46/46**、前后端构建通过（PWA 71 项 2444.31 KiB）；Playwright 以 staff 账号完成 Americano → Checkout → Kpay → 上传 PNG，`POST /api/uploads` 返回 201 并出现预览，页面无「无权访问」、控制台无错误；空购物车页显示 `Back to POS`。

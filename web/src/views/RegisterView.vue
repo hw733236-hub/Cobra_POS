@@ -980,6 +980,7 @@ function onScanError(message: string): void {
 
 .card__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   min-width: 0;
@@ -987,6 +988,7 @@ function onScanError(message: string): void {
 }
 
 .card__price {
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--md-primary);
