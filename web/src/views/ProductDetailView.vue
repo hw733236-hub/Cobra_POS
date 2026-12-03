@@ -199,7 +199,7 @@ async function takeOffShelf(): Promise<void> {
         <button
           v-if="product.onSale"
           type="button"
-          class="m3-btn m3-btn--text-danger m3-btn--block pdetail__delete"
+          class="m3-btn m3-btn--outlined-danger m3-btn--block pdetail__delete"
           @click="takeOffShelf"
         >
           Delete product
