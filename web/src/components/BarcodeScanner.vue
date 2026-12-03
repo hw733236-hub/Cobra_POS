@@ -14,6 +14,36 @@ const emit = defineEmits<{
 const regionId = 'cobra-barcode-region';
 let scanner: Html5Qrcode | null = null;
 
+async function requestCameraPermission(): Promise<void> {
+  const media = navigator.mediaDevices;
+  if (!media?.getUserMedia) {
+    return;
+  }
+  let stream: MediaStream | null = null;
+  try {
+    try {
+      stream = await media.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+    } catch (error) {
+      // 少数设备不支持 environment 提示，退回默认摄像头。
+      if (
+        error &&
+        typeof error === 'object' &&
+        'name' in error &&
+        (error as { name: unknown }).name === 'OverconstrainedError'
+      ) {
+        stream = await media.getUserMedia({ video: true, audio: false });
+      } else {
+        throw error;
+      }
+    }
+  } finally {
+    stream?.getTracks().forEach((track) => track.stop());
+  }
+}
+
 async function start(): Promise<void> {
   if (scanner) {
     return;
@@ -24,6 +54,14 @@ async function start(): Promise<void> {
   );
   if (environmentError) {
     emit('error', environmentError);
+    emit('update:show', false);
+    return;
+  }
+  // 先明确触发手机相机权限；授权后再交给扫码库持续取流。
+  try {
+    await requestCameraPermission();
+  } catch (error) {
+    emit('error', cameraFailureMessage(error));
     emit('update:show', false);
     return;
   }
@@ -96,6 +134,7 @@ onBeforeUnmount(() => {
     @update:show="emit('update:show', $event)"
   >
     <div class="scanner__title">Scan barcode</div>
+    <p class="scanner__hint">Allow Camera when your phone asks.</p>
     <div :id="regionId" class="scanner__region"></div>
     <van-button block round class="scanner__cancel" @click="close">
       Cancel
@@ -105,9 +144,16 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .scanner__title {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   font-size: 16px;
   font-weight: 600;
+  text-align: center;
+}
+
+.scanner__hint {
+  margin: 0 0 12px;
+  color: color-mix(in srgb, currentColor 62%, transparent);
+  font-size: 12px;
   text-align: center;
 }
 

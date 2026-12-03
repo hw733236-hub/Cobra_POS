@@ -140,13 +140,16 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 本地手机 HTTPS 扫码
 
-- iOS Safari 只在安全上下文暴露 `navigator.mediaDevices`；用 `http://<局域网IP>:5173` 打开时无法申请相机，页面会提示 `Camera needs HTTPS on iPhone`。
-- 生成证书：`powershell -ExecutionPolicy Bypass -File scripts/generate-local-cert.ps1`。脚本自动识别局域网 IPv4，创建本地根 CA 与 `*.crt` / `*.key`，并生成 iPhone 可直接安装的 `web/public/cobra-local-ca.mobileconfig`。
+- 现代 Chrome / Safari 只在安全上下文暴露 `navigator.mediaDevices.getUserMedia`；用 `http://<局域网IP>:5173` 打开时手机浏览器不会弹出相机权限，页面会提示改用 HTTPS。部分 Android WebView 在 HTTP 下仍暴露该 API，前端会继续尝试请求权限，但无法保证所有 WebView 支持。
+- 生成证书：`powershell -ExecutionPolicy Bypass -File scripts/generate-local-cert.ps1`。脚本自动识别局域网 IPv4，创建本地根 CA 与 `*.crt` / `*.key`，并生成手机可直接安装的 `web/public/cobra-local-ca.mobileconfig`。
 - HTTPS 启动：`cd web && npm run dev:https`，监听 `5174`，`/api` 与 `/uploads` 仍由 Vite 代理到 `localhost:3000`。
 - iPhone 安装：Safari 打开 `http://<局域网IP>:5173/cobra-local-ca.mobileconfig` → 安装描述文件 → `Settings > General > About > Certificate Trust Settings` 开启完全信任 → 打开 `https://<局域网IP>:5174` 并允许相机。
+- Android 安装：浏览器打开 `http://<局域网IP>:5173/cobra-local-ca.crt` 下载 CA → `Settings > Security > Encryption & credentials > Install a certificate > CA certificate` 选择该文件 → Chrome 打开 `https://<局域网IP>:5174` 并允许相机。`.mobileconfig` 仅适用于 iPhone。
 - 证书、私钥和导出的 CA/描述文件均在 `.gitignore`；更换 Wi-Fi 或 IP 后重跑脚本再重启 HTTPS dev server。
 
 # 变更日志
+
+- **手机扫码显式请求相机权限**：`cameraEnvironmentError` 不再因 `isSecureContext=false` 提前拦截，只要存在 `navigator.mediaDevices.getUserMedia` 就继续；`BarcodeScanner` 在启动扫码库前先调用 `getUserMedia({ facingMode: { ideal: 'environment' } })` 触发手机相机授权，`OverconstrainedError` 时回退默认摄像头，授权成功后停止临时轨道再交给 `html5-qrcode` 持续取流；扫码弹层新增 `Allow Camera when your phone asks.`，拒绝权限提示改为 `Allow Camera for Cobra POS in your browser or phone settings`。验证：前端单测 **51/51**、`npm run build` 通过（PWA 71 项 2449.62 KiB）；Playwright 在 390×844 实测 HTTP 5173 无 `getUserMedia`（提示 HTTPS、请求次数 0），HTTPS 5174 显式请求相机 2 次后出现扫描 video、无报错；模拟 `NotAllowedError` 时请求 1 次、扫描不启动并显示权限提示。限制：现代手机浏览器在 HTTP 下不暴露相机 API，必须使用 HTTPS 5174 并信任本地 CA。
 
 - **员工六模块权限**：员工权限由原来的 `Inventory` / `Manager` 两项扩展为按模块自由勾选：`Inventory`、`Purchases`、`Suppliers`、`Categories`、`Finance`、`Staff management`，并保留 `Manager access` 作为全模块快捷选项。`User` 新增 `can_manage_purchases` / `can_manage_suppliers` / `can_manage_categories` / `can_manage_finance` / `can_manage_staff`，迁移 `5_add_staff_module_permissions` 已应用。服务端 `ModuleAccessGuard` 按 `@RequirePermission` 校验库存、采购、供应商、分类写接口、财务与员工管理，权限每次请求从数据库实时读取；`/api/categories` 读取对所有登录员工开放，商品写接口仍限店长。前端 `StaffView` 支持创建与 `Edit access` 时多选六项，`SettingsView` 和六个模块路由按 `auth.can()` 显示与拦截。验证：后端 e2e **134/134**（`--runInBand`）、前端单测 **50/50**、前后端构建通过（PWA 71 项 2448.62 KiB）；Playwright 创建仅含 Inventory / Purchases / Suppliers 的店员，服务端对应接口 200、Categories / Finance / Staff 接口 403，页面可进入前三个模块、其余模块回退 Settings；Add staff 弹层实测 6 个模块 + Manager access。Android 已安装 PWA 若仍显示旧版两项权限，需要完全关闭并重开一次以加载新 Service Worker 缓存。
 
