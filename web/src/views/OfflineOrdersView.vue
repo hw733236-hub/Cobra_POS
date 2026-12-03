@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  showConfirmDialog,
-  showFailToast,
-  showSuccessToast,
-  showToast,
-} from 'vant';
+import { showToast } from 'vant';
+import { showConfirmDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import type { PayChannel } from '@/api/payment-accounts';
 import { listPendingOrders } from '@/offline/db';
@@ -136,7 +132,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
   }
   await offline.discard(record.clientOrderNo);
   await load();
-  showToast('Order discarded');
+  showSuccessToast('Order discarded');
 }
 </script>
 

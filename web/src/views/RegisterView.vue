@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  showDialog,
-  showFailToast,
-  showSuccessToast,
-  showToast,
-} from 'vant';
+import { showToast } from 'vant';
+import { showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import type { CategoryDto } from '@/api/categories';
 import { getCatalog } from '@/api/catalog';

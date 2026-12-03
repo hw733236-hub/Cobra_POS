@@ -93,7 +93,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { showDialog, showFailToast, showSuccessToast } from 'vant';
+import { showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 import { HttpError } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';

@@ -2,12 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { UploaderFileListItem } from 'vant';
-import {
-  showConfirmDialog,
-  showDialog,
-  showFailToast,
-  showSuccessToast,
-} from 'vant';
+import { showConfirmDialog, showDialog, showFailToast, showSuccessAlert, showSuccessToast } from '@/utils/feedback';
 
 import {
   listPaymentAccounts,
@@ -40,12 +35,6 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
 /** How long the success alert stays up before the order detail opens. */
 const PAID_ALERT_MS = 1800;
 
-interface PaidAlert {
-  orderNo: string;
-  amountFen: number;
-  channel: PayChannel;
-}
-
 const cart = useCartStore();
 const auth = useAuthStore();
 const offline = useOfflineStore();
@@ -58,7 +47,6 @@ const submitting = ref(false);
 
 const showCashPopup = ref(false);
 const showQrPopup = ref(false);
-const paidAlert = ref<PaidAlert | null>(null);
 const receivedInput = ref('');
 const proofList = ref<UploaderFileListItem[]>([]);
 const proofUrl = ref('');
@@ -229,18 +217,17 @@ async function submitOrder(): Promise<void> {
       const change = payChannel === 'cash' ? changeFen.value : undefined;
       showCashPopup.value = false;
       showQrPopup.value = false;
-      paidAlert.value = {
-        orderNo: order.orderNo,
-        amountFen: paidFen,
-        channel: payChannel,
-      };
       if (printer.autoPrintReady) {
         void printer.printOrder(order, change).catch((error) => {
           showFailToast(`Print failed: ${errorMessage(error)}`);
         });
       }
-      await new Promise((resolve) => setTimeout(resolve, PAID_ALERT_MS));
-      paidAlert.value = null;
+      await showSuccessAlert({
+        title: 'Payment successful',
+        amountFen: paidFen,
+        detail: `${channelLabel(payChannel)} · ${order.orderNo}`,
+        duration: PAID_ALERT_MS,
+      });
       await router.replace(`/orders/${order.id}`);
       cart.clear();
     } catch (error) {
@@ -516,115 +503,10 @@ function generateClientOrderNo(): string {
         </button>
       </div>
     </van-popup>
-
-    <Transition name="paid-alert">
-      <div
-        v-if="paidAlert"
-        class="paid-alert"
-        role="alert"
-        aria-live="assertive"
-      >
-        <div class="paid-alert__card">
-          <span class="paid-alert__badge">
-            <span class="md-icon">check</span>
-          </span>
-          <h2 class="paid-alert__title">Payment successful</h2>
-          <p class="paid-alert__amount">{{ formatMoney(paidAlert.amountFen) }}</p>
-          <p class="paid-alert__meta">
-            {{ channelLabel(paidAlert.channel) }} · {{ paidAlert.orderNo }}
-          </p>
-        </div>
-      </div>
-    </Transition>
   </div>
 </template>
 
 <style scoped>
-.paid-alert {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgb(0 0 0 / 40%);
-}
-
-.paid-alert__card {
-  width: min(320px, 100%);
-  padding: 28px 24px 24px;
-  border-radius: var(--md-shape-xl);
-  background: var(--md-surface-container-high);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 26%);
-  text-align: center;
-  animation: paid-alert-pop 260ms var(--md-ease-spring);
-}
-
-.paid-alert__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--md-shape-full);
-  background: var(--md-primary-container);
-  color: var(--md-primary);
-}
-
-.paid-alert__badge .md-icon {
-  font-size: 34px;
-}
-
-.paid-alert__title {
-  margin: 16px 0 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--md-on-surface);
-}
-
-.paid-alert__amount {
-  margin: 6px 0 0;
-  font-size: 28px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
-  color: var(--md-on-surface);
-}
-
-.paid-alert__meta {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--md-on-surface-variant);
-  word-break: break-all;
-}
-
-.paid-alert-enter-active,
-.paid-alert-leave-active {
-  transition: opacity 200ms ease;
-}
-
-.paid-alert-enter-from,
-.paid-alert-leave-to {
-  opacity: 0;
-}
-
-@keyframes paid-alert-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .paid-alert__card {
-    animation: none;
-  }
-}
-
 .checkout {
   padding-bottom: calc(16px + var(--cobra-safe-bottom));
 }

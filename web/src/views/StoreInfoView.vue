@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  showFailToast,
-  showSuccessToast,
-  showToast,
-} from 'vant';
+import { showToast } from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import { getStore, updateStore, type StoreDto } from '@/api/store';
 import { useAuthStore } from '@/stores/auth';

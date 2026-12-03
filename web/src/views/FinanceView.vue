@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  showFailToast,
-  showSuccessToast,
-} from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
   createExpense,

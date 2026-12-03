@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { ActionSheetAction } from 'vant';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
   createSupplier,

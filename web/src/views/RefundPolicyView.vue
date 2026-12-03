@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import { getStore, updateStore } from '@/api/store';
 import { useAuthStore } from '@/stores/auth';
@@ -10,7 +10,7 @@ import { refundWindowLabel } from '@/utils/refund';
 const router = useRouter();
 const auth = useAuthStore();
 
-const windowHours = ref('24');
+const windowHours = ref<string | number>('24');
 const loading = ref(true);
 const saving = ref(false);
 
@@ -47,7 +47,7 @@ async function load(): Promise<void> {
   }
 }
 
-function parseWindowHours(value: string): number {
+function parseWindowHours(value: string | number): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
 }
@@ -60,9 +60,11 @@ function selectHours(hours: number): void {
 }
 
 async function save(): Promise<void> {
-  const parsed = Number(windowHours.value);
+  // v-model on a number input hands back a number once the field is edited.
+  const raw = String(windowHours.value ?? '').trim();
+  const parsed = Number(raw);
   if (
-    windowHours.value.trim() === '' ||
+    raw === '' ||
     !Number.isInteger(parsed) ||
     parsed < 0 ||
     parsed > 8760

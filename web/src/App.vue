@@ -1,9 +1,14 @@
+<script setup lang="ts">
+import AppAlert from '@/components/AppAlert.vue';
+</script>
+
 <template>
   <router-view v-slot="{ Component, route }">
     <transition name="md-page" mode="out-in">
       <component :is="Component" :key="route.path" />
     </transition>
   </router-view>
+  <AppAlert />
 </template>
 
 <style scoped>

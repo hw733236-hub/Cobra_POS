@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { showConfirmDialog } from 'vant';
+import { showConfirmDialog } from '@/utils/feedback';
 
 import { getStore } from '@/api/store';
 import TabBar from '@/components/TabBar.vue';

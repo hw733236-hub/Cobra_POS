@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  showConfirmDialog,
-  showFailToast,
-  showSuccessToast,
-} from 'vant';
+import { showConfirmDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import { getProduct, listProducts, type ProductDto } from '@/api/products';
 import {

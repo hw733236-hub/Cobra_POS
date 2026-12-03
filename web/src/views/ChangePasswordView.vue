@@ -86,7 +86,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 import { useAuthStore } from '@/stores/auth';
 
 const NEW_PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*._-]{8,20}$/;

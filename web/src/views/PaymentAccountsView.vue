@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { UploaderFileListItem } from 'vant';
-import { showFailToast, showSuccessToast } from 'vant';
+import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
   listPaymentAccounts,

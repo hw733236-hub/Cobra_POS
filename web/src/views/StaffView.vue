@@ -2,12 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { ActionSheetAction } from 'vant';
-import {
-  showConfirmDialog,
-  showDialog,
-  showFailToast,
-  showSuccessToast,
-} from 'vant';
+import { showConfirmDialog, showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
   createUser,
