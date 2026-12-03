@@ -193,6 +193,19 @@ describe('Finance (e2e)', () => {
     });
     createdOrderIds.push(refunded.id);
 
+    // 财务按退款明细统计，历史退款也要有 order_refund 记录
+    await prisma.orderRefund.create({
+      data: {
+        orderId: refunded.id,
+        amountFen: PRICE_FEN,
+        method: 'cash',
+        reason: 'E2E finance refund',
+        restocked: true,
+        refundedBy: managerId,
+        createdAt: new Date(2020, 0, 15, 11, 0, 0),
+      },
+    });
+
     // 已完成采购（计入现金流出）与未完成采购（计入应付账款）
     const donePurchase = await prisma.purchaseOrder.create({
       data: {
@@ -370,6 +383,69 @@ describe('Finance (e2e)', () => {
       expect(report.revenueByChannel.cash).toBe(PRICE_FEN);
       expect(report.refundByChannel.cash).toBe(PRICE_FEN);
       expect(report.expenses).toHaveLength(1);
+    });
+
+    it('部分退款只冲收入，不回补库存时不冲成本', async () => {
+      const order = await prisma.order.create({
+        data: {
+          orderNo: `SOFPA${randomUUID().slice(0, 12)}`,
+          userId: managerId,
+          shiftId: null,
+          subtotalFen: PRICE_FEN * 2,
+          discountFen: 0,
+          payableFen: PRICE_FEN * 2,
+          payChannel: 'cash',
+          status: 'partially_refunded',
+          clientOrderNo: randomUUID(),
+          createdAt: new Date(2020, 1, 10, 10, 0, 0),
+          refundedAt: new Date(2020, 1, 10, 11, 0, 0),
+          refundReason: 'E2E partial finance refund',
+          refundedBy: managerId,
+          refundedFen: PRICE_FEN,
+          refundMethod: 'cash',
+          restocked: false,
+          items: {
+            create: [
+              {
+                productId,
+                name: 'E2E Finance Product',
+                priceFen: PRICE_FEN,
+                qty: 2,
+                amountFen: PRICE_FEN * 2,
+              },
+            ],
+          },
+        },
+      });
+      createdOrderIds.push(order.id);
+
+      await prisma.orderRefund.create({
+        data: {
+          orderId: order.id,
+          amountFen: PRICE_FEN,
+          method: 'cash',
+          reason: 'E2E partial finance refund',
+          restocked: false,
+          refundedBy: managerId,
+          createdAt: new Date(2020, 1, 10, 11, 0, 0),
+        },
+      });
+
+      const res = await request(server)
+        .get('/api/finance/income-statement')
+        .query({ from: '2020-02-01', to: '2020-02-29' })
+        .set(auth(managerToken))
+        .expect(200);
+
+      const report = res.body.data;
+      expect(report.grossRevenueFen).toBe(PRICE_FEN * 2);
+      expect(report.refundRevenueFen).toBe(PRICE_FEN);
+      expect(report.revenueFen).toBe(PRICE_FEN);
+      expect(report.grossCogsFen).toBe(COST_FEN * 2);
+      expect(report.refundCogsFen).toBe(0);
+      expect(report.cogsFen).toBe(COST_FEN * 2);
+      expect(report.refundCount).toBe(1);
+      expect(report.expensesFen).toBe(0);
     });
 
     it('起始日期晚于结束日期返回 400', async () => {

@@ -14,7 +14,11 @@ import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
 import {
   defaultRefundMethod,
+  maxPartialRefundPercent,
+  remainingRefundFen,
   type RefundMethod,
+  type RefundType,
+  refundAmountFromPercent,
   refundMethodHint,
   refundMethodLabel,
 } from '@/utils/refund';
@@ -40,9 +44,65 @@ const showRefund = ref(false);
 const refundReason = ref('');
 const refundRestock = ref(true);
 const refundMethod = ref<RefundMethod>('cash');
+const refundType = ref<RefundType>('full');
+const partialPercent = ref('50');
 const refundLoading = ref(false);
+
+const orderRefunds = computed(() => order.value?.refunds ?? []);
+const refundedFen = computed(() =>
+  order.value
+    ? Math.max(
+        order.value.refundedFen ?? 0,
+        orderRefunds.value.reduce((sum, item) => sum + item.amountFen, 0),
+      )
+    : 0,
+);
+const remainingFen = computed(() =>
+  order.value ? remainingRefundFen(order.value.payableFen, refundedFen.value) : 0,
+);
+const maxPartialPercent = computed(() =>
+  order.value ? maxPartialRefundPercent(order.value.payableFen, remainingFen.value) : 0,
+);
 const canRefund = computed(
-  () => auth.role === 'manager' && order.value?.status === 'completed',
+  () =>
+    auth.role === 'manager' &&
+    !!order.value &&
+    order.value.status !== 'refunded' &&
+    remainingFen.value > 0,
+);
+const partialAmountFen = computed(() => {
+  if (!order.value || refundType.value !== 'partial') {
+    return 0;
+  }
+  const amount = refundAmountFromPercent(
+    order.value.payableFen,
+    Number(partialPercent.value),
+  );
+  return Math.min(amount, Math.max(0, remainingFen.value - 1));
+});
+const maxPartialAmountFen = computed(() => {
+  if (!order.value || maxPartialPercent.value <= 0) {
+    return 0;
+  }
+  return Math.min(
+    refundAmountFromPercent(order.value.payableFen, maxPartialPercent.value),
+    remainingFen.value - 1,
+  );
+});
+const refundAmountFen = computed(() =>
+  refundType.value === 'full' ? remainingFen.value : partialAmountFen.value,
+);
+const isFullRefund = computed(
+  () => refundAmountFen.value > 0 && refundAmountFen.value === remainingFen.value,
+);
+const refundMethods = computed(() => {
+  const methods = new Set(orderRefunds.value.map((item) => item.method));
+  return Array.from(methods)
+    .map((method) => refundMethodLabel(method))
+    .join(' + ');
+});
+const refundStatusLabel = computed(() =>
+  order.value?.status === 'refunded' ? 'Refunded' : 'Partially refunded',
 );
 
 onMounted(async () => {
@@ -90,10 +150,23 @@ function printBrowser(): void {
 function openRefund(): void {
   refundReason.value = '';
   refundRestock.value = true;
+  refundType.value = 'full';
   refundMethod.value = order.value
     ? defaultRefundMethod(order.value.payChannel)
     : 'cash';
+  const suggested = Math.min(50, maxPartialPercent.value);
+  partialPercent.value = suggested > 0 ? String(suggested) : '';
   showRefund.value = true;
+}
+
+function selectRefundType(type: RefundType): void {
+  refundType.value = type;
+  if (type === 'partial') {
+    const current = Number(partialPercent.value);
+    if (!Number.isFinite(current) || current <= 0) {
+      partialPercent.value = String(Math.min(50, maxPartialPercent.value));
+    }
+  }
 }
 
 async function submitRefund(): Promise<void> {
@@ -106,15 +179,46 @@ async function submitRefund(): Promise<void> {
     return;
   }
 
+  let amountFen = remainingFen.value;
+  let percentLabel = '';
+  if (refundType.value === 'partial') {
+    const percent = Number(partialPercent.value);
+    if (!Number.isFinite(percent) || percent <= 0) {
+      showFailToast('Please enter a refund percentage');
+      return;
+    }
+    if (percent > maxPartialPercent.value + 0.0001) {
+      showFailToast(`Percentage cannot exceed ${maxPartialPercent.value}%`);
+      return;
+    }
+    amountFen = refundAmountFromPercent(order.value.payableFen, percent);
+    if (amountFen < 1) {
+      showFailToast('Refund amount must be at least MMK 1');
+      return;
+    }
+    amountFen = Math.min(amountFen, remainingFen.value - 1);
+    percentLabel = `${formatPercent(percent)}% of ${formatMoney(
+      order.value.payableFen,
+    )}. `;
+  }
+
+  const fullRefund = isFullRefund.value;
   try {
     await showConfirmDialog({
-      title: 'Refund this order?',
+      title: fullRefund ? 'Refund remaining amount?' : 'Partial refund?',
       message:
-        `Full refund ${formatMoney(order.value.payableFen)} by ` +
-        `${refundMethodLabel(refundMethod.value).toLowerCase()}. ` +
-        (refundRestock.value
-          ? 'Inventory will be restocked.'
-          : 'Inventory will NOT be restocked.'),
+        (fullRefund
+          ? `${order.value.status === 'completed' ? 'Full refund' : 'Refund remaining'} ${formatMoney(
+              amountFen,
+            )} by ${refundMethodLabel(refundMethod.value).toLowerCase()}. `
+          : `Partial refund ${formatMoney(amountFen)} (${percentLabel.trim()}) by ${refundMethodLabel(
+              refundMethod.value,
+            ).toLowerCase()}. `) +
+        (fullRefund
+          ? refundRestock.value
+            ? 'Inventory will be restocked.'
+            : 'Inventory will NOT be restocked.'
+          : 'Inventory will NOT be restocked for a partial refund.'),
       confirmButtonText: 'Refund',
       confirmButtonColor: '#c0392b',
     });
@@ -126,16 +230,21 @@ async function submitRefund(): Promise<void> {
   try {
     order.value = await refundOrder(order.value.id, {
       reason,
+      amountFen,
       refundMethod: refundMethod.value,
-      restock: refundRestock.value,
+      restock: fullRefund ? refundRestock.value : false,
     });
     showRefund.value = false;
-    showSuccessToast('Order refunded');
+    showSuccessToast(fullRefund ? 'Order refunded' : 'Partial refund recorded');
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Refund failed');
   } finally {
     refundLoading.value = false;
   }
+}
+
+function formatPercent(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 function formatDateTime(iso: string): string {
@@ -180,9 +289,18 @@ function formatDateTime(iso: string): string {
         <div class="detail__summary-top">
           <span
             class="detail__status"
-            :class="{ 'detail__status--refunded': order.status === 'refunded' }"
+            :class="{
+              'detail__status--refunded': order.status === 'refunded',
+              'detail__status--partial': order.status === 'partially_refunded',
+            }"
           >
-            {{ order.status === 'refunded' ? 'Refunded' : 'Completed' }}
+            {{
+              order.status === 'refunded'
+                ? 'Refunded'
+                : order.status === 'partially_refunded'
+                  ? 'Partially refunded'
+                  : 'Completed'
+            }}
           </span>
           <span class="detail__summary-time">{{
             formatDateTime(order.createdAt)
@@ -272,45 +390,60 @@ function formatDateTime(iso: string): string {
         </div>
       </section>
 
-      <section v-if="order.status === 'refunded'" class="detail__section">
+      <section v-if="orderRefunds.length" class="detail__section">
         <div class="detail__section-head">
           <h2>Refund</h2>
-          <span class="detail__refund-badge">Refunded</span>
+          <span
+            class="detail__refund-badge"
+            :class="{
+              'detail__refund-badge--partial':
+                order.status === 'partially_refunded',
+            }"
+            >{{ refundStatusLabel }}</span
+          >
         </div>
         <div class="detail__card">
           <div class="detail__meta-row">
-            <span>Refund amount</span>
+            <span>Refunded</span>
             <span class="detail__refund-amount">
-              {{
-                formatMoney(order.refundedFen || order.payableFen)
-              }}
+              {{ formatMoney(refundedFen) }}
+              <small>of {{ formatMoney(order.payableFen) }}</small>
             </span>
+          </div>
+          <div v-if="remainingFen > 0" class="detail__meta-row">
+            <span>Remaining</span>
+            <span class="detail__refund-remaining">{{
+              formatMoney(remainingFen)
+            }}</span>
           </div>
           <div class="detail__meta-row">
             <span>Refund method</span>
-            <span>{{
-              refundMethodLabel(
-                order.refundMethod ?? defaultRefundMethod(order.payChannel),
-              )
-            }}</span>
+            <span>{{ refundMethods }}</span>
           </div>
-          <div class="detail__meta-row">
-            <span>Refunded at</span>
-            <span>{{
-              order.refundedAt ? formatDateTime(order.refundedAt) : '-'
-            }}</span>
-          </div>
-          <div class="detail__meta-row">
-            <span>Reason</span>
-            <span>{{ order.refundReason ?? '-' }}</span>
-          </div>
-          <div class="detail__meta-row">
-            <span>Refunded by</span>
-            <span>{{ order.refundedByUser?.name ?? '-' }}</span>
-          </div>
-          <div class="detail__meta-row">
-            <span>Inventory</span>
-            <span>{{ order.restocked ? 'Restocked' : 'Not restocked' }}</span>
+
+          <div class="detail__refund-history">
+            <div
+              v-for="refund in orderRefunds"
+              :key="refund.id"
+              class="detail__refund-record"
+            >
+              <div class="detail__refund-record-body">
+                <span class="detail__refund-record-title">
+                  {{ refundMethodLabel(refund.method) }}
+                  <small>{{ formatDateTime(refund.createdAt) }}</small>
+                </span>
+                <span class="detail__refund-record-reason">{{
+                  refund.reason
+                }}</span>
+                <span class="detail__refund-record-by"
+                  >{{ refund.refundedByUser.name }} ·
+                  {{ refund.restocked ? 'Restocked' : 'No restock' }}</span
+                >
+              </div>
+              <span class="detail__refund-record-amount">{{
+                formatMoney(refund.amountFen)
+              }}</span>
+            </div>
           </div>
         </div>
       </section>
@@ -379,9 +512,76 @@ function formatDateTime(iso: string): string {
         <span class="refund__handle" />
         <div class="refund__title">Refund order</div>
         <div class="refund__amount">
-          {{ order?.orderNo }} · Full refund
-          <strong>{{ order ? formatMoney(order.payableFen) : '' }}</strong>
+          {{ order?.orderNo }} ·
+          {{
+            order && remainingFen === order.payableFen
+              ? 'Full order'
+              : 'Remaining balance'
+          }}
+          <strong>{{ formatMoney(remainingFen) }}</strong>
         </div>
+
+        <div class="refund__method">
+          <span class="refund__label">Refund type</span>
+          <div class="refund__methods" role="radiogroup" aria-label="Refund type">
+            <button
+              type="button"
+              class="refund__method-option"
+              :class="{ 'refund__method-option--active': refundType === 'full' }"
+              :aria-pressed="refundType === 'full'"
+              @click="selectRefundType('full')"
+            >
+              <span class="md-icon">done_all</span>
+              <span class="refund__method-name">Full refund</span>
+              <span class="refund__method-hint">Refund the remaining amount</span>
+            </button>
+            <button
+              type="button"
+              class="refund__method-option"
+              :class="{ 'refund__method-option--active': refundType === 'partial' }"
+              :aria-pressed="refundType === 'partial'"
+              :disabled="maxPartialPercent <= 0"
+              @click="selectRefundType('partial')"
+            >
+              <span class="md-icon">percent</span>
+              <span class="refund__method-name">Partial refund</span>
+              <span class="refund__method-hint">Choose a percentage</span>
+            </button>
+          </div>
+        </div>
+
+        <label v-if="refundType === 'partial'" class="refund__percent">
+          <span class="refund__label">Percent of order total</span>
+          <span class="refund__percent-field">
+            <input
+              v-model="partialPercent"
+              class="refund__percent-input"
+              type="number"
+              min="0.01"
+              :max="maxPartialPercent"
+              step="0.01"
+              inputmode="decimal"
+              aria-label="Refund percentage"
+            />
+            <span class="refund__percent-unit">%</span>
+          </span>
+          <span class="refund__percent-hint">
+            Max {{ maxPartialPercent }}% · up to
+            {{ formatMoney(maxPartialAmountFen) }}
+          </span>
+        </label>
+
+        <div class="refund__preview">
+          <div class="refund__preview-main">
+            <span>Refund amount</span>
+            <strong>{{ formatMoney(refundAmountFen) }}</strong>
+          </div>
+          <span class="refund__preview-support">
+            Remaining after refund:
+            {{ formatMoney(Math.max(0, remainingFen - refundAmountFen)) }}
+          </span>
+        </div>
+
         <div class="refund__method">
           <span class="refund__label">Refund to</span>
           <div class="refund__methods" role="radiogroup" aria-label="Refund method">
@@ -424,15 +624,20 @@ function formatDateTime(iso: string): string {
           />
           <span class="refund__count">{{ refundReason.length }}/255</span>
         </label>
-        <label class="refund__restock">
+        <label v-if="isFullRefund" class="refund__restock">
           <span class="refund__restock-body">
             <span class="refund__restock-title">Restock inventory</span>
             <span class="refund__restock-support"
-              >Return every item to stock when refunding</span
+              >Return every item to stock after the final refund</span
             >
           </span>
           <van-switch v-model="refundRestock" size="22" />
         </label>
+        <div v-else class="refund__partial-note">
+          <span class="md-icon">inventory_2</span>
+          Partial refunds do not restock inventory until the balance is fully
+          refunded.
+        </div>
         <div class="refund__actions m3-btn-group">
           <button
             type="button"
@@ -601,6 +806,11 @@ function formatDateTime(iso: string): string {
   color: var(--md-on-error-container);
 }
 
+.detail__status--partial {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
 .detail__summary-time {
   color: var(--md-on-surface-variant);
   font-size: 12px;
@@ -669,6 +879,11 @@ function formatDateTime(iso: string): string {
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
+}
+
+.detail__refund-badge--partial {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
 }
 
 .detail__card {
@@ -778,6 +993,70 @@ function formatDateTime(iso: string): string {
   font-weight: 600;
 }
 
+.detail__refund-amount small {
+  margin-left: 4px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.detail__refund-remaining {
+  color: var(--md-error);
+  font-weight: 600;
+}
+
+.detail__refund-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.detail__refund-record {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+}
+
+.detail__refund-record-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detail__refund-record-title {
+  color: var(--md-on-surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.detail__refund-record-title small {
+  margin-left: 6px;
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.detail__refund-record-reason,
+.detail__refund-record-by {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+}
+
+.detail__refund-record-amount {
+  flex: 0 0 auto;
+  color: var(--md-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .detail__proof {
   display: flex;
   align-items: center;
@@ -865,6 +1144,99 @@ function formatDateTime(iso: string): string {
   font-size: 16px;
 }
 
+.refund__percent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-md);
+}
+
+.refund__percent-field {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.refund__percent-input {
+  width: 96px;
+  padding: 2px 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--md-outline);
+  outline: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.refund__percent-input:focus {
+  border-bottom-color: var(--md-primary);
+}
+
+.refund__percent-unit {
+  color: var(--md-on-surface-variant);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.refund__percent-hint {
+  color: var(--md-on-surface-variant);
+  font-size: 11px;
+}
+
+.refund__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.refund__preview-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.refund__preview-main strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.refund__preview-support {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.refund__partial-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.refund__partial-note .md-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+}
+
 .refund__method {
   display: flex;
   flex-direction: column;
@@ -903,6 +1275,11 @@ function formatDateTime(iso: string): string {
 .refund__method-option--active {
   border-color: var(--md-primary);
   background: var(--md-primary-container);
+}
+
+.refund__method-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .refund__method-option--active .md-icon,

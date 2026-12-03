@@ -50,6 +50,7 @@ enum PayChannel {
 
 enum OrderStatus {
   completed
+  partially_refunded
   refunded
 }
 
@@ -94,11 +95,12 @@ model User {
   createdAt           DateTime   @default(now()) @map("created_at")
   updatedAt           DateTime   @updatedAt @map("updated_at")
 
-  shifts    Shift[]
-  orders    Order[]         @relation("OrderCreator")
-  refunds   Order[]         @relation("OrderRefunder")
-  stockLogs StockLog[]
-  purchases PurchaseOrder[]
+  shifts        Shift[]
+  orders        Order[]         @relation("OrderCreator")
+  refundedOrders Order[]        @relation("OrderRefunder")
+  orderRefunds  OrderRefund[]   @relation("OrderRefundBy")
+  stockLogs     StockLog[]
+  purchases     PurchaseOrder[]
 
   @@map("user")
 }
@@ -253,15 +255,36 @@ model Order {
   refundMethod  RefundMethod? @map("refund_method")
   restocked     Boolean?
 
-  user           User        @relation("OrderCreator", fields: [userId], references: [id])
-  refundedByUser User?       @relation("OrderRefunder", fields: [refundedBy], references: [id])
-  shift          Shift?      @relation(fields: [shiftId], references: [id])
+  user           User          @relation("OrderCreator", fields: [userId], references: [id])
+  refundedByUser User?         @relation("OrderRefunder", fields: [refundedBy], references: [id])
+  shift          Shift?        @relation(fields: [shiftId], references: [id])
   items          OrderItem[]
+  refunds        OrderRefund[]
 
   @@index([createdAt])
   @@index([payChannel])
   @@index([refundedBy])
   @@map("order")
+}
+
+// 退款明细（一个订单允许多次部分退款，累计不超过应收金额）
+model OrderRefund {
+  id           Int          @id @default(autoincrement())
+  orderId      Int          @map("order_id")
+  amountFen    Int          @map("amount_fen")
+  method       RefundMethod
+  reason       String       @db.VarChar(255)
+  restocked    Boolean      @default(false)
+  refundedBy   Int          @map("refunded_by")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  order          Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refundedByUser User  @relation("OrderRefundBy", fields: [refundedBy], references: [id])
+
+  @@index([orderId])
+  @@index([refundedBy])
+  @@index([createdAt])
+  @@map("order_refund")
 }
 
 // 订单明细（快照商品名与价格）

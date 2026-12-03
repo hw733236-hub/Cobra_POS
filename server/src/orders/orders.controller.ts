@@ -34,7 +34,7 @@ export class OrdersController {
     return this.ordersService.create(user.id, dto);
   }
 
-  /** 整单退款（仅店长），默认回补库存，可显式关闭 */
+  /** 退款（仅店长）：支持部分退款与多次退款，默认退回剩余金额并回补库存 */
   @Post(':id/refund')
   @Roles(Role.manager)
   refund(

@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
-  OrderStatus,
   PayChannel,
   Prisma,
   PurchaseStatus,
@@ -22,7 +21,8 @@ export class FinanceService {
    * 利润表（简化口径）：
    * 营业收入 = 期间销售 − 期间退款；营业成本 = 销售成本 − 退款成本；
    * 费用 = 期间内手工录入费用；净利润 = 毛利 − 费用。
-   * 退款按 `refundedAt` 归属期间，避免跨期退款把原销售期的收入抹掉。
+   * 退款按退款明细 `createdAt` 归属期间，支持多次部分退款；
+   * 只有回补库存的退款才冲减销售成本。
    */
   async incomeStatement(dto: FinanceRangeDto) {
     const { from, to } = this.resolveRange(dto.from, dto.to);
@@ -34,13 +34,16 @@ export class FinanceService {
           items: { include: { product: { select: { costFen: true } } } },
         },
       }),
-      this.prisma.order.findMany({
+      this.prisma.orderRefund.findMany({
         where: {
-          status: OrderStatus.refunded,
-          refundedAt: { gte: from, lte: to },
+          createdAt: { gte: from, lte: to },
         },
         include: {
-          items: { include: { product: { select: { costFen: true } } } },
+          order: {
+            include: {
+              items: { include: { product: { select: { costFen: true } } } },
+            },
+          },
         },
       }),
       this.prisma.financeExpense.findMany({
@@ -61,10 +64,12 @@ export class FinanceService {
     const refundByChannel = emptyChannelMap();
     let refundRevenueFen = 0;
     let refundCogsFen = 0;
-    for (const order of refunds) {
-      refundRevenueFen += order.refundedFen;
-      refundByChannel[order.payChannel] += order.refundedFen;
-      refundCogsFen += orderCost(order.items);
+    for (const refund of refunds) {
+      refundRevenueFen += refund.amountFen;
+      refundByChannel[refund.order.payChannel] += refund.amountFen;
+      if (refund.restocked) {
+        refundCogsFen += orderCost(refund.order.items);
+      }
     }
 
     const revenueByChannel = emptyChannelMap();
@@ -120,12 +125,9 @@ export class FinanceService {
         where: { createdAt: { lte: asOf } },
         _sum: { payableFen: true },
       }),
-      this.prisma.order.aggregate({
-        where: {
-          status: OrderStatus.refunded,
-          refundedAt: { lte: asOf },
-        },
-        _sum: { refundedFen: true },
+      this.prisma.orderRefund.aggregate({
+        where: { createdAt: { lte: asOf } },
+        _sum: { amountFen: true },
       }),
       this.prisma.purchaseOrder.aggregate({
         where: { status: PurchaseStatus.done, createdAt: { lte: asOf } },
@@ -165,7 +167,7 @@ export class FinanceService {
     }
 
     const collectionsFen = collections._sum.payableFen ?? 0;
-    const refundsFen = refunds._sum.refundedFen ?? 0;
+    const refundsFen = refunds._sum.amountFen ?? 0;
     const purchasesFen = paidPurchases._sum.totalFen ?? 0;
     const expensesFen = expenses._sum.amountFen ?? 0;
     const cashFen = collectionsFen - refundsFen - purchasesFen - expensesFen;
@@ -205,13 +207,12 @@ export class FinanceService {
         where: { createdAt: { gte: from, lte: to } },
         _sum: { payableFen: true },
       }),
-      this.prisma.order.groupBy({
-        by: ['payChannel'],
-        where: {
-          status: OrderStatus.refunded,
-          refundedAt: { gte: from, lte: to },
+      this.prisma.orderRefund.findMany({
+        where: { createdAt: { gte: from, lte: to } },
+        select: {
+          amountFen: true,
+          order: { select: { payChannel: true } },
         },
-        _sum: { refundedFen: true },
       }),
       this.prisma.purchaseOrder.aggregate({
         where: {
@@ -236,10 +237,9 @@ export class FinanceService {
 
     const refundByChannel = emptyChannelMap();
     let refundOutflowFen = 0;
-    for (const row of refunds) {
-      const amount = row._sum.refundedFen ?? 0;
-      refundByChannel[row.payChannel] = amount;
-      refundOutflowFen += amount;
+    for (const refund of refunds) {
+      refundByChannel[refund.order.payChannel] += refund.amountFen;
+      refundOutflowFen += refund.amountFen;
     }
 
     const purchaseOutflowFen = purchases._sum.totalFen ?? 0;

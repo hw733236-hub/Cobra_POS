@@ -303,6 +303,17 @@ describe('Shifts / shift close (e2e)', () => {
       .expect(201);
     createdOrderIds.push(bankOrder.body.data.id);
 
+    const partialOrder = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 2 }],
+        payChannel: 'cash',
+      })
+      .expect(201);
+    createdOrderIds.push(partialOrder.body.data.id);
+
     await request(server)
       .post(`/api/orders/${cashOrder.body.data.id}/refund`)
       .set(auth(managerToken))
@@ -315,18 +326,29 @@ describe('Shifts / shift close (e2e)', () => {
       .send({ reason: 'E2E bank refund', refundMethod: 'bank' })
       .expect(201);
 
+    await request(server)
+      .post(`/api/orders/${partialOrder.body.data.id}/refund`)
+      .set(auth(managerToken))
+      .send({
+        reason: 'E2E partial cash refund',
+        amountFen: PRICE_FEN,
+        refundMethod: 'cash',
+      })
+      .expect(201);
+
     const current = await request(server)
       .get('/api/shifts/current')
       .set(auth(staffToken))
       .expect(200);
 
     const summary = current.body.data;
-    expect(summary.cashFen).toBe(0);
-    expect(summary.refundFen).toBe(PRICE_FEN * 3);
-    expect(summary.cashRefundFen).toBe(PRICE_FEN * 2);
-    expect(summary.totalFen).toBe(0);
-    expect(summary.orderCount).toBe(0);
-    expect(summary.expectedCashFen).toBe(-PRICE_FEN * 2);
+    // 退款订单仍保留毛收款，退款单独统计；现金退款（含部分退款）才抵减钱箱。
+    expect(summary.cashFen).toBe(PRICE_FEN * 5);
+    expect(summary.refundFen).toBe(PRICE_FEN * 4);
+    expect(summary.cashRefundFen).toBe(PRICE_FEN * 3);
+    expect(summary.totalFen).toBe(PRICE_FEN * 5);
+    expect(summary.orderCount).toBe(3);
+    expect(summary.expectedCashFen).toBe(PRICE_FEN * 2);
   });
 
   it('非本人班次拒绝操作', async () => {

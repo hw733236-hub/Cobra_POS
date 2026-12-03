@@ -315,15 +315,28 @@ function triggerDownload(blob: Blob, filename: string): void {
           >
             <span
               class="order__icon material-symbols-rounded"
-              :class="{ 'order__icon--refunded': order.status === 'refunded' }"
+              :class="{
+                'order__icon--refunded': order.status === 'refunded',
+                'order__icon--partial': order.status === 'partially_refunded',
+              }"
             >
-              {{ order.status === 'refunded' ? 'undo' : 'receipt_long' }}
+              {{ order.status === 'completed' ? 'receipt_long' : 'undo' }}
             </span>
             <span class="order__body">
               <span class="order__headline">
                 <span class="order__no">Order #{{ order.id }}</span>
-                <span v-if="order.status === 'refunded'" class="order__tag"
-                  >Refunded</span
+                <span
+                  v-if="order.status !== 'completed'"
+                  class="order__tag"
+                  :class="{
+                    'order__tag--partial': order.status === 'partially_refunded',
+                  }"
+                >
+                  {{
+                    order.status === 'refunded'
+                      ? 'Refunded'
+                      : 'Partially refunded'
+                  }}</span
                 >
               </span>
               <span class="order__meta"
@@ -628,6 +641,11 @@ function triggerDownload(blob: Blob, filename: string): void {
   color: var(--md-on-error-container);
 }
 
+.order__icon--partial {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
 .order__body {
   flex: 1;
   min-width: 0;
@@ -663,6 +681,11 @@ function triggerDownload(blob: Blob, filename: string): void {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
+}
+
+.order__tag--partial {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
 }
 
 .order__meta {

@@ -12,7 +12,7 @@ import {
   ShiftStatus,
   StockLogType,
 } from '@prisma/client';
-import { lockProduct } from '../common/prisma-lock';
+import { lockOrder, lockProduct } from '../common/prisma-lock';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { QueryOrdersDto, OrderRange } from './dto/query-orders.dto';
@@ -23,6 +23,10 @@ const ORDER_INCLUDE = {
   items: true,
   user: USER_SELECT,
   refundedByUser: USER_SELECT,
+  refunds: {
+    orderBy: { createdAt: 'desc' as const },
+    include: { refundedByUser: USER_SELECT },
+  },
 } satisfies Prisma.OrderInclude;
 
 /** 单次导出上限，超过提示分段导出 */
@@ -37,6 +41,7 @@ const CHANNEL_LABELS: Record<PayChannel, string> = {
 
 const STATUS_LABELS: Record<string, string> = {
   completed: 'Completed',
+  partially_refunded: 'Partially refunded',
   refunded: 'Refunded',
 };
 
@@ -162,50 +167,83 @@ export class OrdersService {
   }
 
   /**
-   * 整单退款（仅店长）：事务内先以 `status=completed` 条件抢占退款，
-   * 防止并发重复退款；默认按明细回补库存并写 `refund_in` 流水。
-   * 退款金额固定为订单应收金额，退款路径决定是否抵减当班现金。
+   * 退款（仅店长）：支持一次或多次部分退款，累计不超过订单应收金额。
+   * 事务内锁定订单行，串行化并发退款；只有退完剩余金额才回补库存，
+   * 部分退款不回补库存。退款路径决定是否抵减当班现金。
    */
   async refund(id: number, userId: number, dto: RefundOrderDto) {
     const reason = dto.reason.trim();
     if (!reason) {
       throw new BadRequestException('请填写退款原因');
     }
-    const restock = dto.restock ?? true;
 
     return this.prisma.$transaction(async (tx) => {
+      const locked = await lockOrder(tx, id);
+      if (!locked) {
+        throw new NotFoundException('订单不存在');
+      }
       const order = await tx.order.findUnique({
         where: { id },
-        include: { items: true },
+        include: { items: true, refunds: true },
       });
       if (!order) {
         throw new NotFoundException('订单不存在');
       }
       if (order.status === OrderStatus.refunded) {
-        throw new ConflictException('订单已退款');
+        throw new ConflictException('订单已全额退款');
       }
+
+      const refundedFen = order.refunds.reduce(
+        (sum, refund) => sum + refund.amountFen,
+        0,
+      );
+      const remainingFen = order.payableFen - refundedFen;
+      if (remainingFen <= 0) {
+        throw new ConflictException('订单已全额退款');
+      }
+
+      const amountFen = dto.amountFen ?? remainingFen;
+      if (amountFen > remainingFen) {
+        throw new BadRequestException('退款金额不能超过剩余可退金额');
+      }
+      const isFullRefund = amountFen === remainingFen;
+      if (!isFullRefund && dto.restock) {
+        throw new BadRequestException('部分退款不支持回补库存');
+      }
+      const restock = isFullRefund ? (dto.restock ?? true) : false;
+
       const refundMethod =
         dto.refundMethod ??
         (order.payChannel === PayChannel.cash
           ? RefundMethod.cash
           : RefundMethod.bank);
+      const now = new Date();
 
-      // 条件更新同时充当退款占位，重复请求只有一个能成功
-      const claimed = await tx.order.updateMany({
-        where: { id, status: OrderStatus.completed },
+      await tx.orderRefund.create({
         data: {
-          status: OrderStatus.refunded,
-          refundedAt: new Date(),
+          orderId: order.id,
+          amountFen,
+          method: refundMethod,
+          reason,
+          restocked: restock,
+          refundedBy: userId,
+          createdAt: now,
+        },
+      });
+      await tx.order.update({
+        where: { id },
+        data: {
+          status: isFullRefund
+            ? OrderStatus.refunded
+            : OrderStatus.partially_refunded,
+          refundedAt: now,
           refundReason: reason,
           refundedBy: userId,
-          refundedFen: order.payableFen,
+          refundedFen: refundedFen + amountFen,
           refundMethod,
           restocked: restock,
         },
       });
-      if (claimed.count === 0) {
-        throw new ConflictException('订单已退款');
-      }
 
       if (restock) {
         const qtyByProduct = new Map<number, number>();
@@ -217,11 +255,11 @@ export class OrdersService {
         }
 
         for (const [productId, qty] of qtyByProduct) {
-          const locked = await lockProduct(tx, productId);
-          if (!locked) {
+          const lockedProduct = await lockProduct(tx, productId);
+          if (!lockedProduct) {
             throw new BadRequestException('商品不存在，无法回补库存');
           }
-          const balance = locked.stock + qty;
+          const balance = lockedProduct.stock + qty;
           await tx.product.update({
             where: { id: productId },
             data: { stock: balance },

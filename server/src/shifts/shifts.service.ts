@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus, PayChannel, RefundMethod, Shift, ShiftStatus } from '@prisma/client';
+import { PayChannel, RefundMethod, Shift, ShiftStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EndShiftDto } from './dto/end-shift.dto';
 
@@ -84,21 +84,22 @@ export class ShiftsService {
   }
 
   /**
-   * 按收款渠道汇总当前班次：各渠道收款与笔数、退款与合计。
-   * 只有现金退款抵减 `expectedCashFen`；银行退款只计入退款总额。
+   * 按收款渠道汇总当前班次：全部订单收款与笔数、退款明细与合计。
+   * 班次收款按订单原收款计算，退款按退款路径计算；只有现金退款抵减
+   * `expectedCashFen`，银行退款只计入退款总额。
    */
   private async buildSummary(shift: Shift) {
     const [grouped, refundGrouped] = await Promise.all([
       this.prisma.order.groupBy({
         by: ['payChannel'],
-        where: { shiftId: shift.id, status: OrderStatus.completed },
+        where: { shiftId: shift.id },
         _sum: { payableFen: true },
         _count: { _all: true },
       }),
-      this.prisma.order.groupBy({
-        by: ['payChannel', 'refundMethod'],
-        where: { shiftId: shift.id, status: OrderStatus.refunded },
-        _sum: { refundedFen: true },
+      this.prisma.orderRefund.groupBy({
+        by: ['method'],
+        where: { order: { shiftId: shift.id } },
+        _sum: { amountFen: true },
       }),
     ]);
 
@@ -117,9 +118,9 @@ export class ShiftsService {
     let refundFen = 0;
     let cashRefundFen = 0;
     for (const row of refundGrouped) {
-      const amount = row._sum.refundedFen ?? 0;
+      const amount = row._sum.amountFen ?? 0;
       refundFen += amount;
-      if (row.refundMethod !== RefundMethod.bank) {
+      if (row.method === RefundMethod.cash) {
         cashRefundFen += amount;
       }
     }

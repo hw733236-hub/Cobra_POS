@@ -12,6 +12,18 @@ export interface OrderItemDto {
   amountFen: number;
 }
 
+export interface OrderRefundDto {
+  id: number;
+  orderId: number;
+  amountFen: number;
+  method: RefundMethod;
+  reason: string;
+  restocked: boolean;
+  refundedBy: number;
+  createdAt: string;
+  refundedByUser: { id: number; name: string };
+}
+
 export interface OrderDto {
   id: number;
   orderNo: string;
@@ -22,7 +34,7 @@ export interface OrderDto {
   payableFen: number;
   payChannel: PayChannel;
   proofUrl: string | null;
-  status: 'completed' | 'refunded';
+  status: 'completed' | 'partially_refunded' | 'refunded';
   clientOrderNo: string;
   createdAt: string;
   syncedAt: string | null;
@@ -34,6 +46,7 @@ export interface OrderDto {
   restocked?: boolean | null;
   user: { id: number; name: string };
   refundedByUser?: { id: number; name: string } | null;
+  refunds?: OrderRefundDto[];
   items: OrderItemDto[];
 }
 
@@ -68,6 +81,7 @@ export interface CreateOrderPayload {
 
 export interface RefundOrderPayload {
   reason: string;
+  amountFen: number;
   refundMethod: RefundMethod;
   restock?: boolean;
 }
@@ -87,7 +101,7 @@ export function getOrder(id: number): Promise<OrderDto> {
   return http.get(`/orders/${id}`) as unknown as Promise<OrderDto>;
 }
 
-/** 整单退款（仅店长），默认回补库存 */
+/** 订单退款（仅店长）：支持部分退款与多次退款，退完剩余金额后回补库存 */
 export function refundOrder(
   id: number,
   payload: RefundOrderPayload,

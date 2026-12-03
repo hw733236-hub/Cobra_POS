@@ -423,6 +423,87 @@ describe('Orders (e2e)', () => {
       expect(log).toBeNull();
     });
 
+    it('部分退款不回补库存，退完剩余后才整单回补', async () => {
+      const order = await createCashOrder(3);
+      const before = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+
+      const first = await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({
+          reason: 'Partial goodwill refund',
+          amountFen: 3150,
+          refundMethod: 'bank',
+        })
+        .expect(201);
+
+      expect(first.body.data.status).toBe('partially_refunded');
+      expect(first.body.data.refundedFen).toBe(3150);
+      expect(first.body.data.refundMethod).toBe('bank');
+      expect(first.body.data.restocked).toBe(false);
+      expect(first.body.data.refunds).toHaveLength(1);
+      expect(first.body.data.refunds[0]).toMatchObject({
+        amountFen: 3150,
+        method: 'bank',
+        reason: 'Partial goodwill refund',
+        restocked: false,
+      });
+
+      const mid = await prisma.product.findUnique({ where: { id: productId } });
+      expect(mid!.stock).toBe(before!.stock);
+
+      const second = await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Refund the balance', refundMethod: 'cash' })
+        .expect(201);
+
+      expect(second.body.data.status).toBe('refunded');
+      expect(second.body.data.refundedFen).toBe(order.payableFen);
+      expect(second.body.data.restocked).toBe(true);
+      expect(second.body.data.refunds).toHaveLength(2);
+
+      const after = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+      expect(after!.stock).toBe(before!.stock + 3);
+
+      const log = await prisma.stockLog.findFirst({
+        where: { productId, type: 'refund_in', refId: order.id },
+      });
+      expect(log).toMatchObject({ qty: 3, balance: after!.stock });
+    });
+
+    it('部分退款金额超过剩余金额返回 400', async () => {
+      const order = await createCashOrder(1);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Too much', amountFen: order.payableFen + 1 })
+        .expect(400);
+
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Zero', amountFen: 0 })
+        .expect(400);
+    });
+
+    it('部分退款不允许同时回补库存', async () => {
+      const order = await createCashOrder(2);
+      await request(server)
+        .post(`/api/orders/${order.id}/refund`)
+        .set(auth(managerToken))
+        .send({
+          reason: 'Partial with restock',
+          amountFen: 3500,
+          restock: true,
+        })
+        .expect(400);
+    });
+
     it('退款路径非法返回 400', async () => {
       const order = await createCashOrder(1);
       await request(server)
