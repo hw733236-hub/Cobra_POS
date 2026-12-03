@@ -2,28 +2,37 @@
   <div class="signin">
     <main class="signin__shell">
       <div class="signin__brand">
-        <span class="signin__brand-icon material-symbols-rounded">point_of_sale</span>
+        <span class="signin__brand-icon">
+          <img
+            class="signin__brand-mark"
+            src="/brand/cobra-logo.png"
+            alt=""
+            width="48"
+            height="48"
+            decoding="async"
+          />
+        </span>
         <span class="signin__brand-name">Cobra POS</span>
       </div>
 
-      <p class="signin__eyebrow">Sign In</p>
+      <p class="signin__eyebrow">Staff access</p>
 
       <form class="signin__form" novalidate @submit.prevent="onSubmit">
         <label
           class="m3-field signin__field"
           :class="{ 'm3-field--error': errors.account }"
         >
-          <span class="m3-field__icon material-symbols-rounded">person</span>
+          <span class="m3-field__icon material-symbols-rounded">badge</span>
           <span class="m3-field__body">
-            <span class="m3-field__label">Account</span>
+            <span class="m3-field__label">Staff ID</span>
             <input
               v-model.trim="account"
-              class="m3-field__input"
+              class="m3-field__input signin__staff-id"
               type="text"
               inputmode="numeric"
               autocomplete="username"
               maxlength="8"
-              placeholder="8-digit staff ID"
+              placeholder="8 digits"
             />
           </span>
         </label>
@@ -41,7 +50,6 @@
               class="m3-field__input"
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
-              placeholder="Password"
             />
           </span>
           <button
@@ -66,20 +74,17 @@
           :disabled="loading"
         >
           <span v-if="loading">Signing in…</span>
-          <template v-else>
-            <span class="material-symbols-rounded signin__submit-icon">login</span>
-            Sign in
-          </template>
+          <span v-else>Sign in</span>
         </button>
       </form>
 
       <button type="button" class="signin__forgot" @click="onForgot">
-        Forgot Password? Ask Manager
+        Forgot password? Ask your manager
       </button>
 
       <div class="signin__footer">
         <span class="material-symbols-rounded signin__footer-icon">storefront</span>
-        <span>Use the account assigned by your manager. First-time login requires a password change.</span>
+        <span>Use the staff ID issued by your manager. First sign-in asks you to choose a new password.</span>
       </div>
     </main>
   </div>
@@ -109,7 +114,7 @@ async function onSubmit(): Promise<void> {
   errors.account = '';
   errors.password = '';
   if (!/^\d{8}$/.test(account.value)) {
-    errors.account = 'Enter the 8-digit staff ID.';
+    errors.account = 'Enter your 8-digit staff ID.';
   }
   if (!password.value) {
     errors.password = 'Enter your password.';
@@ -152,7 +157,7 @@ function onForgot(): void {
   void showDialog({
     title: 'Password reset',
     message:
-      'Ask your manager to reset the password from Staff settings. You can then sign in with the temporary password and choose a new one.',
+      'Ask your manager to reset it from Staff settings. Sign in with the temporary password, then choose a new one.',
     confirmButtonText: 'Got it',
   });
 }
@@ -161,6 +166,7 @@ function onForgot(): void {
 <style scoped>
 .signin {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,34 +186,39 @@ function onForgot(): void {
 .signin__brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 36px;
+  gap: 10px;
+  margin-bottom: 32px;
 }
 
 .signin__brand-icon {
-  width: 52px;
-  height: 52px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--md-shape-lg);
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+}
+
+.signin__brand-mark {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 .signin__brand-name {
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--md-on-surface);
 }
 
 .signin__eyebrow {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   color: var(--md-on-surface-variant);
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
 }
 
 .signin__form {
@@ -224,10 +235,22 @@ function onForgot(): void {
   margin-top: 16px;
 }
 
+.signin__staff-id {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.signin__staff-id::placeholder {
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
+}
+
 .signin__error {
-  margin: 6px 4px 0;
+  margin: 8px 4px 0;
   color: var(--md-error);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .signin__reveal {
@@ -241,59 +264,110 @@ function onForgot(): void {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 20px 4px 28px;
+  min-height: 44px;
+  margin: 8px 4px 16px;
   color: var(--md-on-surface);
   font-size: 14px;
+  line-height: 20px;
   cursor: pointer;
 }
 
 .signin__checkbox {
-  width: 18px;
-  height: 18px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: grid;
+  place-items: center;
   margin: 0;
-  accent-color: var(--md-primary);
+  padding: 0;
+  border: 1.5px solid var(--md-outline);
+  border-radius: 6px;
+  background: var(--md-surface-container-lowest);
+  cursor: pointer;
+  transition:
+    background-color var(--md-duration-short) var(--md-ease-standard),
+    border-color var(--md-duration-short) var(--md-ease-standard);
+}
+
+.signin__checkbox::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--md-on-primary);
+  border-bottom: 2px solid var(--md-on-primary);
+  opacity: 0;
+  transform: rotate(-45deg) translateY(-1px);
+  transition: opacity var(--md-duration-short) var(--md-ease-standard);
+}
+
+.signin__checkbox:hover {
+  border-color: var(--md-primary);
+}
+
+.signin__checkbox:checked {
+  border-color: var(--md-primary);
+  background: var(--md-primary);
+}
+
+.signin__checkbox:checked::after {
+  opacity: 1;
+}
+
+.signin__checkbox:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
 }
 
 .signin__submit {
   width: 100%;
-}
-
-.signin__submit-icon {
-  font-size: 20px;
+  font-weight: 600;
 }
 
 .signin__forgot {
   align-self: center;
-  margin-top: 20px;
-  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 4px;
   border: 0;
-  border-radius: var(--md-shape-full);
+  border-radius: var(--md-shape-xs);
   background: transparent;
-  color: var(--md-primary);
+  color: var(--md-on-surface-variant);
   font-family: inherit;
   font-size: 14px;
+  line-height: 20px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .signin__forgot:hover {
-  background: var(--md-surface-container);
+  color: var(--md-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.signin__forgot:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 3px;
 }
 
 .signin__footer {
   display: flex;
   gap: 8px;
-  margin-top: 40px;
-  padding-top: 20px;
+  margin-top: 32px;
+  padding-top: 16px;
   border-top: 1px solid var(--md-outline-variant);
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .signin__footer-icon {
   flex: 0 0 auto;
+  margin-top: 2px;
   font-size: 16px;
-  margin-top: 1px;
 }
 </style>
