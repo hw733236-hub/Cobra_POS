@@ -275,7 +275,7 @@ function onScanError(message: string): void {
         v-model="keyword"
         type="search"
         class="register__search-input"
-        placeholder="Search name, barcode or product #"
+        placeholder="Search name, barcode or #"
         aria-label="Search products by name, barcode or product number"
       />
       <button
@@ -875,7 +875,7 @@ function onScanError(message: string): void {
 }
 
 .grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 8px;
   padding: 12px 12px 20px;
 }
@@ -955,6 +955,7 @@ function onScanError(message: string): void {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   padding: 7px 7px 8px;
 }
 
@@ -981,6 +982,7 @@ function onScanError(message: string): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
   gap: 3px;
 }
 
@@ -988,9 +990,10 @@ function onScanError(message: string): void {
   min-width: 0;
   margin: 0;
   color: var(--md-primary);
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -1302,6 +1305,12 @@ function onScanError(message: string): void {
   padding: 12px 20px calc(16px + var(--cobra-safe-bottom));
   border-top: 1px solid var(--md-outline-variant);
   background: var(--md-surface-container-low);
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1024px) {

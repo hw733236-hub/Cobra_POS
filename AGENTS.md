@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **POS 商品卡手机屏幕适配**：收银台商品网格由固定 4 列改为 `repeat(auto-fill, minmax(104px, 1fr))`，窄屏自动降为 3 列、320px 降为 2 列；480px 起 4 列、600px 起 5 列，桌面保留购物车侧栏 4 列。卡片正文与价格行补 `min-width: 0`，价格字号从 10px 提到 12px（桌面 13px）并使用等宽数字；搜索占位缩短为 `Search name, barcode or #`。验证：前端单测 **46/46**、`npm run build` 通过（PWA 71 项 2444.46 KiB）；Playwright 在 320 / 360 / 390 / 412 / 480 / 600 / 768 / 1280 八种宽度实测 **全部价格完整显示、无与加号重叠、无横向溢出**，控制台无错误。列数分别为 2 / 3 / 3 / 3 / 4 / 5 / 5 / 4，360px 卡宽 106.7px、价格与加号间距 8.8px。
+
 - **修复店员付款凭证上传 + POS 文案**：`POST /api/uploads` 由仅店长改为登录员工可用，保留图片类型、2MB 限制与未登录 401 校验，收银员结算上传 Kpay / Wave 付款截屏不再返回 403。Checkout 空购物车按钮与返回按钮 aria 改为 `Back to POS`，辅助文案改为 `Add products in POS to start a sale.`，`/register` 的页面标题改为 `POS`。验证：后端 e2e **130/130**（店员上传付款凭证 201、未登录 401）、前端单测 **46/46**、前后端构建通过（PWA 71 项 2444.31 KiB）；Playwright 以 staff 账号完成 Americano → Checkout → Kpay → 上传 PNG，`POST /api/uploads` 返回 201 并出现预览，页面无「无权访问」、控制台无错误；空购物车页显示 `Back to POS`。
 
 - **Add staff 权限勾选与随机员工号**：新增迁移 `4_add_user_inventory_permission`，`User` 增加 `can_manage_inventory`（默认 false）；`POST /api/users` 支持 `role` 与 `canManageInventory`，Manager 自动拥有库存权限。新增 `InventoryAccessGuard`，入库 / 出库 / 盘点允许店长或获授权店员，采购与商品等其余店长能力不变；JWT 会话、用户列表与前端 `AuthUserDto` / `UserDto` 均返回权限。员工号由顺序递增改为 `crypto.randomInt(10000000, 100000000)` 随机 8 位，占用检测 + P2002 重试。Staff 页 Add staff 弹层新增 `Inventory permission` / `Manager permission` 两个自绘复选框，Manager 勾选后库存权限显示为已包含并禁用；员工卡为获授权店员显示 `Inventory` 标签；`InventoryView` 按权限放开入库 / 出库 / 盘点入口。同时将 Vant locale 设为 `en-US`，修正弹窗按钮默认中文。验证：后端 e2e **129/129**、前端单测 **46/46**、前后端构建通过（PWA 71 项 2444.33 KiB）；Playwright 实测权限勾选、Manager 联动、随机账号 `29921845`、创建后 `Inventory` 标签、390×844 / 1280×900 / 深色弹层与英文 `Confirm`，控制台无错误。限制：权限仅在创建时设置，既有员工默认无库存权限；后续如需修改权限需另行扩展。
