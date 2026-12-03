@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { ActionSheetAction } from 'vant';
 import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
@@ -34,16 +33,6 @@ const phone = ref('');
 const address = ref('');
 const note = ref('');
 const saving = ref(false);
-
-const actions = computed<ActionSheetAction[]>(() => {
-  if (!selected.value) {
-    return [];
-  }
-  return [
-    { name: 'Edit' },
-    { name: selected.value.status ? 'Disable' : 'Enable' },
-  ];
-});
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -109,16 +98,21 @@ function openEdit(item: SupplierDto): void {
   showForm.value = true;
 }
 
-async function onSelectAction(action: ActionSheetAction): Promise<void> {
-  showActions.value = false;
+function editSelected(): void {
   const item = selected.value;
   if (!item) {
     return;
   }
-  if (action.name === 'Edit') {
-    openEdit(item);
+  showActions.value = false;
+  openEdit(item);
+}
+
+async function toggleSelected(): Promise<void> {
+  const item = selected.value;
+  if (!item) {
     return;
   }
+  showActions.value = false;
   try {
     await updateSupplier(item.id, { status: !item.status });
     showSuccessToast(item.status ? 'Supplier disabled' : 'Supplier enabled');
@@ -261,13 +255,42 @@ function goBack(): void {
       </div>
     </main>
 
-    <van-action-sheet
-      v-model:show="showActions"
-      :actions="actions"
-      :title="selected?.name"
-      cancel-text="Cancel"
-      @select="onSelectAction"
-    />
+    <van-popup v-model:show="showActions" position="bottom" round>
+      <div class="sheet actions-sheet">
+        <span class="sheet__handle" />
+        <div class="sheet__title">{{ selected?.name }}</div>
+        <p class="actions-sheet__meta">
+          {{ selected?.contact || 'No contact' }} ·
+          {{ selected?.phone || 'No phone' }}
+        </p>
+        <div class="actions-sheet__buttons">
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            @click="editSelected"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--block"
+            :class="
+              selected?.status ? 'm3-btn--outlined-danger' : 'm3-btn--outlined'
+            "
+            @click="toggleSelected"
+          >
+            {{ selected?.status ? 'Disable' : 'Enable' }}
+          </button>
+          <button
+            type="button"
+            class="m3-btn m3-btn--outlined m3-btn--block"
+            @click="showActions = false"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </van-popup>
 
     <van-popup v-model:show="showForm" position="bottom" round>
       <div class="sheet">
@@ -647,6 +670,18 @@ function goBack(): void {
   flex-direction: column;
   gap: 4px;
   margin-top: 18px;
+}
+
+.actions-sheet__meta {
+  margin: -6px 0 18px;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+
+.actions-sheet__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 @media (min-width: 1024px) {
