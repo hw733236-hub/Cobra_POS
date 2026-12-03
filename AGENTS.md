@@ -57,22 +57,22 @@
 
 **已实现**
 
-1. **数据模型**：`Order` 保留 `refundedAt` / `refundReason` / `refundedBy` / `restocked` / `refundedFen` / `refundMethod`，新增 `OrderRefund` 明细表与 `OrderStatus.partially_refunded`；`Store` 新增 `refundWindowHours`（默认 24 小时，0 表示不限）；`StockLogType` 包含 `refund_in`；迁移 `2_add_order_refund_fields`、`6_add_refund_amount_method`、`7_partial_refunds`、`8_add_store_refund_window` 已应用。
-2. **退款接口**：`POST /api/orders/:id/refund`，仅 `manager` 可调用；原因必填（1–255 字），`amountFen` 可选，`refundMethod` 可选；支持同一订单多次部分退款，累计不得超过 `payableFen`，事务内 `FOR UPDATE` 锁订单行，重复退完返回 409。退款前按门店 `refundWindowHours` 校验 `order.createdAt + N 小时`，过期返回 403。部分退款强制不回补库存，退完剩余金额才按订单明细一次性回补并写 `refund_in` 流水（`refType=refund`、`refId=order.id`）。
-3. **订单状态与班次**：部分退款置 `partially_refunded`，退完置 `refunded`；所有订单保留毛收款，退款按 `OrderRefund.method` 单独统计，现金退款才抵减钱箱，`expectedCashFen = 现金收款 − 现金退款`。
-4. **前端**：订单详情店长可见 `Refund order`；可选 `Full refund` / `Partial refund`，部分退款按订单总额填写百分比并实时显示退款金额与余额；选择现金 / 银行路径、填写原因、二次确认后提交；详情展示累计退款 / 剩余 / 路径与逐笔记录，订单列表显示 `Partially refunded`；库存流水新增 `Refund in` 标签。Settings 新增店长专用 `Refund policy`（`/settings/refund-policy`，小时输入与 1h / 6h / 12h / 24h / 48h / 72h / No limit），订单详情显示退款截止时间，过期隐藏 `Refund` 并显示红色过期提示。
+1. **数据模型**：`Order` 保留 `refundedAt` / `refundReason` / `refundedBy` / `restocked` / `refundedFen` / `refundMethod`，新增 `OrderRefund` 明细表与 `OrderStatus.partially_refunded`；`Store` 新增 `refundWindowHours`（默认 24 小时，0 表示不限）；`StockLogType` 包含 `refund_in`；迁移 `2_add_order_refund_fields`、`6_add_refund_amount_method`、`7_partial_refunds`、`8_add_store_refund_window`、`9_refund_channels` 已应用。`RefundMethod` 已扩展为 `cash / kpay / wave / trusty`，`bank` 仅保留给历史退款记录。
+2. **退款接口**：`POST /api/orders/:id/refund`，仅 `manager` 可调用；原因必填（1–255 字），`amountFen` 可选，`refundMethod` 可选且必须是 Settings 中已启用的收款渠道（Cash / Kpay / Wave / Trusty），未启用返回 400；未传时优先原收款渠道，原渠道关闭时退回首个启用渠道。支持同一订单多次部分退款，累计不得超过 `payableFen`，事务内 `FOR UPDATE` 锁订单行，重复退完返回 409。退款前按门店 `refundWindowHours` 校验 `order.createdAt + N 小时`，过期返回 403。部分退款强制不回补库存，退完剩余金额才按订单明细一次性回补并写 `refund_in` 流水（`refType=refund`、`refId=order.id`）。
+3. **订单状态与班次**：部分退款置 `partially_refunded`，退完置 `refunded`；所有订单保留毛收款，退款按 `OrderRefund.method` 单独统计，只有 `cash` 退款抵减钱箱，`expectedCashFen = 现金收款 − 现金退款`。
+4. **前端**：订单详情店长可见 `Refund order`；可选 `Full refund` / `Partial refund`，部分退款按订单总额填写百分比并实时显示退款金额与余额；退款渠道读取 Settings 的 Payment accounts 开关，按 Checkout 一致顺序渲染 Cash / Kpay / Wave / Trusty，默认原收款渠道或首个启用渠道，无启用渠道时显示提示并禁用提交；填写原因、二次确认后提交；详情展示累计退款 / 剩余 / 渠道与逐笔记录，订单列表显示 `Partially refunded`；库存流水新增 `Refund in` 标签。Settings 新增店长专用 `Refund policy`（`/settings/refund-policy`，小时输入与 1h / 6h / 12h / 24h / 48h / 72h / No limit），订单详情显示退款截止时间，过期隐藏 `Refund` 并显示红色过期提示。
 
 **口径与限制**
 
 - 本期已扩展为**支持部分退款与多次退款**：新增 `OrderStatus.partially_refunded` 与 `OrderRefund` 明细表，单笔退款可传 `amountFen`，累计不得超过 `payableFen`；退完剩余金额才回补库存，部分退款强制不回补。详见变更日志“部分退款与多次退款”。
 - 退款时效从订单销售时间 `Order.createdAt` 起算，对全额与部分退款统一生效；`0` 表示不限时间，修改设置后立即作用于所有未退完订单，服务端为准。
-- 三方渠道（Kpay / Wave / Trusty）不调用真实退款接口，由店长线下退款后在系统标记；现金退款进入班次对账。
+- 三方渠道（Kpay / Wave / Trusty）不调用真实退款接口，由店长线下退款后在系统标记；只有 Cash 退款进入班次钱箱对账，其他渠道均视为钱箱外退款。
 - 若订单所属班次已 `closed` 后再退款，已落库的闭班汇总不会回溯重写；订单详情保留退款审计，需按异常订单人工对账。
 
 **验证**
 
-- 后端 e2e **143/143**（10 套件）：覆盖整单 / 部分 / 多次退款、超额与零金额 400、部分退款禁止回补、店员 403、重复退完 409、班次毛收款与现金退款、财务部分退款不冲成本、退款时效 403 与 `0` 不限时。
-- 前端 `npm test` 59/59、`npm run build` 通过（PWA 74 项 2471.12 KiB）；Playwright 实测 24h→1h→No limit→24h 设置切换、有效订单退款提示与按钮、48h 旧订单隐藏退款并显示过期、过期 API 403，390×844 与 1280×900 深色模式正常、控制台无错误。
+- 后端 e2e **144/144**（10 套件）：覆盖整单 / 部分 / 多次退款、超额与零金额 400、部分退款禁止回补、退款渠道停用 400、店员 403、重复退完 409、班次毛收款与现金退款、财务按实际退款渠道归类、退款时效 403 与 `0` 不限时。
+- 前端 `npm test` 61/61、`npm run build` 通过（PWA 74 项 2472.15 KiB）；Playwright 实测退款渠道随 Payment accounts 开关联动（Trusty 关闭时 3 项、开启后 4 项），移动端退款弹层布局正常、控制台无错误。
 
 # P2-1 完成情况（财务三表）
 
@@ -149,6 +149,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 - 证书、私钥和导出的 CA/描述文件均在 `.gitignore`；更换 Wi-Fi 或 IP 后重跑脚本再重启 HTTPS dev server。
 
 # 变更日志
+
+- **退款渠道对齐 Checkout**：新增迁移 `9_refund_channels`，`Order.refundMethod` 与 `OrderRefund.method` 扩展为 `cash / kpay / wave / trusty`，`bank` 仅保留兼容历史记录。`POST /api/orders/:id/refund` 只接受 Settings 中已启用的收款渠道，停用渠道返回 400；未传 `refundMethod` 时优先订单原收款渠道，原渠道关闭则取首个启用渠道。订单详情加载 `/api/payment-accounts`，退款弹层按 Checkout 顺序渲染 Cash / Kpay / Wave / Trusty 并沿用相同图标，默认原渠道或首个启用渠道；无启用渠道时显示提示并禁用提交。班次仍只把 Cash 退款抵减钱箱；财务退款分渠道改为按 `OrderRefund.method` 统计，历史 `bank` 记录沿用订单原渠道归类。验证：后端 e2e **144/144**、前端单测 12 文件 **61/61**、前后端构建通过（PWA 74 项 2472.15 KiB）；浏览器实测 Trusty 关闭时显示 3 个渠道、开启后立即显示 4 个并在验收后恢复关闭，移动端退款弹层布局正常、控制台无错误。限制：Kpay / Wave / Trusty 仍为线下退款后系统登记，不调用真实三方退款 API；渠道清单在进入订单详情时加载，修改 Settings 后需刷新详情页。
 
 - **退款时效（Settings 可配置）**：新增迁移 `8_add_store_refund_window`，`Store.refundWindowHours`（`refund_window_hours`，默认 24 小时，`0` 表示不限）。`PATCH /api/store` 接收 `refundWindowHours`，仅店长，整数 0–8760。`POST /api/orders/:id/refund` 在事务内读取门店设置并校验 `Order.createdAt + N 小时`，超时返回 403 `Refund window has expired ...`，全额与部分退款统一生效；前端以服务端为准。Settings 店长区新增 `Refund policy` 入口与 `/settings/refund-policy` 页面（小时输入、1h / 6h / 12h / 24h / 48h / 72h / No limit 快捷项）；订单详情显示 `Refunds allowed within ... until ...`，过期隐藏 `Refund` 并显示红色 `Refund window expired`。新增 `refundWindowLabel` / `refundDeadlineFor` / `refundWindowExpired` 与 3 项单测。验证：后端 e2e **143/143**（orders 33、store 7）、前端单测 12 文件 **59/59**、前后端构建通过（PWA 74 项 2471.12 KiB）；Playwright 实测 24h→1h→No limit→24h 切换、有效订单显示截止时间与退款按钮、48h 旧订单隐藏按钮并显示过期、过期 API 403，390×844 与 1280×900 深色均正常，控制台无错误。限制：时效从销售时间起算，修改设置立即作用，未按支付渠道拆分不同时限；退款页仍仅店长可改。
 - **部分退款与多次退款**：新增迁移 `7_partial_refunds`，`OrderStatus` 增加 `partially_refunded`，新增 `OrderRefund` 明细表（`order_id` / `amount_fen` / `method` / `reason` / `restocked` / `refunded_by` / `created_at`），历史退款自动回填；`Order.refunds` 与用户关系 `orderRefunds` / `refundedOrders` 同步调整。`POST /api/orders/:id/refund` 的 `amountFen` 改为可选：不传退剩余全额，传入则按分校验且累计不得超过 `payableFen`；退款事务内 `FOR UPDATE` 锁订单行并按 `OrderRefund` 汇总，`amountFen == remainingFen` 置 `refunded`，否则 `partially_refunded`；部分退款强制不回补库存，`restock: true` 同时出现返回 400，最后一次退完剩余才按订单明细一次性回补并写 `refund_in`。订单聚合字段保留：`refundedFen` 为累计退款，`refundedAt` / `refundReason` / `refundedBy` / `refundMethod` 记录最近一次，`restocked` 表示最后一次是否回补。班次汇总改为所有订单保留毛收款、按 `OrderRefund.method` 单独统计退款，`cashRefundFen` 只算现金退款，`expectedCashFen = 现金收款 − 现金退款`；财务三表按退款明细统计，利润表仅 `restocked=true` 时冲减成本。前端订单详情退款弹层新增 `Full refund` / `Partial refund` 选择，部分退款按**订单原始应收总额**填写百分比、向下取整到分并实时显示金额与退款后余额，最多 99.99%（必须留 1 分）；确认文案显示金额、百分比、路径与库存回补规则。详情退款卡显示累计退款 / 剩余 / 退款路径与逐笔退款记录；订单列表增加 `Partially refunded` 标签。新增 `refundAmountFromPercent` / `maxPartialRefundPercent` / `remainingRefundFen`。验证：后端 e2e **139/139**（orders 31、shifts 8、finance 14）、前端单测 12 文件 **56/56**、前后端构建通过（PWA 71 项 2460.36 KiB）；Playwright 实测订单 7,000 先部分退 30%（2,100，Bank transfer，不回补库存）再退剩余 4,900（Cash，整单回补），详情累计 7,000、剩余 4,900、两条退款记录与 `Partially refunded` 标签正确，390×844 与 1280×900 深色弹层均正常，控制台无错误。限制：百分比以订单原始应收为基数，部分退款金额向下取整；财务“退款分渠道”仍按订单原收款渠道归类，未按 `cash / bank` 拆分。

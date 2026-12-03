@@ -1,4 +1,4 @@
-import { RefundMethod } from '@prisma/client';
+import { PayChannel } from '@prisma/client';
 import {
   IsBoolean,
   IsEnum,
@@ -21,10 +21,12 @@ export class RefundOrderDto {
   @Min(1, { message: '退款金额必须大于 0' })
   amountFen?: number;
 
-  /** 退款路径：现金退款从钱箱支出，银行退款不抵减当班现金 */
+  /** 退款渠道：必须是在 Settings 中启用的收款渠道 */
   @IsOptional()
-  @IsEnum(RefundMethod, { message: '退款路径必须是 cash 或 bank' })
-  refundMethod?: RefundMethod;
+  @IsEnum(PayChannel, {
+    message: '退款渠道必须是 cash、kpay、wave 或 trusty',
+  })
+  refundMethod?: PayChannel;
 
   /** 是否回补库存，仅整单退完时生效；部分退款不回补 */
   @IsOptional()

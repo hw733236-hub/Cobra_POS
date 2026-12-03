@@ -105,9 +105,14 @@ describe('Orders (e2e)', () => {
       .set(auth(staffToken))
       .expect(201);
 
-    // 确定性渠道状态：现金启用、Trusty 停用
+    // 确定性渠道状态：现金、Kpay 启用；Trusty 停用
     await request(server)
       .patch('/api/payment-accounts/cash')
+      .set(auth(managerToken))
+      .send({ enabled: true })
+      .expect(200);
+    await request(server)
+      .patch('/api/payment-accounts/kpay')
       .set(auth(managerToken))
       .send({ enabled: true })
       .expect(200);
@@ -405,11 +410,11 @@ describe('Orders (e2e)', () => {
       const res = await request(server)
         .post(`/api/orders/${order.id}/refund`)
         .set(auth(managerToken))
-        .send({ reason: 'Damaged goods', refundMethod: 'bank', restock: false })
+        .send({ reason: 'Damaged goods', refundMethod: 'kpay', restock: false })
         .expect(201);
 
       expect(res.body.data.status).toBe('refunded');
-      expect(res.body.data.refundMethod).toBe('bank');
+      expect(res.body.data.refundMethod).toBe('kpay');
       expect(res.body.data.refundedFen).toBe(order.payableFen);
       expect(res.body.data.restocked).toBe(false);
 
@@ -435,18 +440,18 @@ describe('Orders (e2e)', () => {
         .send({
           reason: 'Partial goodwill refund',
           amountFen: 3150,
-          refundMethod: 'bank',
+          refundMethod: 'kpay',
         })
         .expect(201);
 
       expect(first.body.data.status).toBe('partially_refunded');
       expect(first.body.data.refundedFen).toBe(3150);
-      expect(first.body.data.refundMethod).toBe('bank');
+      expect(first.body.data.refundMethod).toBe('kpay');
       expect(first.body.data.restocked).toBe(false);
       expect(first.body.data.refunds).toHaveLength(1);
       expect(first.body.data.refunds[0]).toMatchObject({
         amountFen: 3150,
-        method: 'bank',
+        method: 'kpay',
         reason: 'Partial goodwill refund',
         restocked: false,
       });
@@ -567,13 +572,21 @@ describe('Orders (e2e)', () => {
         .expect(400);
     });
 
-    it('退款路径非法返回 400', async () => {
+    it('退款渠道非法或已在 Settings 停用均返回 400', async () => {
       const order = await createCashOrder(1);
       await request(server)
         .post(`/api/orders/${order.id}/refund`)
         .set(auth(managerToken))
         .send({ reason: 'Bad route', refundMethod: 'card' })
         .expect(400);
+
+      const disabledOrder = await createCashOrder(1);
+      const res = await request(server)
+        .post(`/api/orders/${disabledOrder.id}/refund`)
+        .set(auth(managerToken))
+        .send({ reason: 'Closed channel', refundMethod: 'trusty' })
+        .expect(400);
+      expect(res.body.message).toContain('disabled in Settings');
     });
 
     it('店员发起退款返回 403', async () => {

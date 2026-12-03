@@ -101,9 +101,14 @@ describe('Shifts / shift close (e2e)', () => {
       .expect(201);
     staffToken = staffLogin.body.data.accessToken;
 
-    // 确定性渠道状态：现金启用
+    // 确定性渠道状态：现金、Kpay 启用
     await request(server)
       .patch('/api/payment-accounts/cash')
+      .set(auth(managerToken))
+      .send({ enabled: true })
+      .expect(200);
+    await request(server)
+      .patch('/api/payment-accounts/kpay')
       .set(auth(managerToken))
       .send({ enabled: true })
       .expect(200);
@@ -323,7 +328,7 @@ describe('Shifts / shift close (e2e)', () => {
     await request(server)
       .post(`/api/orders/${bankOrder.body.data.id}/refund`)
       .set(auth(managerToken))
-      .send({ reason: 'E2E bank refund', refundMethod: 'bank' })
+      .send({ reason: 'E2E Kpay refund', refundMethod: 'kpay' })
       .expect(201);
 
     await request(server)

@@ -448,6 +448,62 @@ describe('Finance (e2e)', () => {
       expect(report.expensesFen).toBe(0);
     });
 
+    it('退款按实际退款渠道归类，而不是订单原收款渠道', async () => {
+      const order = await prisma.order.create({
+        data: {
+          orderNo: `SOFRC${randomUUID().slice(0, 12)}`,
+          userId: managerId,
+          shiftId: null,
+          subtotalFen: PRICE_FEN,
+          discountFen: 0,
+          payableFen: PRICE_FEN,
+          payChannel: 'cash',
+          status: 'refunded',
+          clientOrderNo: randomUUID(),
+          createdAt: new Date(2020, 2, 10, 10, 0, 0),
+          refundedAt: new Date(2020, 2, 11, 10, 0, 0),
+          refundReason: 'E2E channel finance refund',
+          refundedBy: managerId,
+          refundedFen: PRICE_FEN,
+          refundMethod: 'kpay',
+          restocked: true,
+          items: {
+            create: [
+              {
+                productId,
+                name: 'E2E Finance Product',
+                priceFen: PRICE_FEN,
+                qty: 1,
+                amountFen: PRICE_FEN,
+              },
+            ],
+          },
+        },
+      });
+      createdOrderIds.push(order.id);
+
+      await prisma.orderRefund.create({
+        data: {
+          orderId: order.id,
+          amountFen: PRICE_FEN,
+          method: 'kpay',
+          reason: 'E2E channel finance refund',
+          restocked: true,
+          refundedBy: managerId,
+          createdAt: new Date(2020, 2, 11, 10, 0, 0),
+        },
+      });
+
+      const res = await request(server)
+        .get('/api/finance/income-statement')
+        .query({ from: '2020-03-01', to: '2020-03-31' })
+        .set(auth(managerToken))
+        .expect(200);
+
+      expect(res.body.data.refundByChannel.kpay).toBe(PRICE_FEN);
+      expect(res.body.data.refundByChannel.cash).toBe(0);
+    });
+
     it('起始日期晚于结束日期返回 400', async () => {
       await request(server)
         .get('/api/finance/income-statement')

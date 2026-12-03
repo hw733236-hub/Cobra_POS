@@ -8,7 +8,11 @@ import {
 } from 'vant';
 
 import { getOrder, refundOrder, type OrderDto } from '@/api/orders';
-import type { PayChannel } from '@/api/payment-accounts';
+import {
+  listPaymentAccounts,
+  type PayChannel,
+  type PaymentAccountDto,
+} from '@/api/payment-accounts';
 import { getStore, type StoreDto } from '@/api/store';
 import { useAuthStore } from '@/stores/auth';
 import { usePrinterStore } from '@/stores/printer';
@@ -16,12 +20,14 @@ import { formatMoney } from '@/utils/money';
 import {
   defaultRefundMethod,
   maxPartialRefundPercent,
+  REFUND_CHANNELS,
   remainingRefundFen,
   type RefundMethod,
   type RefundType,
   refundAmountFromPercent,
   refundDeadlineFor,
   refundMethodHint,
+  refundMethodIcon,
   refundMethodLabel,
   refundWindowExpired,
 } from '@/utils/refund';
@@ -40,6 +46,7 @@ const auth = useAuthStore();
 
 const order = ref<OrderDto | null>(null);
 const store = ref<StoreDto | null>(null);
+const paymentAccounts = ref<PaymentAccountDto[]>([]);
 const nowMs = ref(Date.now());
 const loading = ref(true);
 const showPreview = ref(false);
@@ -48,10 +55,18 @@ const printLoading = ref(false);
 const showRefund = ref(false);
 const refundReason = ref('');
 const refundRestock = ref(true);
-const refundMethod = ref<RefundMethod>('cash');
+const refundMethod = ref<RefundMethod | null>(null);
 const refundType = ref<RefundType>('full');
 const partialPercent = ref('50');
 const refundLoading = ref(false);
+
+const enabledRefundChannels = computed<PayChannel[]>(() =>
+  REFUND_CHANNELS.filter((channel) =>
+    paymentAccounts.value.some(
+      (account) => account.channel === channel && account.enabled,
+    ),
+  ),
+);
 
 const orderRefunds = computed(() => order.value?.refunds ?? []);
 const refundedFen = computed(() =>
@@ -147,9 +162,10 @@ onMounted(async () => {
   printer.init();
   const id = Number(route.params.id);
   try {
-    const [orderResult, storeResult] = await Promise.allSettled([
+    const [orderResult, storeResult, accountsResult] = await Promise.allSettled([
       getOrder(id),
       getStore(),
+      listPaymentAccounts(),
     ]);
     if (orderResult.status === 'fulfilled') {
       order.value = orderResult.value;
@@ -158,6 +174,9 @@ onMounted(async () => {
     }
     if (storeResult.status === 'fulfilled') {
       store.value = storeResult.value;
+    }
+    if (accountsResult.status === 'fulfilled') {
+      paymentAccounts.value = accountsResult.value;
     }
     nowMs.value = Date.now();
   } catch (error) {
@@ -205,8 +224,8 @@ function openRefund(): void {
   refundRestock.value = true;
   refundType.value = 'full';
   refundMethod.value = order.value
-    ? defaultRefundMethod(order.value.payChannel)
-    : 'cash';
+    ? defaultRefundMethod(order.value.payChannel, enabledRefundChannels.value)
+    : null;
   const suggested = Math.min(50, maxPartialPercent.value);
   partialPercent.value = suggested > 0 ? String(suggested) : '';
   showRefund.value = true;
@@ -229,6 +248,11 @@ async function submitRefund(): Promise<void> {
   const reason = refundReason.value.trim();
   if (!reason) {
     showFailToast('Please enter a refund reason');
+    return;
+  }
+  const method = refundMethod.value;
+  if (!method) {
+    showFailToast('No refund channel is enabled');
     return;
   }
 
@@ -263,9 +287,9 @@ async function submitRefund(): Promise<void> {
         (fullRefund
           ? `${order.value.status === 'completed' ? 'Full refund' : 'Refund remaining'} ${formatMoney(
               amountFen,
-            )} by ${refundMethodLabel(refundMethod.value).toLowerCase()}. `
+            )} by ${refundMethodLabel(method).toLowerCase()}. `
           : `Partial refund ${formatMoney(amountFen)} (${percentLabel.trim()}) by ${refundMethodLabel(
-              refundMethod.value,
+              method,
             ).toLowerCase()}. `) +
         (fullRefund
           ? refundRestock.value
@@ -284,7 +308,7 @@ async function submitRefund(): Promise<void> {
     order.value = await refundOrder(order.value.id, {
       reason,
       amountFen,
-      refundMethod: refundMethod.value,
+      refundMethod: method,
       restock: fullRefund ? refundRestock.value : false,
     });
     showRefund.value = false;
@@ -648,33 +672,34 @@ function formatDateTime(iso: string): string {
 
         <div class="refund__method">
           <span class="refund__label">Refund to</span>
-          <div class="refund__methods" role="radiogroup" aria-label="Refund method">
+          <div
+            v-if="enabledRefundChannels.length"
+            class="refund__methods"
+            role="radiogroup"
+            aria-label="Refund method"
+          >
             <button
+              v-for="channel in enabledRefundChannels"
+              :key="channel"
               type="button"
               class="refund__method-option"
-              :class="{ 'refund__method-option--active': refundMethod === 'cash' }"
-              :aria-pressed="refundMethod === 'cash'"
-              @click="refundMethod = 'cash'"
+              :class="{ 'refund__method-option--active': refundMethod === channel }"
+              :aria-pressed="refundMethod === channel"
+              @click="refundMethod = channel"
             >
-              <span class="md-icon">payments</span>
-              <span class="refund__method-name">Cash</span>
+              <span class="md-icon">{{ refundMethodIcon(channel) }}</span>
+              <span class="refund__method-name">{{ refundMethodLabel(channel) }}</span>
               <span class="refund__method-hint">{{
-                refundMethodHint('cash')
+                refundMethodHint(channel)
               }}</span>
             </button>
-            <button
-              type="button"
-              class="refund__method-option"
-              :class="{ 'refund__method-option--active': refundMethod === 'bank' }"
-              :aria-pressed="refundMethod === 'bank'"
-              @click="refundMethod = 'bank'"
-            >
-              <span class="md-icon">account_balance</span>
-              <span class="refund__method-name">Bank transfer</span>
-              <span class="refund__method-hint">{{
-                refundMethodHint('bank')
-              }}</span>
-            </button>
+          </div>
+          <div v-else class="refund__channels-empty">
+            <span class="md-icon">toggle_off</span>
+            <span class="refund__channels-empty-copy">
+              <strong>No refund channels enabled</strong>
+              <span>Turn on Cash, Kpay, Wave or Trusty in Settings → Payment accounts.</span>
+            </span>
           </div>
         </div>
         <label class="refund__reason">
@@ -713,7 +738,7 @@ function formatDateTime(iso: string): string {
           <button
             type="button"
             class="m3-btn m3-btn--danger"
-            :disabled="refundLoading"
+            :disabled="refundLoading || !refundMethod"
             @click="submitRefund"
           >
             {{ refundLoading ? 'Refunding…' : 'Refund' }}
@@ -1335,6 +1360,36 @@ function formatDateTime(iso: string): string {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.refund__channels-empty {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px dashed var(--md-outline);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-low);
+}
+
+.refund__channels-empty .md-icon {
+  color: var(--md-on-surface-variant);
+  font-size: 20px;
+}
+
+.refund__channels-empty-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.refund__channels-empty-copy strong {
+  color: var(--md-on-surface);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .refund__method-option {

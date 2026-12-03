@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   defaultRefundMethod,
+  isRefundChannel,
   maxPartialRefundPercent,
   refundAmountFromPercent,
   refundDeadlineFor,
   refundMethodHint,
+  refundMethodIcon,
   refundMethodLabel,
   refundWindowExpired,
   refundWindowLabel,
@@ -13,19 +15,35 @@ import {
 } from '@/utils/refund';
 
 describe('refund helpers', () => {
-  it('defaults cash sales to cash refunds and other channels to bank', () => {
+  it('defaults to the original payment channel when it stays enabled', () => {
     expect(defaultRefundMethod('cash')).toBe('cash');
-    expect(defaultRefundMethod('kpay')).toBe('bank');
-    expect(defaultRefundMethod('wave')).toBe('bank');
-    expect(defaultRefundMethod('trusty')).toBe('bank');
+    expect(defaultRefundMethod('kpay')).toBe('kpay');
+    expect(defaultRefundMethod('wave')).toBe('wave');
+    expect(defaultRefundMethod('trusty')).toBe('trusty');
   });
 
-  it('labels refund routes for the order detail and confirmation', () => {
+  it('falls back to the first enabled channel when the original is off', () => {
+    expect(defaultRefundMethod('cash', ['kpay', 'wave'])).toBe('kpay');
+    expect(defaultRefundMethod('trusty', ['cash', 'trusty'])).toBe('trusty');
+    expect(defaultRefundMethod('cash', [])).toBeNull();
+  });
+
+  it('distinguishes selectable channels from the legacy bank route', () => {
+    expect(isRefundChannel('cash')).toBe(true);
+    expect(isRefundChannel('kpay')).toBe(true);
+    expect(isRefundChannel('bank')).toBe(false);
+  });
+
+  it('labels refund channels for the order detail and confirmation', () => {
     expect(refundMethodLabel('cash')).toBe('Cash');
+    expect(refundMethodLabel('kpay')).toBe('Kpay');
+    expect(refundMethodLabel('wave')).toBe('Wave');
+    expect(refundMethodLabel('trusty')).toBe('Trusty');
     expect(refundMethodLabel('bank')).toBe('Bank transfer');
-    expect(refundMethodLabel(null)).toBe('Cash');
+    expect(refundMethodLabel(null)).toBe('Select a channel');
     expect(refundMethodHint('cash')).toBe('From the cash drawer');
-    expect(refundMethodHint('bank')).toBe('Outside the cash drawer');
+    expect(refundMethodHint('kpay')).toBe('Outside the cash drawer');
+    expect(refundMethodIcon('kpay')).toBe('qr_code');
   });
 
   it('computes partial refund amounts from the order total in fen', () => {

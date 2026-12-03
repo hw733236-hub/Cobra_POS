@@ -20,6 +20,18 @@ import { QueryOrdersDto, OrderRange } from './dto/query-orders.dto';
 import { RefundOrderDto } from './dto/refund-order.dto';
 
 const USER_SELECT = { select: { id: true, name: true } } as const;
+const REFUND_CHANNEL_ORDER: PayChannel[] = [
+  PayChannel.cash,
+  PayChannel.kpay,
+  PayChannel.wave,
+  PayChannel.trusty,
+];
+const REFUND_CHANNEL_LABELS: Record<PayChannel, string> = {
+  cash: 'Cash',
+  kpay: 'Kpay',
+  wave: 'Wave',
+  trusty: 'Trusty',
+};
 const ORDER_INCLUDE = {
   items: true,
   user: USER_SELECT,
@@ -232,11 +244,32 @@ export class OrdersService {
       }
       const restock = isFullRefund ? (dto.restock ?? true) : false;
 
-      const refundMethod =
-        dto.refundMethod ??
-        (order.payChannel === PayChannel.cash
-          ? RefundMethod.cash
-          : RefundMethod.bank);
+      const enabledAccounts = await tx.paymentAccount.findMany({
+        where: { enabled: true },
+        select: { channel: true },
+      });
+      const enabledChannels = REFUND_CHANNEL_ORDER.filter((channel) =>
+        enabledAccounts.some((account) => account.channel === channel),
+      );
+      if (enabledChannels.length === 0) {
+        throw new BadRequestException(
+          'No refund channels are enabled in Settings',
+        );
+      }
+
+      let refundMethod: RefundMethod;
+      if (dto.refundMethod) {
+        if (!enabledChannels.includes(dto.refundMethod)) {
+          throw new BadRequestException(
+            `${REFUND_CHANNEL_LABELS[dto.refundMethod]} refunds are disabled in Settings`,
+          );
+        }
+        refundMethod = dto.refundMethod;
+      } else {
+        refundMethod = enabledChannels.includes(order.payChannel)
+          ? order.payChannel
+          : enabledChannels[0];
+      }
 
       await tx.orderRefund.create({
         data: {

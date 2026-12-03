@@ -1,17 +1,62 @@
-export type RefundMethod = 'cash' | 'bank';
+import type { PayChannel } from '@/api/payment-accounts';
+
+export type RefundMethod = PayChannel | 'bank';
 export type RefundType = 'full' | 'partial';
 
-/** 现金订单默认原路退回钱箱，其他渠道默认银行退款。 */
-export function defaultRefundMethod(payChannel: string): RefundMethod {
-  return payChannel === 'cash' ? 'cash' : 'bank';
+/** 与 Checkout 一致的收款/退款渠道顺序。 */
+export const REFUND_CHANNELS: PayChannel[] = ['cash', 'kpay', 'wave', 'trusty'];
+
+const REFUND_CHANNEL_LABELS: Record<RefundMethod, string> = {
+  cash: 'Cash',
+  kpay: 'Kpay',
+  wave: 'Wave',
+  trusty: 'Trusty',
+  bank: 'Bank transfer',
+};
+
+const REFUND_CHANNEL_ICONS: Record<RefundMethod, string> = {
+  cash: 'payments',
+  kpay: 'qr_code',
+  wave: 'waves',
+  trusty: 'verified_user',
+  bank: 'account_balance',
+};
+
+/** 是否是可以新选的收款渠道（历史 bank 不参与新退款）。 */
+export function isRefundChannel(
+  method: RefundMethod | string | null | undefined,
+): method is PayChannel {
+  return REFUND_CHANNELS.includes(method as PayChannel);
 }
 
-export function refundMethodLabel(method: RefundMethod | null | undefined): string {
-  return method === 'bank' ? 'Bank transfer' : 'Cash';
+/** 默认优先原收款渠道；原渠道被关闭时退回首个启用渠道。 */
+export function defaultRefundMethod(
+  payChannel: string,
+  enabledChannels: string[] = REFUND_CHANNELS,
+): RefundMethod | null {
+  const enabled = REFUND_CHANNELS.filter((channel) =>
+    enabledChannels.includes(channel),
+  );
+  if (enabled.length === 0) {
+    return null;
+  }
+  return enabled.includes(payChannel as PayChannel)
+    ? (payChannel as PayChannel)
+    : enabled[0];
+}
+
+export function refundMethodLabel(
+  method: RefundMethod | null | undefined,
+): string {
+  return method ? REFUND_CHANNEL_LABELS[method] : 'Select a channel';
 }
 
 export function refundMethodHint(method: RefundMethod): string {
   return method === 'cash' ? 'From the cash drawer' : 'Outside the cash drawer';
+}
+
+export function refundMethodIcon(method: RefundMethod): string {
+  return REFUND_CHANNEL_ICONS[method];
 }
 
 /** 订单剩余可退金额（fen） */

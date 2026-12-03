@@ -54,8 +54,12 @@ enum OrderStatus {
   refunded
 }
 
+// 退款渠道：与收款渠道一致，bank 仅保留给历史退款记录
 enum RefundMethod {
   cash
+  kpay
+  wave
+  trusty
   bank
 }
 

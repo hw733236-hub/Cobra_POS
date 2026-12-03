@@ -3,6 +3,7 @@ import {
   PayChannel,
   Prisma,
   PurchaseStatus,
+  RefundMethod,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BalanceSheetDto } from './dto/balance-sheet.dto';
@@ -66,7 +67,7 @@ export class FinanceService {
     let refundCogsFen = 0;
     for (const refund of refunds) {
       refundRevenueFen += refund.amountFen;
-      refundByChannel[refund.order.payChannel] += refund.amountFen;
+      refundByChannel[refundChannel(refund)] += refund.amountFen;
       if (refund.restocked) {
         refundCogsFen += orderCost(refund.order.items);
       }
@@ -211,6 +212,7 @@ export class FinanceService {
         where: { createdAt: { gte: from, lte: to } },
         select: {
           amountFen: true,
+          method: true,
           order: { select: { payChannel: true } },
         },
       }),
@@ -238,7 +240,7 @@ export class FinanceService {
     const refundByChannel = emptyChannelMap();
     let refundOutflowFen = 0;
     for (const refund of refunds) {
-      refundByChannel[refund.order.payChannel] += refund.amountFen;
+      refundByChannel[refundChannel(refund)] += refund.amountFen;
       refundOutflowFen += refund.amountFen;
     }
 
@@ -306,6 +308,16 @@ export class FinanceService {
 /** 0 值渠道映射，保证四个渠道都出现在响应中 */
 function emptyChannelMap(): Record<PayChannel, number> {
   return { cash: 0, kpay: 0, wave: 0, trusty: 0 };
+}
+
+/** 退款实际退回渠道；历史 bank 记录沿用订单原收款渠道归类 */
+function refundChannel(refund: {
+  method: RefundMethod;
+  order: { payChannel: PayChannel };
+}): PayChannel {
+  return refund.method === RefundMethod.bank
+    ? refund.order.payChannel
+    : refund.method;
 }
 
 /** 订单明细成本合计（按商品当前成本价） */
