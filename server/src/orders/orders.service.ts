@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -193,6 +194,25 @@ export class OrdersService {
         throw new ConflictException('订单已全额退款');
       }
 
+      const now = new Date();
+      const store = await tx.store.findFirst({
+        orderBy: { id: 'asc' },
+        select: { refundWindowHours: true },
+      });
+      const refundWindowHours = store?.refundWindowHours ?? 24;
+      if (refundWindowHours > 0) {
+        const deadline = new Date(
+          order.createdAt.getTime() + refundWindowHours * 60 * 60 * 1000,
+        );
+        if (now.getTime() > deadline.getTime()) {
+          const windowText =
+            refundWindowHours === 1 ? '1 hour' : `${refundWindowHours} hours`;
+          throw new ForbiddenException(
+            `Refund window has expired (${windowText} after sale)`,
+          );
+        }
+      }
+
       const refundedFen = order.refunds.reduce(
         (sum, refund) => sum + refund.amountFen,
         0,
@@ -217,7 +237,6 @@ export class OrdersService {
         (order.payChannel === PayChannel.cash
           ? RefundMethod.cash
           : RefundMethod.bank);
-      const now = new Date();
 
       await tx.orderRefund.create({
         data: {

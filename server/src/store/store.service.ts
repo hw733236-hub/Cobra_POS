@@ -23,6 +23,7 @@ export class StoreService {
         phone: this.blankToNull(dto.phone),
         businessHours: this.blankToNull(dto.businessHours),
         code: this.blankToNull(dto.code),
+        refundWindowHours: dto.refundWindowHours,
       },
     });
     return this.toView(updated);
@@ -53,6 +54,7 @@ export class StoreService {
       businessHours: store.businessHours,
       code: store.code,
       status: store.status,
+      refundWindowHours: store.refundWindowHours,
     };
   }
 }

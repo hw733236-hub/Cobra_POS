@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { usePrinterStore } from '@/stores/printer';
+import { refundWindowLabel } from '@/utils/refund';
 
 const OFFLINE_KEY = 'cobra_offline_mode';
 
@@ -21,6 +22,7 @@ const printer = usePrinterStore();
 const offlineMode = ref(false);
 const storeName = ref('');
 const storeAddress = ref('');
+const refundWindowHours = ref(24);
 const version = '0.0.1';
 
 const printReceipt = computed({
@@ -47,6 +49,10 @@ const printerValue = computed(() => {
   }
   return printer.hasSavedPrinter ? 'Not connected' : 'Not set';
 });
+
+const refundWindowValue = computed(() =>
+  refundWindowLabel(refundWindowHours.value),
+);
 
 const offlineValue = computed(() => {
   if (offline.queuedTotal === 0) {
@@ -120,9 +126,11 @@ async function loadStoreName(): Promise<void> {
     const store = await getStore();
     storeName.value = store.name;
     storeAddress.value = store.address || '';
+    refundWindowHours.value = store.refundWindowHours ?? 24;
   } catch {
     storeName.value = '';
     storeAddress.value = '';
+    refundWindowHours.value = 24;
   }
 }
 
@@ -295,6 +303,19 @@ async function signOut(): Promise<void> {
             <span class="settings__row-body">
               <span class="settings__row-title">Store information</span>
               <span class="settings__row-support">{{ storeName || 'Not set' }}</span>
+            </span>
+            <span class="md-icon settings__chevron">chevron_right</span>
+          </button>
+          <button
+            v-if="auth.role === 'manager'"
+            type="button"
+            class="settings__row"
+            @click="go('/settings/refund-policy')"
+          >
+            <span class="settings__row-icon md-icon">undo</span>
+            <span class="settings__row-body">
+              <span class="settings__row-title">Refund policy</span>
+              <span class="settings__row-support">{{ refundWindowValue }}</span>
             </span>
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>

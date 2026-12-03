@@ -8,6 +8,8 @@ export interface StoreDto {
   businessHours: string | null;
   code: string | null;
   status: boolean;
+  /** 退款时效（小时）：0 表示不限时间 */
+  refundWindowHours: number;
 }
 
 export interface UpdateStorePayload {
@@ -16,6 +18,7 @@ export interface UpdateStorePayload {
   phone?: string;
   businessHours?: string;
   code?: string;
+  refundWindowHours?: number;
 }
 
 /** 单门店配置 */

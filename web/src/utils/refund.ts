@@ -54,3 +54,36 @@ export function maxPartialRefundPercent(
   );
   return hundredths > 0 ? hundredths / 100 : 0;
 }
+
+/** 退款时效文案，0 表示不限时间。 */
+export function refundWindowLabel(hours: number): string {
+  if (hours === 0) {
+    return 'No time limit';
+  }
+  return hours === 1 ? '1 hour after sale' : `${hours} hours after sale`;
+}
+
+/** 退款截止时间；0 表示不限时间，返回 null。 */
+export function refundDeadlineFor(
+  createdAt: string | Date,
+  windowHours: number,
+): Date | null {
+  if (windowHours <= 0) {
+    return null;
+  }
+  const created = new Date(createdAt).getTime();
+  if (!Number.isFinite(created)) {
+    return null;
+  }
+  return new Date(created + windowHours * 60 * 60 * 1000);
+}
+
+/** 订单是否已超过退款时效；0 小时表示永不超时。 */
+export function refundWindowExpired(
+  createdAt: string | Date,
+  windowHours: number,
+  now = Date.now(),
+): boolean {
+  const deadline = refundDeadlineFor(createdAt, windowHours);
+  return deadline !== null && now > deadline.getTime();
+}

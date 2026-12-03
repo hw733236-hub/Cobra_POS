@@ -90,6 +90,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Payment Accounts' },
   },
   {
+    path: '/settings/refund-policy',
+    name: 'settings-refund-policy',
+    component: () => import('@/views/RefundPolicyView.vue'),
+    meta: { title: 'Refund Policy' },
+  },
+  {
     path: '/settings/printer',
     name: 'settings-printer',
     component: () => import('@/views/PrinterView.vue'),

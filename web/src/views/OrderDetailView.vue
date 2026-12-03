@@ -9,6 +9,7 @@ import {
 
 import { getOrder, refundOrder, type OrderDto } from '@/api/orders';
 import type { PayChannel } from '@/api/payment-accounts';
+import { getStore, type StoreDto } from '@/api/store';
 import { useAuthStore } from '@/stores/auth';
 import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
@@ -19,8 +20,10 @@ import {
   type RefundMethod,
   type RefundType,
   refundAmountFromPercent,
+  refundDeadlineFor,
   refundMethodHint,
   refundMethodLabel,
+  refundWindowExpired,
 } from '@/utils/refund';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
@@ -36,6 +39,8 @@ const printer = usePrinterStore();
 const auth = useAuthStore();
 
 const order = ref<OrderDto | null>(null);
+const store = ref<StoreDto | null>(null);
+const nowMs = ref(Date.now());
 const loading = ref(true);
 const showPreview = ref(false);
 const printLoading = ref(false);
@@ -63,12 +68,45 @@ const remainingFen = computed(() =>
 const maxPartialPercent = computed(() =>
   order.value ? maxPartialRefundPercent(order.value.payableFen, remainingFen.value) : 0,
 );
+const refundWindowHours = computed(() => store.value?.refundWindowHours ?? 24);
+const refundDeadline = computed(() =>
+  order.value ? refundDeadlineFor(order.value.createdAt, refundWindowHours.value) : null,
+);
+const isRefundWindowExpired = computed(() =>
+  order.value
+    ? refundWindowExpired(
+        order.value.createdAt,
+        refundWindowHours.value,
+        nowMs.value,
+      )
+    : false,
+);
+const refundWindowNote = computed(() => {
+  if (
+    auth.role !== 'manager' ||
+    !order.value ||
+    order.value.status === 'refunded' ||
+    remainingFen.value <= 0 ||
+    !refundDeadline.value
+  ) {
+    return null;
+  }
+  const deadline = formatDateTime(refundDeadline.value.toISOString());
+  const windowText =
+    refundWindowHours.value === 1
+      ? '1 hour'
+      : `${refundWindowHours.value} hours`;
+  return isRefundWindowExpired.value
+    ? `Refund window expired · ${refundWindowHours.value}-hour limit ended ${deadline}`
+    : `Refunds allowed within ${windowText} of sale · until ${deadline}`;
+});
 const canRefund = computed(
   () =>
     auth.role === 'manager' &&
     !!order.value &&
     order.value.status !== 'refunded' &&
-    remainingFen.value > 0,
+    remainingFen.value > 0 &&
+    !isRefundWindowExpired.value,
 );
 const partialAmountFen = computed(() => {
   if (!order.value || refundType.value !== 'partial') {
@@ -109,7 +147,19 @@ onMounted(async () => {
   printer.init();
   const id = Number(route.params.id);
   try {
-    order.value = await getOrder(id);
+    const [orderResult, storeResult] = await Promise.allSettled([
+      getOrder(id),
+      getStore(),
+    ]);
+    if (orderResult.status === 'fulfilled') {
+      order.value = orderResult.value;
+    } else {
+      throw orderResult.reason;
+    }
+    if (storeResult.status === 'fulfilled') {
+      store.value = storeResult.value;
+    }
+    nowMs.value = Date.now();
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Load failed');
   } finally {
@@ -148,6 +198,9 @@ function printBrowser(): void {
 }
 
 function openRefund(): void {
+  if (!canRefund.value) {
+    return;
+  }
   refundReason.value = '';
   refundRestock.value = true;
   refundType.value = 'full';
@@ -471,6 +524,17 @@ function formatDateTime(iso: string): string {
           </span>
         </div>
       </section>
+
+      <div
+        v-if="refundWindowNote"
+        class="detail__refund-window"
+        :class="{ 'detail__refund-window--expired': isRefundWindowExpired }"
+      >
+        <span class="md-icon">
+          {{ isRefundWindowExpired ? 'lock_clock' : 'schedule' }}
+        </span>
+        <span>{{ refundWindowNote }}</span>
+      </div>
 
       <div class="detail__actions">
         <div class="m3-btn-group">
@@ -1092,6 +1156,29 @@ function formatDateTime(iso: string): string {
 
 .detail__proof-none .md-icon {
   font-size: 20px;
+}
+
+.detail__refund-window {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.detail__refund-window .md-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+}
+
+.detail__refund-window--expired {
+  background: color-mix(in srgb, var(--md-error) 10%, transparent);
+  color: var(--md-error);
 }
 
 .detail__actions {

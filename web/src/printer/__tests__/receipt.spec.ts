@@ -18,6 +18,7 @@ const store: StoreDto = {
   businessHours: '08:00 - 21:00',
   code: 'S001',
   status: true,
+  refundWindowHours: 24,
 };
 
 const order: OrderDto = {

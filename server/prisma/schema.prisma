@@ -68,6 +68,8 @@ model Store {
   businessHours String? @map("business_hours") @db.VarChar(80)
   code          String? @db.VarChar(40)
   status        Boolean @default(true)
+  // 退款时效（小时）：0 表示不限时间，默认 24 小时
+  refundWindowHours Int @default(24) @map("refund_window_hours")
 
   @@map("store")
 }

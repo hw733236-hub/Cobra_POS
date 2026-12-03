@@ -476,6 +476,69 @@ describe('Orders (e2e)', () => {
       expect(log).toMatchObject({ qty: 3, balance: after!.stock });
     });
 
+    it('超过门店退款时效返回 403，且不写入退款记录', async () => {
+      const order = await createCashOrder(1);
+      const store = await prisma.store.findFirst({ orderBy: { id: 'asc' } });
+      expect(store).toBeTruthy();
+
+      try {
+        await prisma.store.update({
+          where: { id: store!.id },
+          data: { refundWindowHours: 1 },
+        });
+        await prisma.order.update({
+          where: { id: order.id },
+          data: { createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+        });
+
+        const res = await request(server)
+          .post(`/api/orders/${order.id}/refund`)
+          .set(auth(managerToken))
+          .send({ reason: 'Late refund' })
+          .expect(403);
+        expect(res.body.message).toContain('Refund window has expired');
+
+        const refunds = await prisma.orderRefund.count({
+          where: { orderId: order.id },
+        });
+        expect(refunds).toBe(0);
+      } finally {
+        await prisma.store.update({
+          where: { id: store!.id },
+          data: { refundWindowHours: store!.refundWindowHours },
+        });
+      }
+    });
+
+    it('退款时效设为 0 时允许退较早的订单', async () => {
+      const order = await createCashOrder(2);
+      const store = await prisma.store.findFirst({ orderBy: { id: 'asc' } });
+      expect(store).toBeTruthy();
+
+      try {
+        await prisma.store.update({
+          where: { id: store!.id },
+          data: { refundWindowHours: 0 },
+        });
+        await prisma.order.update({
+          where: { id: order.id },
+          data: { createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        });
+
+        const res = await request(server)
+          .post(`/api/orders/${order.id}/refund`)
+          .set(auth(managerToken))
+          .send({ reason: 'Unlimited window', refundMethod: 'cash' })
+          .expect(201);
+        expect(res.body.data.status).toBe('refunded');
+      } finally {
+        await prisma.store.update({
+          where: { id: store!.id },
+          data: { refundWindowHours: store!.refundWindowHours },
+        });
+      }
+    });
+
     it('部分退款金额超过剩余金额返回 400', async () => {
       const order = await createCashOrder(1);
       await request(server)

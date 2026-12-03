@@ -101,6 +101,7 @@ describe('Store (e2e)', () => {
           phone: original.phone,
           businessHours: original.businessHours,
           code: original.code,
+          refundWindowHours: original.refundWindowHours,
         },
       });
     }
@@ -126,6 +127,7 @@ describe('Store (e2e)', () => {
       expect(store).toHaveProperty('phone');
       expect(store).toHaveProperty('businessHours');
       expect(store).toHaveProperty('code');
+      expect(store.refundWindowHours).toBeGreaterThanOrEqual(0);
     });
 
     it('未携带 token 返回 401', async () => {
@@ -152,6 +154,7 @@ describe('Store (e2e)', () => {
           phone: '555-0100',
           businessHours: 'Mon-Sun 09:00-18:00',
           code: 'E2E-01',
+          refundWindowHours: 36,
         })
         .expect(200);
 
@@ -161,6 +164,7 @@ describe('Store (e2e)', () => {
         phone: '555-0100',
         businessHours: 'Mon-Sun 09:00-18:00',
         code: 'E2E-01',
+        refundWindowHours: 36,
       });
 
       const again = await request(server)
@@ -176,6 +180,29 @@ describe('Store (e2e)', () => {
         .set(auth(managerToken))
         .send({ name: '' })
         .expect(400);
+    });
+
+    it('退款时效为负数或小数返回 400', async () => {
+      await request(server)
+        .patch('/api/store')
+        .set(auth(managerToken))
+        .send({ refundWindowHours: -1 })
+        .expect(400);
+      await request(server)
+        .patch('/api/store')
+        .set(auth(managerToken))
+        .send({ refundWindowHours: 1.5 })
+        .expect(400);
+    });
+
+    it('退款时效设为 0 表示不限时间', async () => {
+      const res = await request(server)
+        .patch('/api/store')
+        .set(auth(managerToken))
+        .send({ refundWindowHours: 0 })
+        .expect(200);
+      expect(res.body.data.refundWindowHours).toBe(0);
+      expect(res.body.data.name).toBe('E2E Store');
     });
   });
 });

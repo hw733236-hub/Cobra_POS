@@ -4,8 +4,11 @@ import {
   defaultRefundMethod,
   maxPartialRefundPercent,
   refundAmountFromPercent,
+  refundDeadlineFor,
   refundMethodHint,
   refundMethodLabel,
+  refundWindowExpired,
+  refundWindowLabel,
   remainingRefundFen,
 } from '@/utils/refund';
 
@@ -47,5 +50,29 @@ describe('refund helpers', () => {
     expect(remainingRefundFen(3500, 3500)).toBe(0);
     expect(remainingRefundFen(3500, 4000)).toBe(0);
     expect(remainingRefundFen(3500, undefined)).toBe(3500);
+  });
+
+  it('formats the refund window for settings and policy pages', () => {
+    expect(refundWindowLabel(0)).toBe('No time limit');
+    expect(refundWindowLabel(1)).toBe('1 hour after sale');
+    expect(refundWindowLabel(24)).toBe('24 hours after sale');
+  });
+
+  it('computes the refund deadline and expiry from the sale time', () => {
+    const created = '2026-12-03T00:00:00.000Z';
+    const deadline = refundDeadlineFor(created, 24);
+    expect(deadline?.toISOString()).toBe('2026-12-04T00:00:00.000Z');
+
+    const justBefore = new Date('2026-12-03T23:59:59.999Z').getTime();
+    expect(refundWindowExpired(created, 24, justBefore)).toBe(false);
+    const justAfter = new Date('2026-12-04T00:00:00.001Z').getTime();
+    expect(refundWindowExpired(created, 24, justAfter)).toBe(true);
+  });
+
+  it('never expires when the window is zero or the date is invalid', () => {
+    expect(refundDeadlineFor('2026-12-03T00:00:00.000Z', 0)).toBeNull();
+    expect(refundWindowExpired('2026-12-03T00:00:00.000Z', 0)).toBe(false);
+    expect(refundDeadlineFor('not-a-date', 24)).toBeNull();
+    expect(refundWindowExpired('not-a-date', 24)).toBe(false);
   });
 });
