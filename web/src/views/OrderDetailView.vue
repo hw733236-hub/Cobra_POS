@@ -26,7 +26,6 @@ import {
   type RefundType,
   refundAmountFromPercent,
   refundDeadlineFor,
-  refundMethodHint,
   refundMethodIcon,
   refundMethodLabel,
   refundWindowExpired,
@@ -674,7 +673,7 @@ function formatDateTime(iso: string): string {
           <span class="refund__label">Refund to</span>
           <div
             v-if="enabledRefundChannels.length"
-            class="refund__methods"
+            class="refund__methods refund__methods--compact"
             role="radiogroup"
             aria-label="Refund method"
           >
@@ -685,12 +684,12 @@ function formatDateTime(iso: string): string {
               class="refund__method-option"
               :class="{ 'refund__method-option--active': refundMethod === channel }"
               :aria-pressed="refundMethod === channel"
+              :aria-label="refundMethodLabel(channel)"
               @click="refundMethod = channel"
             >
               <span class="md-icon">{{ refundMethodIcon(channel) }}</span>
-              <span class="refund__method-name">{{ refundMethodLabel(channel) }}</span>
-              <span class="refund__method-hint">{{
-                refundMethodHint(channel)
+              <span class="refund__method-name">{{
+                refundMethodLabel(channel)
               }}</span>
             </button>
           </div>
@@ -1360,6 +1359,35 @@ function formatDateTime(iso: string): string {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.refund__methods--compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.refund__methods--compact .refund__method-option {
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+}
+
+.refund__methods--compact .refund__method-option .md-icon {
+  margin-bottom: 0;
+  font-size: 18px;
+}
+
+.refund__methods--compact .refund__method-name {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.refund__methods--compact .refund__method-option--active .refund__method-name {
+  font-weight: 600;
 }
 
 .refund__channels-empty {
