@@ -148,6 +148,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **全站开关重设计**：`global.css` 将全部 `.van-switch` 统一为 52×32 的双态控件，滑块 24px；关闭态为中性轨道 + 短横，开启态为主色轨道 + 对勾，深色模式使用 `on-primary` 深色滑块与浅色勾；补齐 hover 阴影、`focus-visible` 2px 主色轮廓，并将点击热区扩至 64×44。同步覆盖 Settings、Printer、Categories、Product detail / edit、Payment accounts 与退款回补等 8 处开关。验证：前端单测 **46/46**、`npm run build` 通过（PWA 71 项 2439.05 KiB）；Playwright 在 Settings 浅色 / 深色与 Payment accounts 实测轨道 52×32、滑块 24×24、开启位移 20px，布局无溢出、控制台无错误。
+
 - **Staff 页搜索与操作精简**：移除 Team accounts 列表下方重复的 `Add staff` 按钮，只保留右上角新增入口；在 Team accounts 上方新增 56px 搜索栏，按姓名或工号（`user.account`）本地过滤，忽略大小写、支持工号片段；hero 摘要在有查询时显示 `N match(es) · total`，无结果显示 `No matches` 空态。新增 `web/src/utils/staff.ts` 与 4 项单测。验证：前端单测 **46/46**、`npm run build` 通过（PWA 71 项 2437.40 KiB）；Playwright 以 manager 权限 mock 列表在 390×844、1280×900 与深色模式核对姓名 / 工号搜索、无结果空态及底部按钮移除，控制台无错误。
 
 - **登录页视觉整理（unslop / Counter access）**：在不改页面结构（品牌块 → 一行说明 → Staff ID / Password → 记住登录 → Sign in → 忘记密码 → 页脚）的前提下，将 `point_of_sale` 图标块替换为 **48px 真实 Cobra Logo**（唯一高饱和品牌标记），`Cobra POS` 由 32px/700 降为 26px/600，说明改为 `Staff access`；工号字段改为 `Staff ID`（`badge` 图标、8 位等宽数字、占位 `8 digits`），密码移除重复占位，提交按钮去掉 `login` 图标，忘记密码改为中性文字链接（hover 才转蓝并加下划线），页脚文案收紧并保留分隔线；复选框改为 20px 自绘（checked 使用 primary、focus-visible 描边），remember / forgot 触控高度补到 44px。验证：前端单测 **42/42**、`npm run build` 通过（PWA 71 项 2436.14 KiB）；Playwright 在 390×844、1280×900、320×568 与深色模式截图核对，报错态文案与间距正常，页面无横向溢出、控制台无错误。
