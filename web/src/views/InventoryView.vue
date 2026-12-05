@@ -1159,11 +1159,16 @@ function goBack(): void {
   font-size: 1.125rem;
 }
 
+/* 操作列表铺满弹层宽度，只保留标题区的内缩。 */
+.inventory-sheet {
+  padding: 0 0 calc(12px + var(--cobra-safe-bottom));
+}
+
 .inventory-sheet__head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 2px 0 18px;
+  padding: 2px 20px 18px;
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
@@ -1228,8 +1233,17 @@ function goBack(): void {
 .inventory-sheet__actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0 8px;
+  gap: 0;
+  margin: 4px 0 12px;
+}
+
+.inventory-sheet__action + .inventory-sheet__action {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.inventory-sheet .inventory-sheet__cancel {
+  margin: 0 20px;
+  width: calc(100% - 40px);
 }
 
 .inventory-sheet__action {
@@ -1237,15 +1251,15 @@ function goBack(): void {
   min-height: 56px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: var(--md-shape-full);
-  background: var(--md-surface-container);
+  gap: 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition:

@@ -1287,9 +1287,10 @@ body {
   }
 }
 
-/* Sheet with a header and icon action rows (inventory, suppliers, staff) */
+/* Sheet with a header and icon action rows (inventory, suppliers, staff).
+   列表行铺满整个弹层宽度，左右不再留白，只有标题区保留内缩。 */
 .m3-action-sheet {
-  padding: 0 20px calc(24px + var(--cobra-safe-bottom));
+  padding: 0 0 calc(12px + var(--cobra-safe-bottom));
   max-height: 86vh;
   overflow-y: auto;
 }
@@ -1308,7 +1309,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 2px 0 18px;
+  padding: 2px 20px 18px;
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
@@ -1367,8 +1368,17 @@ body {
 .m3-action-sheet__actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 16px 0 8px;
+  gap: 0;
+  margin: 4px 0 12px;
+}
+
+.m3-action-sheet__actions .m3-action-row + .m3-action-row {
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.m3-action-sheet > .m3-btn {
+  margin: 0 20px;
+  width: calc(100% - 40px);
 }
 
 .m3-action-row {
@@ -1376,15 +1386,15 @@ body {
   min-height: 56px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: var(--md-shape-full);
-  background: var(--md-surface-container);
+  gap: 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition:
@@ -1406,7 +1416,7 @@ body {
 }
 
 .m3-action-row:disabled:hover {
-  background: var(--md-surface-container);
+  background: transparent;
 }
 
 .m3-action-row:disabled:active {
@@ -1416,7 +1426,7 @@ body {
 .m3-action-sheet__close:focus-visible,
 .m3-action-row:focus-visible {
   outline: 2px solid var(--md-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .m3-action-row__icon {
