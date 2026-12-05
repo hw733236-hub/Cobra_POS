@@ -509,14 +509,8 @@ function onScanError(message: string): void {
         class="cartbar__summary"
         @click="goCheckout"
       >
-        <span class="cartbar__cart-icon material-symbols-rounded">
-          shopping_cart
-        </span>
-        <span class="cartbar__text">
-          <span class="cartbar__count">Cart · {{ cart.count }} item(s)</span>
-          <span class="cartbar__total">{{ formatMoney(cart.subtotalFen) }}</span>
-        </span>
-        <span class="md-icon cartbar__chevron">chevron_right</span>
+        <span class="cartbar__count">{{ cart.count }} item(s)</span>
+        <span class="cartbar__total">{{ formatMoney(cart.subtotalFen) }}</span>
       </button>
       <button
         type="button"
@@ -879,7 +873,7 @@ function onScanError(message: string): void {
 /* M3 Expressive register surface. Kept in a second block so the legacy layout
    rules above remain as a fallback for the desktop grid. */
 .register {
-  padding-bottom: calc(152px + var(--cobra-safe-bottom));
+  padding-bottom: calc(156px + var(--cobra-safe-bottom));
   background: var(--md-surface);
 }
 
@@ -1044,8 +1038,8 @@ function onScanError(message: string): void {
 
 .grid {
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
-  padding: 12px 12px 20px;
+  gap: 12px;
+  padding: 16px 16px 12px;
 }
 
 .card {
@@ -1122,9 +1116,9 @@ function onScanError(message: string): void {
 .card__body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
-  padding: 7px 7px 8px;
+  padding: 10px 10px 12px;
 }
 
 .card__name {
@@ -1136,7 +1130,7 @@ function onScanError(message: string): void {
   font-family: inherit;
   font-size: 0.8125rem;
   line-height: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   white-space: normal;
   display: -webkit-box;
@@ -1152,7 +1146,7 @@ function onScanError(message: string): void {
   align-items: center;
   justify-content: space-between;
   min-width: 0;
-  gap: 3px;
+  gap: 6px;
 }
 
 .card__price {
@@ -1206,28 +1200,29 @@ function onScanError(message: string): void {
 
 .cartbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(80px + var(--cobra-safe-bottom));
+  left: 12px;
+  right: 12px;
+  bottom: calc(84px + var(--cobra-safe-bottom));
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
   background: var(--md-surface-container-low);
-  border-top: 1px solid var(--md-outline-variant);
-  border-radius: 0;
-  box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .cartbar__summary {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-height: 44px;
+  padding: 4px 0;
   border: 0;
   border-radius: var(--md-shape-md);
   background: transparent;
@@ -1241,48 +1236,25 @@ function onScanError(message: string): void {
   opacity: 0.6;
 }
 
-.cartbar__cart-icon {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--md-shape-full);
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-size: 22px;
-}
-
-.cartbar__text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 .cartbar__count {
   color: var(--md-on-surface-variant);
   font-size: 0.75rem;
   line-height: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .cartbar__total {
   color: var(--md-on-surface);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.375rem;
   font-weight: 600;
-}
-
-.cartbar__chevron {
-  flex: 0 0 auto;
-  color: var(--md-on-surface-variant);
+  font-variant-numeric: tabular-nums;
 }
 
 .cartbar__checkout {
   flex: 0 0 auto;
-  min-height: 48px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 0 18px;
 }
 
 .cartpanel {
@@ -1396,8 +1368,8 @@ function onScanError(message: string): void {
 
 .cartbar__hold {
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   color: var(--md-on-surface-variant);
 }
 
