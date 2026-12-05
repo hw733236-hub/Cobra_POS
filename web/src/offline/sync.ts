@@ -1,5 +1,7 @@
 import { createOrder } from '@/api/orders';
 import type { CreateOrderPayload, OrderDto } from '@/api/orders';
+import { uploadImage } from '@/api/uploads';
+import { dataUrlToFile } from '@/utils/imageUpload';
 import { readToken } from '@/utils/storage';
 import {
   listPendingOrders,
@@ -29,6 +31,8 @@ export interface SyncDependencies {
   isOnline: () => boolean;
   hasToken: () => boolean;
   now: () => string;
+  /** 上传离线暂存的收款凭证（data URL），返回可访问 URL */
+  uploadProof?: (dataUrl: string) => Promise<string>;
 }
 
 export interface SyncOptions {
@@ -49,6 +53,10 @@ export const defaultSyncDependencies: SyncDependencies = {
     typeof navigator === 'undefined' ? true : navigator.onLine,
   hasToken: () => readToken() !== null,
   now: () => new Date().toISOString(),
+  uploadProof: async (dataUrl) => {
+    const result = await uploadImage(dataUrlToFile(dataUrl));
+    return result.url;
+  },
 };
 
 function emptyResult(stopReason: SyncStopReason): SyncResult {
@@ -108,7 +116,13 @@ export async function runSync(
     };
 
     try {
-      const submitted = await deps.submit(record.payload);
+      // 离线时暂存在本机的收款凭证：先上传取 URL，再随订单提交
+      let payload = record.payload;
+      if (record.proofDataUrl && !payload.proofUrl && deps.uploadProof) {
+        const proofUrl = await deps.uploadProof(record.proofDataUrl);
+        payload = { ...payload, proofUrl };
+      }
+      const submitted = await deps.submit(payload);
       await deps.remove(record.clientOrderNo);
       synced += 1;
       if (isOrderResponse(submitted)) {

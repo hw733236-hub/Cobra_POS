@@ -33,6 +33,11 @@ export interface PendingOrderRecord {
   lastError: string | null;
   lastAttemptAt: string | null;
   status: PendingOrderStatus;
+  /**
+   * 离线时先存在本机的收款凭证（JPEG data URL，已压缩）。
+   * 补传时先上传图片拿到 URL，再随订单提交（PRD 4.14）。
+   */
+  proofDataUrl?: string;
 }
 
 export interface SnapshotResult<T> {

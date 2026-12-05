@@ -126,6 +126,54 @@ describe('runSync', () => {
     expect(result.syncedOrders[0].orderNo).toBe('SO202612020101');
   });
 
+  it('uploads the proof saved on the device before submitting the order', async () => {
+    const record = makeRecord('p1', '2026-12-02T09:00:00.000Z', {
+      proofDataUrl: 'data:image/jpeg;base64,AAAA',
+      payload: {
+        clientOrderNo: 'p1',
+        items: [{ productId: 1, qty: 1 }],
+        payChannel: 'kpay',
+      },
+    });
+    const uploaded: string[] = [];
+    const payloads: { clientOrderNo: string; proofUrl?: string }[] = [];
+    const harness = createHarness([record], async () => undefined, {
+      uploadProof: async (dataUrl) => {
+        uploaded.push(dataUrl);
+        return '/uploads/offline-proof.jpg';
+      },
+      submit: async (payload) => {
+        payloads.push(payload);
+        return undefined;
+      },
+    });
+
+    const result = await runSync(harness.deps);
+
+    expect(result.synced).toBe(1);
+    expect(uploaded).toEqual(['data:image/jpeg;base64,AAAA']);
+    expect(payloads[0].proofUrl).toBe('/uploads/offline-proof.jpg');
+    expect(harness.store.size).toBe(0);
+  });
+
+  it('keeps the order pending when the proof upload fails on the network', async () => {
+    const record = makeRecord('p1', '2026-12-02T09:00:00.000Z', {
+      proofDataUrl: 'data:image/jpeg;base64,AAAA',
+    });
+    const harness = createHarness([record], async () => undefined, {
+      uploadProof: async () => {
+        throw new Error('Network Error');
+      },
+    });
+
+    const result = await runSync(harness.deps);
+
+    expect(result.synced).toBe(0);
+    expect(result.stopReason).toBe('network');
+    expect(harness.store.has('p1')).toBe(true);
+    expect(harness.submitted).toEqual([]);
+  });
+
   it('retries failed orders when includeFailed is set', async () => {
     const records = [
       makeRecord('p1', '2026-12-02T09:00:00.000Z'),

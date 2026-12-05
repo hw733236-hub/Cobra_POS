@@ -24,6 +24,7 @@ import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { usePrinterStore } from '@/stores/printer';
 import { formatMoney } from '@/utils/money';
+import { dataUrlToFile, fileToDataUrl, prepareImageForUpload } from '@/utils/imageUpload';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
   cash: 'Cash',
@@ -50,6 +51,8 @@ const showQrPopup = ref(false);
 const receivedInput = ref('');
 const proofList = ref<UploaderFileListItem[]>([]);
 const proofUrl = ref('');
+/** 离线时暂存在本机的凭证（压缩后的 JPEG data URL） */
+const proofDataUrl = ref('');
 
 const payableFen = computed(() => cart.subtotalFen);
 const enabledAccounts = computed(() =>
@@ -131,6 +134,7 @@ function onConfirm(): void {
   }
   proofList.value = [];
   proofUrl.value = '';
+  proofDataUrl.value = '';
   showQrPopup.value = true;
 }
 
@@ -146,13 +150,25 @@ async function onProofRead(
     return;
   }
   file.status = 'uploading';
-  file.message = 'Uploading...';
+  file.message = offline.online ? 'Uploading...' : 'Saving...';
   try {
+    if (!offline.online) {
+      // 离线：压缩后存在本机，联网补传时再上传（PRD 4.14）
+      const prepared = await prepareImageForUpload(file.file);
+      const dataUrl = await fileToDataUrl(prepared);
+      proofDataUrl.value = dataUrl;
+      proofUrl.value = '';
+      file.status = 'done';
+      file.message = 'Saved on device';
+      file.url = dataUrl;
+      return;
+    }
     const result = await uploadImage(file.file);
     file.status = 'done';
     file.message = '';
     file.url = result.url;
     proofUrl.value = result.url;
+    proofDataUrl.value = '';
   } catch (error) {
     file.status = 'failed';
     file.message = 'Failed';
@@ -162,7 +178,23 @@ async function onProofRead(
 
 function onProofDelete(): boolean {
   proofUrl.value = '';
+  proofDataUrl.value = '';
   return true;
+}
+
+/** 全部收款凭证（在线 URL 或离线暂存的 data URL）都没有才算缺失 */
+const hasProof = computed(
+  () => proofUrl.value !== '' || proofDataUrl.value !== '',
+);
+
+/** 在线提交时，把离线暂存的凭证先上传换成 URL */
+async function ensureProofUploaded(): Promise<void> {
+  if (proofUrl.value || !proofDataUrl.value) {
+    return;
+  }
+  const result = await uploadImage(dataUrlToFile(proofDataUrl.value));
+  proofUrl.value = result.url;
+  proofDataUrl.value = '';
 }
 
 async function submitOrder(): Promise<void> {
@@ -171,13 +203,13 @@ async function submitOrder(): Promise<void> {
   }
   const payChannel = selectedChannel.value;
 
-  // 离线时无法上传收款凭证：仅二维码渠道需要二次确认
-  if (!offline.online && payChannel !== 'cash' && !proofUrl.value) {
+  // 离线且完全没有收款凭证时才需要二次确认；已暂存凭证的订单会带着凭证补传
+  if (!offline.online && payChannel !== 'cash' && !hasProof.value) {
     try {
       await showConfirmDialog({
         title: 'No payment proof',
         message:
-          'You are offline. This order will be saved and uploaded without a payment proof. Continue?',
+          'You are offline and no screenshot was attached. This order will upload without a payment proof. Continue?',
       });
     } catch {
       return;
@@ -207,11 +239,16 @@ async function submitOrder(): Promise<void> {
   submitting.value = true;
   try {
     if (!offline.online) {
-      await saveOffline(payload, summary);
+      await saveOffline(payload, summary, proofDataUrl.value || undefined);
       return;
     }
     try {
-      const order = await createOrder(payload);
+      // 离线暂存的凭证先换成在线 URL，再随订单提交
+      await ensureProofUploaded();
+      const order = await createOrder({
+        ...payload,
+        proofUrl: proofUrl.value || undefined,
+      });
       // 结算金额与找零必须在清空购物车前取快照
       const paidFen = payableFen.value;
       const change = payChannel === 'cash' ? changeFen.value : undefined;
@@ -233,7 +270,7 @@ async function submitOrder(): Promise<void> {
     } catch (error) {
       // 网络中断 / 超时：订单入队，clientOrderNo 幂等保证补传不会重复
       if (isNetworkFailure(error)) {
-        await saveOffline(payload, summary);
+        await saveOffline(payload, summary, proofDataUrl.value || undefined);
         return;
       }
       showFailToast(errorMessage(error));
@@ -246,6 +283,7 @@ async function submitOrder(): Promise<void> {
 async function saveOffline(
   payload: CreateOrderPayload,
   summary: OfflineOrderSummary,
+  proof?: string,
 ): Promise<void> {
   try {
     await enqueueOrder({
@@ -259,6 +297,7 @@ async function saveOffline(
       lastError: null,
       lastAttemptAt: null,
       status: 'pending',
+      ...(proof ? { proofDataUrl: proof } : {}),
     });
     await offline.refreshCounts();
   } catch {
@@ -482,21 +521,20 @@ function generateClientOrderNo(): string {
           <strong>{{ formatMoney(payableFen) }}</strong>
         </div>
         <div v-if="!offline.online" class="popup__note">
-          Offline — proof upload is unavailable. The order will be saved and
-          synced without a proof.
+          Offline — the screenshot is kept on this device and uploaded with the
+          order when the connection returns.
         </div>
         <div class="popup__label">Payment proof</div>
         <van-uploader
           v-model="proofList"
           :max-count="1"
-          :disabled="!offline.online"
           :after-read="onProofRead"
           @delete="onProofDelete"
         />
         <button
           type="button"
           class="m3-btn m3-btn--filled m3-btn--block"
-          :disabled="(offline.online && !proofUrl) || submitting"
+          :disabled="(offline.online && !hasProof) || submitting"
           @click="submitOrder"
         >
           {{ submitting ? 'Processing…' : 'Confirm payment' }}

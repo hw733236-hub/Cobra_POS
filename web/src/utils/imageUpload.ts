@@ -161,10 +161,42 @@ function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   });
 }
 
-function renameAsJpeg(file: File, blob: Blob): File {
+export function renameAsJpeg(file: File, blob: Blob): File {
   const base = file.name.replace(/\.[^.]+$/, '') || 'photo';
   return new File([blob], `${base}.jpg`, {
     type: 'image/jpeg',
     lastModified: file.lastModified,
   });
+}
+
+/** File -> data URL（离线暂存收款凭证用，存 IndexedDB） */
+export function fileToDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unable to read this photo'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Unable to read this photo'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** data URL -> File（补传时重新上传） */
+export function dataUrlToFile(dataUrl: string, name = 'proof.jpg'): File {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) {
+    throw new Error('Invalid image data');
+  }
+  const header = dataUrl.slice(0, comma);
+  const mime = /data:([^;]+)/.exec(header)?.[1] ?? 'image/jpeg';
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], name, { type: mime });
 }

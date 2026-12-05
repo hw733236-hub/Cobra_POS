@@ -218,7 +218,13 @@ async function discard(record: PendingOrderRecord): Promise<void> {
             </span>
             <span class="queue__tags">
               <span
-                v-if="
+                v-if="record.proofDataUrl"
+                class="queue__tag queue__tag--proof"
+              >
+                Proof saved
+              </span>
+              <span
+                v-else-if="
                   !record.payload.proofUrl &&
                   record.summary.payChannel !== 'cash'
                 "
@@ -532,6 +538,11 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 .queue__tag--danger {
   background: var(--md-error-container);
   color: var(--md-on-error-container);
+}
+
+.queue__tag--proof {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
 }
 
 .queue__meta {

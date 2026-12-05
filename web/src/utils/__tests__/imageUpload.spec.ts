@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MAX_UPLOAD_BYTES,
+  dataUrlToFile,
   fitWithinMaxEdge,
   needsImageCompression,
 } from '@/utils/imageUpload';
@@ -61,5 +62,23 @@ describe('image upload helpers', () => {
         name: 'receipt.pdf',
       }),
     ).toBe(false);
+  });
+
+  it('rebuilds a File from the data URL saved for offline proofs', () => {
+    const file = dataUrlToFile(
+      'data:image/jpeg;base64,AAAA',
+      'offline-proof.jpg',
+    );
+    expect(file.type).toBe('image/jpeg');
+    expect(file.name).toBe('offline-proof.jpg');
+    expect(file.size).toBe(3);
+
+    let error: unknown = null;
+    try {
+      dataUrlToFile('not-a-data-url');
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(Error);
   });
 });
