@@ -114,6 +114,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Offline Orders' },
   },
   {
+    path: '/settings/backup',
+    name: 'settings-backup',
+    component: () => import('@/views/BackupView.vue'),
+    meta: { title: 'Database Backup' },
+  },
+  {
     path: '/inventory',
     name: 'inventory',
     component: () => import('@/views/InventoryView.vue'),

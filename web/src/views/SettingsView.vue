@@ -442,6 +442,21 @@ async function signOut(): Promise<void> {
             </span>
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
+          <button
+            v-if="auth.role === 'manager'"
+            type="button"
+            class="settings__row"
+            @click="go('/settings/backup')"
+          >
+            <span class="settings__row-icon md-icon">database</span>
+            <span class="settings__row-body">
+              <span class="settings__row-title">Database backup</span>
+              <span class="settings__row-support"
+                >Daily 02:00 · download or run now</span
+              >
+            </span>
+            <span class="md-icon settings__chevron">chevron_right</span>
+          </button>
         </div>
       </section>
 

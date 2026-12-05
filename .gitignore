@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 server/uploads/
+server/backups/
 *.log
 .env
 .env.*
