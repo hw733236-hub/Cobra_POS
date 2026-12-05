@@ -79,6 +79,53 @@ export interface StockOutPayload {
 
 export interface StockCheckPayload {
   items: Array<{ productId: number; countedQty: number }>;
+  note?: string;
+}
+
+/** 盘点差异单明细行 */
+export interface StockCheckLineDto {
+  id: number;
+  productId: number;
+  productName: string;
+  systemQty: number;
+  countedQty: number;
+  diffQty: number;
+  costFen: number;
+  varianceFen: number;
+}
+
+export interface StockCheckSheetDto {
+  id: number;
+  checkNo: string;
+  note: string | null;
+  itemCount: number;
+  diffCount: number;
+  varianceFen: number;
+  createdAt: string;
+  operator: { id: number; name: string };
+  items?: StockCheckLineDto[];
+}
+
+export interface StockCheckResultDto {
+  check: StockCheckSheetDto & { items: StockCheckLineDto[] };
+  items: Array<{
+    productId: number;
+    productName: string;
+    systemQty: number;
+    countedQty: number;
+    diffQty: number;
+    costFen: number;
+    varianceFen: number;
+  }>;
+  checked: number;
+  adjusted: number;
+}
+
+export interface StockCheckPageDto {
+  items: StockCheckSheetDto[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 /** 库存总览（库存 / 成本 / 库存金额 / 安全库存） */
@@ -100,9 +147,31 @@ export function stockOut(payload: StockOutPayload): Promise<unknown> {
   return http.post('/inventory/out', payload) as unknown as Promise<unknown>;
 }
 
-/** 盘点调整（仅店长） */
-export function stockCheck(payload: StockCheckPayload): Promise<unknown> {
-  return http.post('/inventory/check', payload) as unknown as Promise<unknown>;
+/** 盘点调整（仅店长）：生成盘点差异单并调整库存 */
+export function stockCheck(
+  payload: StockCheckPayload,
+): Promise<StockCheckResultDto> {
+  return http.post(
+    '/inventory/check',
+    payload,
+  ) as unknown as Promise<StockCheckResultDto>;
+}
+
+/** 盘点差异单列表 */
+export function getStockChecks(
+  page = 1,
+  pageSize = 20,
+): Promise<StockCheckPageDto> {
+  return http.get('/inventory/checks', {
+    params: { page, pageSize },
+  }) as unknown as Promise<StockCheckPageDto>;
+}
+
+/** 盘点差异单明细 */
+export function getStockCheck(id: number): Promise<StockCheckSheetDto> {
+  return http.get(
+    `/inventory/checks/${id}`,
+  ) as unknown as Promise<StockCheckSheetDto>;
 }
 
 /** 库存流水 */

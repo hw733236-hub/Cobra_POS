@@ -22,7 +22,7 @@ export class QueryStockLogsDto {
   productId?: number;
 
   @IsOptional()
-  @IsEnum(StockLogType, { message: '不支持的库存流水类型' })
+  @IsEnum(StockLogType, { message: 'Unsupported stock log type' })
   type?: StockLogType;
 
   @IsOptional()

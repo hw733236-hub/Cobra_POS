@@ -9,7 +9,7 @@ export class StockInDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1, { message: '入库数量必须大于 0' })
+  @Min(1, { message: 'Quantity must be greater than 0' })
   qty: number;
 
   /** 提供时同步更新商品成本价 */

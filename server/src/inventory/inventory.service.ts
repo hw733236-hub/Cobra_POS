@@ -14,6 +14,17 @@ import { StockOutDto } from './dto/stock-out.dto';
 
 const CATEGORY_SELECT = { select: { id: true, name: true } } as const;
 
+/** 盘点单据号：CHK + yyyyMMddHHmmss + 3 位随机，便于人工核对 */
+function buildCheckNo(now = new Date()): string {
+  const pad = (value: number, length = 2): string =>
+    String(value).padStart(length, '0');
+  const stamp =
+    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+    `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const suffix = pad(Math.floor(Math.random() * 1000), 3);
+  return `CHK${stamp}${suffix}`;
+}
+
 @Injectable()
 export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
@@ -69,7 +80,7 @@ export class InventoryService {
     return this.prisma.$transaction(async (tx) => {
       const locked = await lockProduct(tx, dto.productId);
       if (!locked) {
-        throw new NotFoundException('商品不存在');
+        throw new NotFoundException('Product not found');
       }
       const balance = locked.stock + dto.qty;
       const product = await tx.product.update({
@@ -98,10 +109,10 @@ export class InventoryService {
     return this.prisma.$transaction(async (tx) => {
       const locked = await lockProduct(tx, dto.productId);
       if (!locked) {
-        throw new NotFoundException('商品不存在');
+        throw new NotFoundException('Product not found');
       }
       if (locked.stock < dto.qty) {
-        throw new BadRequestException('库存不足');
+        throw new BadRequestException('Not enough stock');
       }
       const balance = locked.stock - dto.qty;
       const product = await tx.product.update({
@@ -122,23 +133,35 @@ export class InventoryService {
     });
   }
 
-  /** 盘点：以实盘数量为准调整库存，差异非 0 时写入盘点流水 */
+  /**
+   * 盘点：生成盘点差异单并调整库存（PRD 4.15）。
+   * 差异单记录系统数量 / 实盘数量 / 差异 / 成本与差异金额，
+   * 差异行同时写入 `check` 库存流水；单据号 CHKyyyymmddHHMMSS+序号。
+   */
   async stockCheck(dto: StockCheckDto, operatorId: number) {
     return this.prisma.$transaction(async (tx) => {
-      const results: Array<{
+      const lines: Array<{
         productId: number;
-        beforeStock: number;
+        productName: string;
+        systemQty: number;
         countedQty: number;
-        diff: number;
+        diffQty: number;
+        costFen: number;
+        varianceFen: number;
       }> = [];
 
       for (const item of dto.items) {
         const locked = await lockProduct(tx, item.productId);
         if (!locked) {
-          throw new NotFoundException(`商品不存在：${item.productId}`);
+          throw new NotFoundException(`Product not found: ${item.productId}`);
         }
-        const diff = item.countedQty - locked.stock;
-        if (diff !== 0) {
+        const product = await tx.product.findUnique({
+          where: { id: item.productId },
+          select: { name: true, costFen: true },
+        });
+        const diffQty = item.countedQty - locked.stock;
+        const costFen = product?.costFen ?? 0;
+        if (diffQty !== 0) {
           await tx.product.update({
             where: { id: item.productId },
             data: { stock: item.countedQty },
@@ -147,26 +170,80 @@ export class InventoryService {
             data: {
               productId: item.productId,
               type: StockLogType.check,
-              qty: diff,
+              qty: diffQty,
               balance: item.countedQty,
               operatorId,
             },
           });
         }
-        results.push({
+        lines.push({
           productId: item.productId,
-          beforeStock: locked.stock,
+          productName: product?.name ?? `#${item.productId}`,
+          systemQty: locked.stock,
           countedQty: item.countedQty,
-          diff,
+          diffQty,
+          costFen,
+          varianceFen: diffQty * costFen,
         });
       }
 
+      const diffCount = lines.filter((line) => line.diffQty !== 0).length;
+      const varianceFen = lines.reduce(
+        (total, line) => total + line.varianceFen,
+        0,
+      );
+      const check = await tx.stockCheck.create({
+        data: {
+          checkNo: buildCheckNo(),
+          note: dto.note?.trim() || null,
+          operatorId,
+          itemCount: lines.length,
+          diffCount,
+          varianceFen,
+          items: { create: lines },
+        },
+        include: {
+          items: { orderBy: { id: 'asc' } },
+          operator: { select: { id: true, name: true } },
+        },
+      });
+
       return {
-        checked: results.length,
-        adjusted: results.filter((item) => item.diff !== 0).length,
-        items: results,
+        check,
+        items: lines,
+        checked: lines.length,
+        adjusted: diffCount,
       };
     });
+  }
+
+  /** 盘点差异单列表（最近在前） */
+  async findStockChecks(page = 1, pageSize = 20) {
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.stockCheck.findMany({
+        orderBy: { id: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: { operator: { select: { id: true, name: true } } },
+      }),
+      this.prisma.stockCheck.count(),
+    ]);
+    return { items, total, page, pageSize };
+  }
+
+  /** 盘点差异单明细 */
+  async findStockCheck(id: number) {
+    const check = await this.prisma.stockCheck.findUnique({
+      where: { id },
+      include: {
+        items: { orderBy: { id: 'asc' } },
+        operator: { select: { id: true, name: true } },
+      },
+    });
+    if (!check) {
+      throw new NotFoundException('Stock check not found');
+    }
+    return check;
   }
 
   /** 库存流水：分页 + 商品 / 类型 / 时间过滤，含商品与经办人 */

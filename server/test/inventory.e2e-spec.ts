@@ -240,6 +240,19 @@ describe('Inventory (e2e)', () => {
       await prisma.stockLog.deleteMany({
         where: { operatorId: { in: createdUserIds } },
       });
+      const checks = await prisma.stockCheck.findMany({
+        where: { operatorId: { in: createdUserIds } },
+        select: { id: true },
+      });
+      if (checks.length > 0) {
+        const checkIds = checks.map((check) => check.id);
+        await prisma.stockCheckItem.deleteMany({
+          where: { checkId: { in: checkIds } },
+        });
+        await prisma.stockCheck.deleteMany({
+          where: { id: { in: checkIds } },
+        });
+      }
       await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
     }
     await app.close();
@@ -390,15 +403,50 @@ describe('Inventory (e2e)', () => {
       expect(res.body.data.checked).toBe(2);
       expect(res.body.data.adjusted).toBe(1);
 
+      // 盘点差异单：单据号 + 差异汇总
+      const check = res.body.data.check;
+      expect(check.checkNo).toMatch(/^CHK\d{17}$/);
+      expect(check.itemCount).toBe(2);
+      expect(check.diffCount).toBe(1);
+      expect(check.items).toHaveLength(2);
+      expect(check.operator.name).toBe('E2E P1-1 Manager');
+
       const p1Result = res.body.data.items.find(
         (i: { productId: number }) => i.productId === p1,
       );
-      expect(p1Result.beforeStock).toBe(12);
+      expect(p1Result.systemQty).toBe(12);
       expect(p1Result.countedQty).toBe(20);
-      expect(p1Result.diff).toBe(8);
+      expect(p1Result.diffQty).toBe(8);
+
+      // 差异金额按商品当前成本价计算（前面的手动入库已把 p1 成本改为 1200 fen）
+      const p1CheckItem = check.items.find(
+        (i: { productId: number }) => i.productId === p1,
+      );
+      expect(p1CheckItem.varianceFen).toBe(8 * 1200);
+      expect(check.varianceFen).toBe(8 * 1200);
 
       const product = await prisma.product.findUnique({ where: { id: p1 } });
       expect(product?.stock).toBe(20);
+
+      // 差异单可在列表与明细中回查
+      const list = await request(server)
+        .get('/api/inventory/checks')
+        .set(auth(managerToken))
+        .expect(200);
+      expect(list.body.data.items[0].id).toBe(check.id);
+
+      const detail = await request(server)
+        .get(`/api/inventory/checks/${check.id}`)
+        .set(auth(managerToken))
+        .expect(200);
+      expect(detail.body.data.items).toHaveLength(2);
+    });
+
+    it('差异单不存在返回 404', async () => {
+      await request(server)
+        .get('/api/inventory/checks/999999')
+        .set(auth(managerToken))
+        .expect(404);
     });
 
     it('店员盘点被拒 403', async () => {

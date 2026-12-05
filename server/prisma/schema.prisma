@@ -107,6 +107,7 @@ model User {
   orderRefunds  OrderRefund[]   @relation("OrderRefundBy")
   stockLogs     StockLog[]
   purchases     PurchaseOrder[]
+  stockChecks   StockCheck[]
 
   @@map("user")
 }
@@ -237,6 +238,39 @@ model StockLog {
 
   @@index([productId])
   @@map("stock_log")
+}
+
+// 盘点差异单：一次盘点生成一张单据，明细保存系统数量 / 实盘数量 / 差异
+model StockCheck {
+  id          Int              @id @default(autoincrement())
+  checkNo     String           @unique @map("check_no") @db.VarChar(32)
+  note        String?          @db.VarChar(255)
+  operatorId  Int              @map("operator_id")
+  itemCount   Int              @map("item_count")
+  diffCount   Int              @map("diff_count")
+  varianceFen Int              @map("variance_fen")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  operator    User             @relation(fields: [operatorId], references: [id])
+  items       StockCheckItem[]
+
+  @@index([createdAt])
+  @@map("stock_check")
+}
+
+model StockCheckItem {
+  id          Int        @id @default(autoincrement())
+  checkId     Int        @map("check_id")
+  productId   Int        @map("product_id")
+  productName String     @map("product_name") @db.VarChar(80)
+  systemQty   Int        @map("system_qty")
+  countedQty  Int        @map("counted_qty")
+  diffQty     Int        @map("diff_qty")
+  costFen     Int        @map("cost_fen")
+  varianceFen Int        @map("variance_fen")
+  check       StockCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([checkId])
+  @@map("stock_check_item")
 }
 
 // 订单

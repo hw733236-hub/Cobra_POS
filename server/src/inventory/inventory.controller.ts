@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   AuthUser,
   CurrentUser,
@@ -42,5 +51,23 @@ export class InventoryController {
   @Post('check')
   stockCheck(@CurrentUser() user: AuthUser, @Body() dto: StockCheckDto) {
     return this.inventoryService.stockCheck(dto, user.id);
+  }
+
+  /** 盘点差异单列表（PRD 4.15） */
+  @Get('checks')
+  findStockChecks(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.inventoryService.findStockChecks(
+      Math.max(1, Number(page) || 1),
+      Math.min(100, Math.max(1, Number(pageSize) || 20)),
+    );
+  }
+
+  /** 盘点差异单明细 */
+  @Get('checks/:id')
+  findStockCheck(@Param('id', ParseIntPipe) id: number) {
+    return this.inventoryService.findStockCheck(id);
   }
 }

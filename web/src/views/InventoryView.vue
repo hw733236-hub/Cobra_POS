@@ -5,11 +5,14 @@ import { showFailToast, showSuccessToast } from '@/utils/feedback';
 
 import {
   getInventory,
+  getStockCheck,
+  getStockChecks,
   getStockLogs,
   stockCheck,
   stockIn,
   stockOut,
   type InventoryItemDto,
+  type StockCheckSheetDto,
   type StockLogDto,
   type StockLogType,
 } from '@/api/inventory';
@@ -57,7 +60,26 @@ const showOut = ref(false);
 const outQty = ref('');
 const showCheck = ref(false);
 const checkQty = ref('');
+const checkNote = ref('');
 const saving = ref(false);
+
+// 盘点差异单（确认后的单据 + 历史列表）
+const showSheet = ref(false);
+const sheet = ref<StockCheckSheetDto | null>(null);
+const showChecks = ref(false);
+const checks = ref<StockCheckSheetDto[]>([]);
+const checksLoading = ref(false);
+
+/** 差异预览：实盘 − 系统，金额按成本价换算（前端仅用于展示，服务端为准） */
+const checkPreview = computed(() => {
+  const item = selected.value;
+  const counted = Number(checkQty.value);
+  if (!item || !Number.isInteger(counted) || counted < 0) {
+    return null;
+  }
+  const diffQty = counted - item.stock;
+  return { diffQty, varianceFen: diffQty * item.costFen };
+});
 
 // Stock logs
 const showLogs = ref(false);
@@ -232,14 +254,47 @@ async function submitCheck(): Promise<void> {
   }
   saving.value = true;
   try {
-    await stockCheck({ items: [{ productId: item.id, countedQty }] });
-    showSuccessToast('Stock adjusted');
+    const res = await stockCheck({
+      items: [{ productId: item.id, countedQty }],
+      note: checkNote.value.trim() || undefined,
+    });
     showCheck.value = false;
+    checkNote.value = '';
+    sheet.value = res.check;
+    showSheet.value = true;
+    showSuccessToast('Stock adjusted');
     await load();
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Failed');
   } finally {
     saving.value = false;
+  }
+}
+
+/** 盘点差异单历史 */
+async function openChecks(): Promise<void> {
+  showChecks.value = true;
+  checksLoading.value = true;
+  try {
+    const res = await getStockChecks(1, 30);
+    checks.value = res.items;
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Load failed');
+  } finally {
+    checksLoading.value = false;
+  }
+}
+
+async function openSheet(check: StockCheckSheetDto): Promise<void> {
+  sheet.value = check;
+  showChecks.value = false;
+  showSheet.value = true;
+  if (!check.items) {
+    try {
+      sheet.value = await getStockCheck(check.id);
+    } catch (error) {
+      showFailToast(error instanceof Error ? error.message : 'Load failed');
+    }
   }
 }
 
@@ -341,6 +396,10 @@ function goBack(): void {
         >
           <span class="md-icon md-icon--sm">warning</span>
           Low stock only
+        </button>
+        <button type="button" class="m3-chip" @click="openChecks">
+          <span class="md-icon md-icon--sm">fact_check</span>
+          Stock checks
         </button>
       </div>
 
@@ -549,6 +608,33 @@ function goBack(): void {
             />
           </span>
         </label>
+        <label class="m3-field sheet__field">
+          <span class="m3-field__icon material-symbols-rounded">notes</span>
+          <span class="m3-field__body">
+            <span class="m3-field__label">Note (optional)</span>
+            <input
+              v-model="checkNote"
+              class="m3-field__input"
+              type="text"
+              maxlength="255"
+              placeholder="Reason for the variance"
+            />
+          </span>
+        </label>
+        <div v-if="checkPreview" class="check-preview">
+          <span class="check-preview__label">Variance</span>
+          <span
+            class="check-preview__value"
+            :class="{ 'check-preview__value--down': checkPreview.diffQty < 0 }"
+          >
+            {{ checkPreview.diffQty > 0 ? '+' : '' }}{{ checkPreview.diffQty }}
+            · {{ formatMoney(checkPreview.varianceFen) }}
+          </span>
+        </div>
+        <p class="md-support check-preview__support">
+          Confirming saves a stock check sheet and sets stock to the counted
+          quantity.
+        </p>
         <div class="sheet__actions">
           <button
             type="button"
@@ -563,9 +649,122 @@ function goBack(): void {
             :disabled="saving"
             @click="submitCheck"
           >
-            {{ saving ? 'Saving…' : 'Adjust stock' }}
+            {{ saving ? 'Saving…' : 'Confirm & save sheet' }}
           </button>
         </div>
+      </div>
+    </van-popup>
+
+    <!-- Stock check sheet (variance document) -->
+    <van-popup v-model:show="showSheet" position="bottom" round>
+      <div class="sheet" v-sheet-drag="() => (showSheet = false)">
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock check sheet</div>
+        <div v-if="sheet" class="variance">
+          <div class="variance__head">
+            <span class="variance__no">{{ sheet.checkNo }}</span>
+            <span class="variance__meta">
+              {{ formatTime(sheet.createdAt) }} · {{ sheet.operator.name }}
+            </span>
+          </div>
+          <div class="variance__totals">
+            <div>
+              <span class="variance__stat">{{ sheet.itemCount }}</span>
+              <span class="variance__label">Counted</span>
+            </div>
+            <div>
+              <span class="variance__stat">{{ sheet.diffCount }}</span>
+              <span class="variance__label">With variance</span>
+            </div>
+            <div>
+              <span
+                class="variance__stat"
+                :class="{ 'variance__stat--down': sheet.varianceFen < 0 }"
+              >
+                {{ formatMoney(sheet.varianceFen) }}
+              </span>
+              <span class="variance__label">Variance value</span>
+            </div>
+          </div>
+          <p v-if="sheet.note" class="md-support variance__note">
+            {{ sheet.note }}
+          </p>
+          <ul class="variance__list">
+            <li
+              v-for="line in sheet.items ?? []"
+              :key="line.id ?? line.productId"
+              class="variance__row"
+            >
+              <span class="variance__name">{{ line.productName }}</span>
+              <span class="variance__qty">
+                {{ line.systemQty }} → {{ line.countedQty }}
+              </span>
+              <span
+                class="variance__diff"
+                :class="{ 'variance__diff--down': line.diffQty < 0 }"
+              >
+                {{ line.diffQty > 0 ? '+' : '' }}{{ line.diffQty }}
+              </span>
+              <span class="variance__value">
+                {{ formatMoney(line.varianceFen) }}
+              </span>
+            </li>
+          </ul>
+        </div>
+        <div class="sheet__actions">
+          <button
+            type="button"
+            class="m3-btn m3-btn--filled m3-btn--block"
+            @click="showSheet = false"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </van-popup>
+
+    <!-- Stock check history -->
+    <van-popup
+      v-model:show="showChecks"
+      position="bottom"
+      round
+      :style="{ maxHeight: '80%' }">
+      <div class="sheet sheet--logs" v-sheet-drag="() => (showChecks = false)">
+        <span class="sheet__handle" />
+        <div class="sheet__title">Stock checks</div>
+        <div class="sheet__subtitle">Variance sheets saved on this store</div>
+        <div v-if="checksLoading" class="sheet__loading">
+          <p class="md-support">Loading…</p>
+        </div>
+        <div v-else-if="checks.length" class="checklist">
+          <button
+            v-for="entry in checks"
+            :key="entry.id"
+            type="button"
+            class="checklist__row"
+            @click="openSheet(entry)"
+          >
+            <span class="checklist__body">
+              <span class="checklist__no">{{ entry.checkNo }}</span>
+              <span class="checklist__meta">
+                {{ formatTime(entry.createdAt) }} · {{ entry.operator.name }}
+              </span>
+            </span>
+            <span class="checklist__stats">
+              <span class="checklist__count">
+                {{ entry.diffCount }}/{{ entry.itemCount }} variance
+              </span>
+              <span
+                class="checklist__value"
+                :class="{ 'checklist__value--down': entry.varianceFen < 0 }"
+              >
+                {{ formatMoney(entry.varianceFen) }}
+              </span>
+            </span>
+            <span class="md-icon md-icon--sm">chevron_right</span>
+          </button>
+        </div>
+        <p v-else class="sheet__empty md-support">No stock checks yet</p>
       </div>
     </van-popup>
 
@@ -1163,6 +1362,202 @@ function goBack(): void {
 .sheet--logs {
   max-height: 78vh;
   overflow-y: auto;
+}
+
+/* 盘点：差异预览与差异单 */
+.check-preview {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+
+.check-preview__label {
+  color: var(--md-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.check-preview__value {
+  color: var(--md-tertiary);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-preview__value--down {
+  color: var(--md-error);
+}
+
+.check-preview__support {
+  margin: 8px 2px 0;
+}
+
+.variance__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.variance__no {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.variance__meta {
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.variance__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.variance__totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+}
+
+.variance__stat {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.variance__stat--down {
+  color: var(--md-error);
+}
+
+.variance__label {
+  color: var(--md-on-surface-variant);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.variance__note {
+  margin: 0 0 8px;
+}
+
+.variance__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.variance__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--md-outline-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.variance__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.variance__qty,
+.variance__value {
+  color: var(--md-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.variance__diff {
+  color: var(--md-tertiary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.variance__diff--down {
+  color: var(--md-error);
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.checklist__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container-low);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checklist__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checklist__no {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist__meta {
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.checklist__stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.checklist__count {
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.checklist__value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist__value--down {
+  color: var(--md-error);
+}
+
+.sheet__empty {
+  padding: 32px 0;
+  text-align: center;
 }
 
 .sheet__loading {
