@@ -2,7 +2,7 @@
 // Usage (from web/): node scripts/build-icons.mjs [--preview]
 // Regenerate whenever the brand mark changes; output goes to public/icons.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -49,6 +49,30 @@ function render(svgSource, size, outPng) {
       `<img src="file:///${svgFile.replace(/\\/g, '/')}" width="${size}" height="${size}" style="display:block">` +
       `</body></html>`,
   );
+  shoot(tmp, size, outPng);
+  rmSync(tmp, { force: true });
+  rmSync(svgFile, { force: true });
+  return outPng;
+}
+
+/** Renders the brand logo PNG itself into a square tile of the requested size. */
+function renderLogo(logoDataUrl, size, ratio, outPng) {
+  const stamp = `${size}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const tmp = join(tmpdir(), `cobra-logo-${stamp}.html`);
+  const inner = Math.round(size * ratio);
+  writeFileSync(
+    tmp,
+    `<!DOCTYPE html><html><body style="margin:0;padding:0;overflow:hidden;background:${INK}">` +
+      `<div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:${INK}">` +
+      `<img src="${logoDataUrl}" width="${inner}" height="${inner}" style="display:block">` +
+      `</div></body></html>`,
+  );
+  shoot(tmp, size, outPng);
+  rmSync(tmp, { force: true });
+  return outPng;
+}
+
+function shoot(htmlFile, size, outPng) {
   execFileSync(CHROME, [
     '--headless=new',
     '--disable-gpu',
@@ -56,40 +80,16 @@ function render(svgSource, size, outPng) {
     '--force-device-scale-factor=1',
     `--window-size=${size},${size}`,
     `--screenshot=${outPng}`,
-    `file:///${tmp.replace(/\\/g, '/')}`,
+    `file:///${htmlFile.replace(/\\/g, '/')}`,
   ]);
-  rmSync(tmp, { force: true });
-  rmSync(svgFile, { force: true });
-  return outPng;
 }
 
 mkdirSync(outDir, { recursive: true });
 
 // Tile proportions: maskable keeps a wide safe area, favicons get tighter crops.
 const ANY = 0.66; // ~338px tall glyph in a 512 tile
-const MASKABLE = 0.52;
-const TIGHT = 0.8;
 
-const targets = [
-  { name: 'icon.svg', svg: svg({ glyphRatio: ANY }), png: null },
-  { name: 'icon-512.png', svg: svg({ size: 512, glyphRatio: ANY }), size: 512 },
-  { name: 'icon-192.png', svg: svg({ size: 512, glyphRatio: ANY }), size: 192 },
-  { name: 'icon-maskable-512.png', svg: svg({ size: 512, glyphRatio: MASKABLE }), size: 512 },
-  { name: 'apple-touch-icon.png', svg: svg({ size: 512, glyphRatio: ANY }), size: 180 },
-  { name: 'favicon-32.png', svg: svg({ size: 512, glyphRatio: TIGHT }), size: 32 },
-  { name: 'favicon-16.png', svg: svg({ size: 512, glyphRatio: TIGHT }), size: 16 },
-];
-
-for (const t of targets) {
-  if (!t.size) {
-    writeFileSync(join(outDir, t.name), t.svg);
-    continue;
-  }
-  render(t.svg, t.size, join(outDir, t.name));
-  console.log('wrote', t.name);
-}
-
-// In-app brand marks: ink tile for light UI, cream tile for dark UI.
+// 1) Brand marks first: they are the single source for the app icons below.
 const brandDir = join(here, '..', 'public', 'brand');
 mkdirSync(brandDir, { recursive: true });
 const brandMarks = [
@@ -99,6 +99,30 @@ const brandMarks = [
 for (const m of brandMarks) {
   render(m.svg, 512, join(brandDir, m.file));
   console.log('wrote brand/' + m.file);
+}
+
+// 2) PWA / iOS icon set is rendered straight from the logo image, so
+//    "Add to Home Screen" always shows the logo tile itself.
+const logoDataUrl = `data:image/png;base64,${readFileSync(
+  join(brandDir, 'cobra-logo.png'),
+).toString('base64')}`;
+
+writeFileSync(join(outDir, 'icon.svg'), svg({ glyphRatio: ANY }));
+
+const targets = [
+  // ratio 1 = the logo fills the whole tile (same crop as the brand mark)
+  { name: 'icon-512.png', size: 512, ratio: 1 },
+  { name: 'icon-192.png', size: 192, ratio: 1 },
+  { name: 'apple-touch-icon.png', size: 180, ratio: 1 },
+  // maskable: keep the mark inside the system safe circle
+  { name: 'icon-maskable-512.png', size: 512, ratio: 0.78 },
+  { name: 'favicon-32.png', size: 32, ratio: 1 },
+  { name: 'favicon-16.png', size: 16, ratio: 1 },
+];
+
+for (const t of targets) {
+  renderLogo(logoDataUrl, t.size, t.ratio, join(outDir, t.name));
+  console.log('wrote', t.name);
 }
 
 // Optional previews of alternate tile directions (temp dir, never shipped).
