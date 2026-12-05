@@ -1806,10 +1806,20 @@ function onScanError(message: string): void {
 </style>
 
 <style>
-.productinfo-popup {
-  right: 0;
-  max-width: 720px;
-  margin-right: auto;
-  margin-left: auto;
+/* 桌面端商品详情弹层：与其它底部弹层同一套「限宽居中、离底 24px」的面板形态，
+   只是内容更宽，保留 720px 上限。 */
+@media (min-width: 1024px) {
+  .productinfo-popup {
+    left: 0;
+    right: 0;
+    width: min(720px, calc(100% - 64px));
+    margin-right: auto;
+    margin-left: auto;
+    bottom: 24px;
+    max-height: calc(100vh - 96px);
+    border-radius: var(--md-shape-xl);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
 }
 </style>

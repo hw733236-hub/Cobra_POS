@@ -1274,6 +1274,25 @@ body {
   .page {
     padding-bottom: 32px;
   }
+
+  /* 桌面端底部弹层不再铺满整屏：限宽居中、离底留白，
+     与移动端共用同一套结构，只是换成一个合适大小的面板。
+     用 left/right + margin auto 居中，避免覆盖 Vant 的 transform 入场动画。 */
+  .van-popup--bottom:not(.productinfo-popup) {
+    left: 0;
+    right: 0;
+    width: min(480px, calc(100% - 64px));
+    margin: 0 auto;
+    bottom: 24px;
+    border-radius: var(--md-shape-xl);
+    max-height: calc(100vh - 96px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .van-calendar__popup.van-popup--bottom {
+    height: min(720px, calc(100vh - 96px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
