@@ -680,6 +680,43 @@ describe('Orders (e2e)', () => {
       const ids = res.body.data.items.map((o: { id: number }) => o.id);
       expect(ids).toEqual(expect.arrayContaining([createdOrderIds[0]]));
     });
+
+    it('按自定义日期区间过滤：本地日边界含当天，区间外为空', async () => {
+      const now = new Date();
+      const pad = (value: number) => value.toString().padStart(2, '0');
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+      const res = await request(server)
+        .get('/api/orders')
+        .query({ fromDate: today, toDate: today, pageSize: 50 })
+        .set(auth(staffToken))
+        .expect(200);
+      const ids = res.body.data.items.map((o: { id: number }) => o.id);
+      expect(ids).toEqual(expect.arrayContaining([createdOrderIds[0]]));
+
+      const empty = await request(server)
+        .get('/api/orders')
+        .query({ fromDate: '2000-01-01', toDate: '2000-01-02', pageSize: 50 })
+        .set(auth(staffToken))
+        .expect(200);
+      expect(empty.body.data.total).toBe(0);
+    });
+
+    it('起始日期晚于结束日期返回 400', async () => {
+      await request(server)
+        .get('/api/orders')
+        .query({ fromDate: '2026-05-10', toDate: '2026-05-01' })
+        .set(auth(staffToken))
+        .expect(400);
+    });
+
+    it('金额下限大于上限返回 400', async () => {
+      await request(server)
+        .get('/api/orders')
+        .query({ minFen: PRICE_FEN * 2, maxFen: PRICE_FEN })
+        .set(auth(staffToken))
+        .expect(400);
+    });
   });
 
   describe('GET /api/orders/export', () => {

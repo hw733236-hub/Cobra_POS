@@ -346,15 +346,31 @@ export class OrdersService {
     if (query.payChannel) {
       where.payChannel = query.payChannel;
     }
-    const createdAt = resolveRange(query.range);
+    const createdAt =
+      resolveDateFilter(query) ?? resolveRange(query.range);
     if (createdAt) {
       where.createdAt = createdAt;
     }
+
+    // 应收金额区间：闭区间，单侧缺省表示不限
     if (query.minFen !== undefined || query.maxFen !== undefined) {
-      where.payableFen = {
-        ...(query.minFen !== undefined ? { gte: query.minFen } : {}),
-        ...(query.maxFen !== undefined ? { lte: query.maxFen } : {}),
-      };
+      if (
+        query.minFen !== undefined &&
+        query.maxFen !== undefined &&
+        query.minFen > query.maxFen
+      ) {
+        throw new BadRequestException(
+          'Minimum amount cannot be greater than maximum',
+        );
+      }
+      const payable: Prisma.IntFilter = {};
+      if (query.minFen !== undefined) {
+        payable.gte = query.minFen;
+      }
+      if (query.maxFen !== undefined) {
+        payable.lte = query.maxFen;
+      }
+      where.payableFen = payable;
     }
 
     const [total, items] = await this.prisma.$transaction([
@@ -470,6 +486,64 @@ function buildOrderNo(): string {
   ].join('');
   const random = Math.floor(Math.random() * 9000 + 1000);
   return `SO${stamp}${random}`;
+}
+
+/**
+ * 自定义日期区间（订单页筛选）：按本地日边界解析 YYYY-MM-DD，
+ * 起始日取 00:00:00，结束日取 23:59:59.999；缺省端不限。
+ * 提供日期时优先于 today / week 预设。
+ */
+function resolveDateFilter(query: {
+  fromDate?: string;
+  toDate?: string;
+}): Prisma.DateTimeFilter | undefined {
+  const { fromDate, toDate } = query;
+  if (!fromDate && !toDate) {
+    return undefined;
+  }
+  const filter: Prisma.DateTimeFilter = {};
+  if (fromDate) {
+    filter.gte = startOfDay(parseDateOnly(fromDate));
+  }
+  if (toDate) {
+    const end = parseDateOnly(toDate);
+    filter.lte = new Date(
+      end.getFullYear(),
+      end.getMonth(),
+      end.getDate(),
+      23,
+      59,
+      59,
+      999,
+    );
+  }
+  if (
+    filter.gte instanceof Date &&
+    filter.lte instanceof Date &&
+    filter.gte.getTime() > filter.lte.getTime()
+  ) {
+    throw new BadRequestException('起始日期不能晚于结束日期');
+  }
+  return filter;
+}
+
+/** 取本地日 00:00:00.000（订单筛选起始边界） */
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** 解析 YYYY-MM-DD 为本地日期，非法日期（如 2026-02-31）返回 400 */
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    throw new BadRequestException('日期格式无效');
+  }
+  return date;
 }
 
 /** today：今日 00:00 起；week：本周一 00:00 起；all：不限 */
