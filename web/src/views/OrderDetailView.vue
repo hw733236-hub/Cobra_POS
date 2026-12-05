@@ -903,7 +903,7 @@ function formatDateTime(iso: string): string {
   border-radius: var(--md-shape-full);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1148,7 +1148,7 @@ function formatDateTime(iso: string): string {
 .detail__refund-record-title small {
   margin-left: 6px;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1317,7 +1317,7 @@ function formatDateTime(iso: string): string {
 
 .refund__percent-hint {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .refund__preview {
@@ -1346,7 +1346,7 @@ function formatDateTime(iso: string): string {
 }
 
 .refund__preview-support {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.78;
 }
 
@@ -1484,7 +1484,7 @@ function formatDateTime(iso: string): string {
 
 .refund__method-hint {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -1525,7 +1525,7 @@ function formatDateTime(iso: string): string {
   right: 12px;
   bottom: 6px;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .refund__restock {

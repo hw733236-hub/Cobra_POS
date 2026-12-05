@@ -871,7 +871,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__login {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .staff__login--active {
@@ -1045,7 +1045,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .add__permissions-optional {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .add__perm {
@@ -1152,7 +1152,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .add__perm-support {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
 }
 

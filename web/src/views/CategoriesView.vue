@@ -301,6 +301,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 <style scoped>
 .categories {
   min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: calc(32px + var(--cobra-safe-bottom));
   background: var(--md-surface);
 }
@@ -355,7 +356,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 }
 
 .categories__hero-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;

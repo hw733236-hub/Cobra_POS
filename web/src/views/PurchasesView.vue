@@ -1159,7 +1159,7 @@ function goBack(): void {
 
 .purchase__time {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .purchase__total {

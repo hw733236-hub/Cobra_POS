@@ -342,7 +342,7 @@ function goBack(): void {
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 

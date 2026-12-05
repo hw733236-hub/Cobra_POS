@@ -471,7 +471,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 .queue__count-label {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }

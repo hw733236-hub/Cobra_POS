@@ -346,7 +346,7 @@ async function takeOffShelf(): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
 }

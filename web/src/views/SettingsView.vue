@@ -573,7 +573,7 @@ async function signOut(): Promise<void> {
 }
 
 .settings__store-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;

@@ -766,7 +766,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 .cat-mgr__sort {
   margin: 0;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .cat-mgr__action {
@@ -900,7 +900,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   }
 
   .product__stock {
-    font-size: 11px;
+    font-size: 12px;
     text-align: right;
   }
 

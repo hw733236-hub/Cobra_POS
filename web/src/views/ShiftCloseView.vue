@@ -495,7 +495,7 @@ async function onConfirmClose(): Promise<void> {
 }
 
 .shift-close__count-head .m3-chip {
-  height: 32px;
+  height: 36px;
   cursor: pointer;
 }
 

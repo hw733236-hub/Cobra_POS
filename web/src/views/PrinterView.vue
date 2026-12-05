@@ -545,7 +545,7 @@ async function forget(): Promise<void> {
 
 .printer__mono {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .printer__row--error {

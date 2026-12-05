@@ -1352,6 +1352,7 @@ function onScanError(message: string): void {
     --reg-cart: 360px;
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     padding-bottom: 0;
     background: var(--md-surface);
     overflow: hidden;

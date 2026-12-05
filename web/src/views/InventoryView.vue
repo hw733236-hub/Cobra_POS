@@ -787,7 +787,7 @@ function goBack(): void {
 }
 
 .inventory__summary-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -820,7 +820,7 @@ function goBack(): void {
 }
 
 .inventory__stat-label {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
   opacity: 0.75;
@@ -831,7 +831,7 @@ function goBack(): void {
 }
 
 .inventory__filters .m3-chip {
-  height: 34px;
+  height: 36px;
   cursor: pointer;
 }
 
@@ -926,7 +926,7 @@ function goBack(): void {
 
 .inventory__worth {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .inventory__card--low .inventory__meta,
@@ -1226,7 +1226,7 @@ function goBack(): void {
 
 .log__meta {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .log__value {
@@ -1246,7 +1246,7 @@ function goBack(): void {
 .log__balance {
   display: block;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sheet__empty {

@@ -605,7 +605,7 @@ function goBack(): void {
 
 .supplier__phone {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .supplier__chevron {

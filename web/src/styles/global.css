@@ -205,6 +205,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 ::selection {
@@ -282,6 +283,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: calc(80px + var(--cobra-safe-bottom));
   background: var(--md-surface);
 }
@@ -660,11 +662,12 @@ body {
 
 /* Chips. */
 .m3-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--md-outline-variant);
   border-radius: var(--md-shape-sm);
   background: var(--md-surface-container-low);
@@ -675,13 +678,37 @@ body {
   cursor: pointer;
   transition:
     background-color var(--md-duration-short) var(--md-ease-standard),
-    border-color var(--md-duration-short) var(--md-ease-standard);
+    border-color var(--md-duration-short) var(--md-ease-standard),
+    transform var(--md-duration-short) var(--md-ease-spring);
+}
+
+/* Extend the hit area to 44px without changing the visual height. */
+.m3-chip::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+  border-radius: inherit;
+}
+
+.m3-chip:hover {
+  background: var(--md-surface-container-high);
+  border-color: var(--md-outline);
+}
+
+.m3-chip:active {
+  background: var(--md-surface-container-high);
+  transform: scale(0.97);
 }
 
 .m3-chip--selected {
   background: var(--md-secondary-container);
   border-color: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
+}
+
+.m3-chip--selected:hover {
+  background: var(--md-secondary-container);
+  border-color: var(--md-on-secondary-container);
 }
 
 .m3-chip .md-icon {

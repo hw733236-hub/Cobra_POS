@@ -808,7 +808,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 3px;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -859,7 +859,7 @@ onMounted(() => {
 }
 
 .finance__hero-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -964,7 +964,7 @@ onMounted(() => {
   flex-basis: 100%;
   order: 3;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .finance__empty-row {
@@ -978,7 +978,7 @@ onMounted(() => {
   margin: 12px 2px 0;
   padding: 0;
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
