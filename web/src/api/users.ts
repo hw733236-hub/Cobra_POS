@@ -14,6 +14,10 @@ export interface UserDto {
   status: UserAccountStatus;
   mustChangePassword: boolean;
   lastLoginAt: string | null;
+  /** 是否仍有活动会话（单设备登录），以及该会话所在设备 */
+  signedIn?: boolean;
+  activeDeviceName?: string | null;
+  activeSessionAt?: string | null;
   createdAt: string;
 }
 
@@ -58,4 +62,9 @@ export function resetUserPassword(id: number): Promise<UserWithPasswordDto> {
   return http.post(
     `/users/${id}/reset-password`,
   ) as unknown as Promise<UserWithPasswordDto>;
+}
+
+/** 强制退出：清空该员工的活动会话，使其现有登录立即失效 */
+export function signOutUser(id: number): Promise<UserDto> {
+  return http.post(`/users/${id}/sign-out`) as unknown as Promise<UserDto>;
 }

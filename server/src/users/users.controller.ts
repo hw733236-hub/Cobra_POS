@@ -51,4 +51,13 @@ export class UsersController {
   ) {
     return this.usersService.resetPassword(id, user);
   }
+
+  /** 强制退出：清空该员工的活动会话，其现有登录立即失效 */
+  @Post(':id/sign-out')
+  forceSignOut(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.usersService.forceSignOut(id, user);
+  }
 }

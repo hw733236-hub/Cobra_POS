@@ -1359,6 +1359,19 @@ body {
   transform: scale(0.98);
 }
 
+.m3-action-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.m3-action-row:disabled:hover {
+  background: var(--md-surface-container);
+}
+
+.m3-action-row:disabled:active {
+  transform: none;
+}
+
 .m3-action-sheet__close:focus-visible,
 .m3-action-row:focus-visible {
   outline: 2px solid var(--md-primary);

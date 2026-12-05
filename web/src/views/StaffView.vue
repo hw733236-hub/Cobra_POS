@@ -7,6 +7,7 @@ import {
   createUser,
   listUsers,
   resetUserPassword,
+  signOutUser,
   updateUser,
   type UserDto,
 } from '@/api/users';
@@ -215,6 +216,15 @@ async function resetSelected(): Promise<void> {
   await onReset(user);
 }
 
+async function signOutSelected(): Promise<void> {
+  const user = activeUser.value;
+  if (!user) {
+    return;
+  }
+  showActions.value = false;
+  await onForceSignOut(user);
+}
+
 async function toggleStatusSelected(): Promise<void> {
   const user = activeUser.value;
   if (!user) {
@@ -242,6 +252,26 @@ async function onReset(user: UserDto): Promise<void> {
     });
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Reset failed');
+  }
+}
+
+async function onForceSignOut(user: UserDto): Promise<void> {
+  const device = user.activeDeviceName || 'their device';
+  try {
+    await showConfirmDialog({
+      title: 'Force sign out',
+      message: `Sign ${user.name} out of ${device}? Their current session ends immediately and they can sign in again here.`,
+      confirmButtonText: 'Sign out',
+    });
+  } catch {
+    return;
+  }
+  try {
+    await signOutUser(user.id);
+    await load();
+    showSuccessToast('Signed out');
+  } catch (error) {
+    showFailToast(error instanceof Error ? error.message : 'Sign out failed');
   }
 }
 
@@ -346,7 +376,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
               </span>
             </span>
             <span class="staff__account">{{ user.account }}</span>
-            <span class="staff__login">
+            <span v-if="user.signedIn" class="staff__login staff__login--active">
+              <span class="md-icon staff__login-icon">smartphone</span>
+              Signed in on {{ user.activeDeviceName || 'a device' }}
+            </span>
+            <span v-else class="staff__login">
               Last login {{ formatDateTime(user.lastLoginAt) }}
             </span>
           </span>
@@ -532,6 +566,22 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             <span class="md-icon m3-action-row__icon">admin_panel_settings</span>
             <span class="m3-action-row__label">Edit access</span>
             <span class="md-icon m3-action-row__chevron">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            class="m3-action-row"
+            :disabled="!activeUser?.signedIn"
+            @click="signOutSelected"
+          >
+            <span class="md-icon m3-action-row__icon">logout</span>
+            <span class="m3-action-row__label">
+              {{ activeUser?.signedIn ? 'Force sign out' : 'Not signed in' }}
+            </span>
+            <span
+              v-if="activeUser?.signedIn"
+              class="md-icon m3-action-row__chevron"
+              >chevron_right</span
+            >
           </button>
           <button type="button" class="m3-action-row" @click="resetSelected">
             <span class="md-icon m3-action-row__icon">lock_reset</span>
@@ -822,6 +872,18 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 .staff__login {
   color: var(--md-on-surface-variant);
   font-size: 11px;
+}
+
+.staff__login--active {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--md-primary);
+  font-weight: 600;
+}
+
+.staff__login-icon {
+  font-size: 13px;
 }
 
 .staff__trailing {

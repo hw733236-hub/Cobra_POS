@@ -127,6 +127,32 @@ export class UsersService {
   }
 
   /**
+   * 强制退出：清空该员工的活动会话，令其现有 token 立刻失效，
+   * 员工可在任意设备重新登录（用于换机 / 忘记退出）。
+   */
+  async forceSignOut(id: number, actor: AuthUser) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('用户不存在');
+    }
+    if (user.role === Role.manager && actor.role !== Role.manager) {
+      throw new ForbiddenException(
+        'Only a manager can sign out a manager account',
+      );
+    }
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        activeSessionId: null,
+        activeDeviceId: null,
+        activeDeviceName: null,
+        activeSessionAt: null,
+      },
+    });
+    return this.toView(updated);
+  }
+
+  /**
    * 合并权限来源：permissions 为覆盖值；canManageInventory 为旧字段增量，
    * 未显式传 permissions 时在现有权限基础上调整 inventory。
    */
@@ -181,6 +207,10 @@ export class UsersService {
       status: user.status,
       mustChangePassword: user.mustChangePassword,
       lastLoginAt: user.lastLoginAt,
+      /** 是否仍有活动会话；只暴露布尔与设备名，不暴露 session id */
+      signedIn: user.activeSessionId !== null,
+      activeDeviceName: user.activeDeviceName,
+      activeSessionAt: user.activeSessionAt,
       createdAt: user.createdAt,
     };
   }

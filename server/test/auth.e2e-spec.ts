@@ -395,4 +395,64 @@ describe('Auth / Users / Shifts (e2e)', () => {
       .set('Authorization', `Bearer ${secondToken}`)
       .expect(201);
   });
+
+  it('店长可强制退出员工会话，旧令牌立即失效并可换设备重新登录', async () => {
+    // 员工先在 A 设备登录，列表应显示会话状态
+    const deviceA = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: staffAccount,
+        password: NEW_STAFF_PASSWORD,
+        deviceId: STAFF_DEVICE,
+        deviceName: 'E2E Staff Phone',
+      })
+      .expect(201);
+    const deviceAToken = deviceA.body.data.accessToken;
+
+    const list = await request(server)
+      .get('/api/users')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(200);
+    const view = list.body.data.find(
+      (user: { id: number }) => user.id === staffId,
+    );
+    expect(view.signedIn).toBe(true);
+    expect(view.activeDeviceName).toBe('E2E Staff Phone');
+    expect(view.activeSessionId).toBeUndefined();
+
+    // 无 Staff management 权限的店员不能强行退出他人
+    await request(server)
+      .post(`/api/users/${staffId}/sign-out`)
+      .set('Authorization', `Bearer ${deviceAToken}`)
+      .expect(403);
+
+    const forced = await request(server)
+      .post(`/api/users/${staffId}/sign-out`)
+      .set('Authorization', `Bearer ${managerToken}`)
+      .expect(201);
+    expect(forced.body.data.signedIn).toBe(false);
+    expect(forced.body.data.activeDeviceName).toBeNull();
+    expect(forced.body.data.activeSessionAt).toBeNull();
+
+    // 原设备令牌失效，且可在另一台设备直接登录
+    await request(server)
+      .get('/api/shifts/current')
+      .set('Authorization', `Bearer ${deviceAToken}`)
+      .expect(401);
+
+    const deviceB = await request(server)
+      .post('/api/auth/login')
+      .send({
+        account: staffAccount,
+        password: NEW_STAFF_PASSWORD,
+        deviceId: STAFF_DEVICE_B,
+        deviceName: 'E2E Staff Tablet',
+      })
+      .expect(201);
+
+    await request(server)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${deviceB.body.data.accessToken}`)
+      .expect(201);
+  });
 });
