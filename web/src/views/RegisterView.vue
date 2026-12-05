@@ -314,22 +314,54 @@ function onScanError(message: string): void {
       </span>
     </div>
 
-    <div class="register__search">
-      <span class="md-icon register__search-icon">search</span>
-      <input
-        v-model="keyword"
-        type="search"
-        class="register__search-input"
-        placeholder="Search name, barcode or #"
-        aria-label="Search products by name, barcode or product number"
-      />
+    <div class="register__toolbar">
+      <div class="register__search">
+        <span class="md-icon register__search-icon">search</span>
+        <input
+          v-model="keyword"
+          type="search"
+          class="register__search-input"
+          placeholder="Search name, barcode or #"
+          aria-label="Search products by name, barcode or product number"
+        />
+        <button
+          type="button"
+          class="m3-icon-btn register__scan"
+          aria-label="Scan barcode"
+          @click="showScanner = true"
+        >
+          <span class="md-icon">qr_code_scanner</span>
+        </button>
+      </div>
+
+      <!-- 桌面端操作区：挂单入口 + 购物车（点进即是 Checkout） -->
+      <button
+        v-if="cart.heldCount > 0"
+        type="button"
+        class="m3-chip register__held-chip"
+        @click="openHeld"
+      >
+        Held · {{ cart.heldCount }}
+      </button>
+      <button
+        v-if="cart.count > 0"
+        type="button"
+        class="m3-icon-btn register__hold"
+        aria-label="Hold sale"
+        title="Hold sale"
+        @click="onHoldSale"
+      >
+        <span class="md-icon">pause_circle</span>
+      </button>
       <button
         type="button"
-        class="m3-icon-btn register__scan"
-        aria-label="Scan barcode"
-        @click="showScanner = true"
+        class="register__cart"
+        :aria-label="`Cart, ${cart.count} item(s), ${formatMoney(cart.subtotalFen)}`"
+        @click="goCheckout"
       >
-        <span class="md-icon">qr_code_scanner</span>
+        <span class="md-icon register__cart-icon">shopping_cart</span>
+        <span class="register__cart-count">{{ cart.count }}</span>
+        <span class="register__cart-total">{{ formatMoney(cart.subtotalFen) }}</span>
       </button>
     </div>
 
@@ -428,73 +460,6 @@ function onScanError(message: string): void {
           description="No products found"
         />
       </div>
-
-      <aside class="cartpanel">
-        <div class="cartpanel__head">
-          <span>Cart</span>
-          <div class="cartpanel__head-actions">
-            <button
-              v-if="cart.heldCount > 0"
-              type="button"
-              class="m3-chip cartpanel__held"
-              @click="openHeld"
-            >
-              Held · {{ cart.heldCount }}
-            </button>
-            <span class="cartpanel__count">{{ cart.count }}</span>
-          </div>
-        </div>
-        <div class="cartpanel__body">
-          <div
-            v-for="item in cart.items"
-            :key="item.productId"
-            class="cartline"
-          >
-            <div class="cartline__info">
-              <div class="cartline__name">{{ item.name }}</div>
-              <div class="cartline__price">{{ formatMoney(item.priceFen) }}</div>
-            </div>
-            <van-stepper v-model="item.qty" :min="1" integer theme="round" />
-            <button
-              type="button"
-              class="cartline__del m3-icon-btn"
-              aria-label="Remove item"
-              @click="cart.remove(item.productId)"
-            >
-              <span class="md-icon md-icon--sm">close</span>
-            </button>
-          </div>
-          <div v-if="cart.count === 0" class="cartpanel__empty">
-            <span class="md-icon">shopping_cart</span>
-            <span>Cart is empty</span>
-            <span>Use + on a product to add it.</span>
-          </div>
-        </div>
-        <div class="cartpanel__foot">
-          <div class="cartpanel__total">
-            <span>Total</span>
-            <strong>{{ formatMoney(cart.subtotalFen) }}</strong>
-          </div>
-          <div class="cartpanel__actions">
-            <button
-              type="button"
-              class="m3-btn m3-btn--outlined"
-              :disabled="cart.count === 0"
-              @click="onHoldSale"
-            >
-              Hold
-            </button>
-            <button
-              type="button"
-              class="m3-btn m3-btn--filled"
-              :disabled="cart.count === 0"
-              @click="goCheckout"
-            >
-              Checkout
-            </button>
-          </div>
-        </div>
-      </aside>
     </div>
 
     <div v-if="cart.count > 0" class="cartbar">
@@ -787,77 +752,9 @@ function onScanError(message: string): void {
   color: var(--cobra-primary);
 }
 
-/* Desktop-only persistent cart: hidden on mobile. */
-.cartpanel {
-  display: none;
-}
-
-.cartpanel__head {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--cobra-border);
-  font-weight: 600;
-}
-
-.cartpanel__body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 6px 14px;
-}
-
-.cartpanel__empty {
-  padding: 32px 0;
-  text-align: center;
-  color: var(--cobra-text-muted);
-  font-size: 0.8125rem;
-}
-
-.cartline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 2px;
-  border-bottom: 1px solid var(--cobra-border);
-}
-
-.cartline__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.cartline__name {
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cartline__price {
-  font-size: 0.75rem;
-  color: var(--cobra-text-muted);
-}
-
-.cartline__del {
-  color: var(--cobra-text-muted);
-  cursor: pointer;
-}
-
-.cartpanel__foot {
-  padding: 12px 16px;
-  border-top: 1px solid var(--cobra-border);
-}
-
-.cartpanel__total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-weight: 600;
-}
-
-.cartpanel__total strong {
-  font-size: 1.125rem;
-  color: var(--cobra-primary);
+/* Cart entry on desktop lives in the search toolbar (see .register__cart). */
+.register__toolbar {
+  display: contents;
 }
 
 /* Mobile bottom cart bar. */
@@ -1251,89 +1148,11 @@ function onScanError(message: string): void {
   padding: 0 18px;
 }
 
-.cartpanel {
-  border: 0;
-  border-radius: var(--md-shape-xl);
-  background: var(--md-surface-container-low);
-}
-
-.cartpanel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 18px 20px 12px;
-  border-bottom: 1px solid var(--md-outline-variant);
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.cartpanel__count {
-  min-width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--md-shape-full);
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.cartline {
-  gap: 6px;
-  padding: 12px 2px;
-  border-bottom-color: var(--md-outline-variant);
-}
-
-.cartline__del {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  color: var(--md-on-surface-variant);
-}
-
-.cartpanel__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 48px 0;
-  color: var(--md-on-surface-variant);
-}
-
-.cartpanel__empty .md-icon {
-  font-size: 40px;
-  opacity: 0.5;
-}
-
-.cartpanel__total strong {
-  color: var(--md-primary);
-  font-size: 1.375rem;
-}
-
-.cartpanel__head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cartpanel__held {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 0.75rem;
-}
-
-.cartpanel__actions {
-  display: flex;
-  gap: 10px;
-}
-
-.cartpanel__actions .m3-btn {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
+/* 桌面端入口按默认隐藏，只在桌面媒体查询里显示 */
+.register__held-chip,
+.register__hold,
+.register__cart {
+  display: none;
 }
 
 /* 挂单入口（移动端在购物车条的上方/条内） */
@@ -1636,7 +1455,7 @@ function onScanError(message: string): void {
 }
 
 @media (min-width: 1024px) {
-  /* 桌面端按柜台 POS 排布：页头 + 搜索 + 分类栏 + 商品区 + 常驻购物车 */
+  /* 桌面端按柜台 POS 排布：页头 + 搜索与 Cart + 分类栏 + 商品区 */
   .register__held-bar {
     display: none;
   }
@@ -1644,7 +1463,6 @@ function onScanError(message: string): void {
     --reg-pad: 24px;
     --reg-gap: 16px;
     --reg-cats: 208px;
-    --reg-cart: 360px;
     width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -1697,12 +1515,95 @@ function onScanError(message: string): void {
     margin: 0 var(--reg-pad);
   }
 
-  .register__search {
-    flex: none;
-    height: 52px;
-    margin: 12px calc(var(--reg-pad) + var(--reg-cart) + var(--reg-gap)) 12px
+  .register__toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px var(--reg-pad) 12px
       calc(var(--reg-pad) + var(--reg-cats) + var(--reg-gap));
+  }
+
+  .register__search {
+    flex: 1 1 auto;
+    height: 52px;
+    margin: 0;
     max-width: none;
+  }
+
+  /* 搜索栏右侧：挂单入口 + Cart（点进即 Checkout） */
+  .register__held-chip {
+    display: inline-flex;
+    flex: none;
+    height: 40px;
+    align-items: center;
+  }
+
+  .register__hold {
+    display: inline-flex;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--md-shape-full);
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface-variant);
+  }
+
+  .register__hold:hover {
+    background: var(--md-surface-container-highest);
+    color: var(--md-on-surface);
+  }
+
+  .register__cart {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 20px 0 16px;
+    border: 0;
+    border-radius: var(--md-shape-full);
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      transform var(--md-duration-short) var(--md-ease-spring),
+      background var(--md-duration-short) var(--md-ease-standard);
+  }
+
+  .register__cart:hover {
+    background: color-mix(in srgb, var(--md-primary) 88%, #000);
+  }
+
+  .register__cart:active {
+    transform: scale(0.97);
+  }
+
+  .register__cart-icon {
+    font-size: 22px;
+  }
+
+  .register__cart-count {
+    min-width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 7px;
+    border-radius: var(--md-shape-full);
+    background: var(--md-on-primary);
+    color: var(--md-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .register__cart-total {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
   }
 
   .register__body {
@@ -1789,14 +1690,6 @@ function onScanError(message: string): void {
 
   .card__add .material-symbols-rounded {
     font-size: 20px;
-  }
-
-  .cartpanel {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 var(--reg-cart);
-    max-width: var(--reg-cart);
-    overflow: hidden;
   }
 
   .cartbar {
