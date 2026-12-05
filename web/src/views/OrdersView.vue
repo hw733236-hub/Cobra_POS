@@ -254,47 +254,49 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 <template>
   <div class="page orders page--tabbed page--narrow">
-    <header class="orders__appbar">
-      <div class="orders__appbar-title">
-        <h1>Orders</h1>
-        <span v-if="orders.length">{{ orders.length }} loaded</span>
-        <span v-else>Sales history</span>
+    <div class="orders__toolbar">
+      <header class="orders__appbar">
+        <div class="orders__appbar-title">
+          <h1>Orders</h1>
+          <span v-if="orders.length">{{ orders.length }} loaded</span>
+          <span v-else>Sales history</span>
+        </div>
+        <button
+          type="button"
+          class="m3-icon-btn orders__filter-btn"
+          :class="{ 'orders__filter-btn--on': hasFilter }"
+          aria-label="Filter orders"
+          @click="openFilter"
+        >
+          <span class="md-icon">filter_list</span>
+          <span v-if="hasFilter" class="orders__filter-dot" />
+        </button>
+      </header>
+
+      <nav class="orders__tabs m3-tabs" aria-label="Order period">
+        <button
+          v-for="(tab, index) in RANGE_TABS"
+          :key="tab.value"
+          type="button"
+          class="m3-tab"
+          :class="{ 'm3-tab--active': range === tab.value }"
+          @click="onTabChange(index)"
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
+
+      <div class="orders__export">
+        <button
+          type="button"
+          class="m3-btn m3-btn--block orders__export-btn"
+          :disabled="exporting"
+          @click="onExport"
+        >
+          <span class="md-icon">download</span>
+          {{ exporting ? 'Preparing export…' : exportLabel }}
+        </button>
       </div>
-      <button
-        type="button"
-        class="m3-icon-btn orders__filter-btn"
-        :class="{ 'orders__filter-btn--on': hasFilter }"
-        aria-label="Filter orders"
-        @click="openFilter"
-      >
-        <span class="md-icon">filter_list</span>
-        <span v-if="hasFilter" class="orders__filter-dot" />
-      </button>
-    </header>
-
-    <nav class="orders__tabs m3-tabs" aria-label="Order period">
-      <button
-        v-for="(tab, index) in RANGE_TABS"
-        :key="tab.value"
-        type="button"
-        class="m3-tab"
-        :class="{ 'm3-tab--active': range === tab.value }"
-        @click="onTabChange(index)"
-      >
-        {{ tab.label }}
-      </button>
-    </nav>
-
-    <div class="orders__export">
-      <button
-        type="button"
-        class="m3-btn m3-btn--block orders__export-btn"
-        :disabled="exporting"
-        @click="onExport"
-      >
-        <span class="md-icon">download</span>
-        {{ exporting ? 'Preparing export…' : exportLabel }}
-      </button>
     </div>
 
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
@@ -435,6 +437,11 @@ function triggerDownload(blob: Blob, filename: string): void {
 <style scoped>
 .orders {
   padding-bottom: calc(64px + var(--cobra-safe-bottom));
+}
+
+/* 移动端工具栏只是包裹层，不影响原来的纵向排列 */
+.orders__toolbar {
+  display: contents;
 }
 
 .nav-action {
@@ -826,33 +833,49 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 @media (min-width: 1024px) {
-  /* 桌面端按 POS 收银后台排布：一行工具栏 + 满宽的紧凑订单行 */
+  /* 桌面端按 POS 收银后台排布：一行工具栏 + 紧贴其下的紧凑订单行 */
   .orders {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 0 0 32px;
+  }
+
+  .orders__toolbar {
+    display: flex;
     align-items: center;
-    column-gap: 16px;
-    padding: 0 24px 32px;
+    gap: 16px;
+    height: 64px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--md-outline-variant);
   }
 
   .orders__appbar {
-    grid-column: 1;
-    grid-row: 1;
-    min-height: 64px;
+    position: static;
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
     padding: 0;
+    gap: 4px;
+    background: transparent;
+  }
+
+  .orders__appbar-title {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .orders__appbar h1 {
+    font-size: 20px;
   }
 
   .orders__tabs {
-    grid-column: 2;
-    grid-row: 1;
-    height: 64px;
+    flex: 0 0 auto;
+    height: 44px;
     padding: 0;
     border-bottom: 0;
   }
 
   .orders__export {
-    grid-column: 3;
-    grid-row: 1;
+    margin-left: auto;
     padding: 0;
   }
 
@@ -863,15 +886,9 @@ function triggerDownload(blob: Blob, filename: string): void {
     font-size: 14px;
   }
 
-  .orders :deep(.van-pull-refresh),
-  .orders__empty {
-    grid-column: 1 / -1;
-  }
-
   .orders__list {
-    margin: 0;
+    margin: 0 24px;
     gap: 0;
-    border-top: 1px solid var(--md-outline-variant);
   }
 
   .order {
@@ -932,6 +949,10 @@ function triggerDownload(blob: Blob, filename: string): void {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .orders__empty {
+    padding-top: 48px;
   }
 }
 </style>
