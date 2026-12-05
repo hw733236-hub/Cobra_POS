@@ -873,26 +873,6 @@ function onScanError(message: string): void {
 }
 
 /* Mobile bottom cart bar. */
-.cartbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(50px + var(--cobra-safe-bottom));
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  background: var(--cobra-surface);
-  border-top: 1px solid var(--cobra-border);
-  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.06);
-}
-
-.cartbar__count {
-  font-size: 0.75rem;
-  color: var(--cobra-text-muted);
-}
 </style>
 
 <style scoped>
@@ -1225,12 +1205,18 @@ function onScanError(message: string): void {
 }
 
 .cartbar {
+  position: fixed;
   left: 0;
   right: 0;
   bottom: calc(80px + var(--cobra-safe-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 12px;
   background: var(--md-surface-container-low);
   border-top: 1px solid var(--md-outline-variant);
+  border-radius: 0;
   box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
 }
 
