@@ -4,6 +4,14 @@
   "description": "Cobra POS backend (NestJS + Prisma + MySQL)",
   "license": "AGPL-3.0-or-later",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hw733236-hub/Cobra_POS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hw733236-hub/Cobra_POS/issues"
+  },
+  "homepage": "https://github.com/hw733236-hub/Cobra_POS#readme",
   "scripts": {
     "build": "nest build",
     "start": "nest start",

@@ -65,4 +65,4 @@ First public release. Single-store, offline-first POS with the full back office.
 - Bluetooth printing verified against emulated and browser-print paths; the
   RPB 300 hardware check was still pending at release.
 
-[1.0.0]: https://github.com/OWNER/cobra-pos/releases/tag/v1.0.0
+[1.0.0]: https://github.com/hw733236-hub/Cobra_POS/releases/tag/v1.0.0

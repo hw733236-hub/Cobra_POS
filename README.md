@@ -1,5 +1,8 @@
 # Cobra POS
 
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0-informational.svg)](CHANGELOG.md)
+
 A self-hosted, offline-first point-of-sale system for a single store — mobile-first PWA with a matching desktop counter layout. Built for small retail and F&B shops that need to keep selling when the internet drops.
 
 Interface language is English. All money is stored and transported as integers in the minor currency unit (fen), never floating point.
@@ -34,12 +37,12 @@ Interface language is English. All money is stored and transported as integers i
 
 ## Tech stack
 
-| Layer | Choice |
-| --- | --- |
-| Backend | NestJS 10, Prisma 5, MySQL 8 |
-| Frontend | Vue 3, Vite, TypeScript, Vant 4, Pinia, Vue Router |
-| Styling | Hand-written Material 3 Expressive token system (no UI kit) |
-| Tests | Jest + Supertest (e2e), Vitest (unit) |
+| Layer    | Choice                                                      |
+| -------- | ----------------------------------------------------------- |
+| Backend  | NestJS 10, Prisma 5, MySQL 8                                |
+| Frontend | Vue 3, Vite, TypeScript, Vant 4, Pinia, Vue Router          |
+| Styling  | Hand-written Material 3 Expressive token system (no UI kit) |
+| Tests    | Jest + Supertest (e2e), Vitest (unit)                       |
 
 ## Requirements
 
@@ -50,7 +53,7 @@ Interface language is English. All money is stored and transported as integers i
 ## Quick start (local)
 
 ```bash
-git clone <this-repo> cobra-pos
+git clone https://github.com/hw733236-hub/Cobra_POS.git cobra-pos
 cd cobra-pos
 ```
 
@@ -98,7 +101,7 @@ If a migration ever needs to be rolled back, restore from a backup — migration
 
 `navigator.mediaDevices`, Web Bluetooth and service workers are only exposed in a secure context. On Windows, the bundled script issues a local CA for your LAN IP:
 
-```powershell
+```bash
 powershell -ExecutionPolicy Bypass -File scripts/generate-local-cert.ps1
 cd web
 npm run dev:https            # https://<lan-ip>:5174
@@ -125,7 +128,7 @@ Serve `web/dist` from any static host or reverse proxy and forward `/api` and `/
 
 ## Project layout
 
-```
+```text
 server/            NestJS API, Prisma schema, migrations, seed, e2e tests
   prisma/          schema.prisma, migrations/, seed.ts
   src/             auth, users, products, orders, inventory, purchases,
