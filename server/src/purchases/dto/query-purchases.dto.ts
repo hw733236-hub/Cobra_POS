@@ -22,7 +22,7 @@ export class QueryPurchasesDto {
   supplierId?: number;
 
   @IsOptional()
-  @IsEnum(PurchaseStatus, { message: '不支持的采购单状态' })
+  @IsEnum(PurchaseStatus, { message: 'Unsupported purchase status' })
   status?: PurchaseStatus;
 
   @IsOptional()

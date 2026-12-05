@@ -20,7 +20,7 @@ export class OrderItemInputDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1, { message: '数量必须大于 0' })
+  @Min(1, { message: 'Quantity must be greater than 0' })
   qty: number;
 }
 
@@ -31,18 +31,18 @@ export class CreateOrderDto {
   clientOrderNo: string;
 
   @IsArray()
-  @ArrayMinSize(1, { message: '订单至少包含一件商品' })
+  @ArrayMinSize(1, { message: 'An order needs at least one item' })
   @ValidateNested({ each: true })
   @Type(() => OrderItemInputDto)
   items: OrderItemInputDto[];
 
-  @IsEnum(PayChannel, { message: '不支持的收款方式' })
+  @IsEnum(PayChannel, { message: 'Unsupported payment method' })
   payChannel: PayChannel;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0, { message: '折扣金额不能为负' })
+  @Min(0, { message: 'Discount cannot be negative' })
   discountFen?: number;
 
   @IsOptional()

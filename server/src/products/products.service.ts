@@ -66,7 +66,7 @@ export class ProductsService {
       include: { category: CATEGORY_SELECT },
     });
     if (!product) {
-      throw new NotFoundException('商品不存在');
+      throw new NotFoundException('Product not found');
     }
     return product;
   }
@@ -78,7 +78,7 @@ export class ProductsService {
       include: { category: CATEGORY_SELECT },
     });
     if (!product) {
-      throw new NotFoundException('未找到该条码对应的商品');
+      throw new NotFoundException('No product matches this barcode');
     }
     return product;
   }
@@ -150,7 +150,7 @@ export class ProductsService {
       where: { id: categoryId },
     });
     if (!found) {
-      throw new BadRequestException('分类不存在');
+      throw new BadRequestException('Category not found');
     }
   }
 
@@ -159,7 +159,7 @@ export class ProductsService {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
     ) {
-      return new ConflictException('条码已存在');
+      return new ConflictException('Barcode already exists');
     }
     return error;
   }

@@ -734,6 +734,11 @@ describe('Orders (e2e)', () => {
       expect(res.headers['content-type']).toContain('text/csv');
       expect(res.headers['content-disposition']).toContain('attachment');
       expect(res.headers['content-disposition']).toContain('.csv');
+      // 文件名带门店名与起止日期，并同时给出 UTF-8 形式
+      expect(res.headers['content-disposition']).toMatch(
+        /filename="orders_.+_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv"/,
+      );
+      expect(res.headers['content-disposition']).toContain("filename*=UTF-8''");
       expect(res.text.charCodeAt(0)).toBe(0xfeff);
       expect(res.text).toContain('Order No');
       expect(res.text).toContain(createdOrderNos[0]);

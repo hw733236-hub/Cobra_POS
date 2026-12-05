@@ -32,7 +32,7 @@ export class StoreService {
   private async getStore(): Promise<Store> {
     const store = await this.prisma.store.findFirst({ orderBy: { id: 'asc' } });
     if (!store) {
-      throw new NotFoundException('门店不存在');
+      throw new NotFoundException('Store not found');
     }
     return store;
   }

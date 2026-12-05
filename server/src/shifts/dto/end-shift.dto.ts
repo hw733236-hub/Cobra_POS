@@ -1,8 +1,8 @@
 import { IsInt, IsOptional, IsString, Length, Min } from 'class-validator';
 
 export class EndShiftDto {
-  @IsInt({ message: '请输入实盘现金' })
-  @Min(0, { message: '实盘现金不能为负' })
+  @IsInt({ message: 'Counted cash is required' })
+  @Min(0, { message: 'Counted cash cannot be negative' })
   cashCountedFen: number;
 
   @IsOptional()

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, PurchaseStatus, StockLogType } from '@prisma/client';
+import { slugifyFilePart } from '../common/csv-filename';
 import { lockProduct } from '../common/prisma-lock';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePurchaseDto } from './dto/create-purchase.dto';
@@ -49,7 +50,7 @@ export class PurchasesService {
       where: { id: dto.supplierId },
     });
     if (!supplier) {
-      throw new NotFoundException('供应商不存在');
+      throw new NotFoundException('Supplier not found');
     }
 
     const productIds = [...new Set(dto.items.map((item) => item.productId))];
@@ -60,7 +61,7 @@ export class PurchasesService {
     const found = new Set(products.map((product) => product.id));
     for (const item of dto.items) {
       if (!found.has(item.productId)) {
-        throw new BadRequestException('商品不存在');
+        throw new BadRequestException('Product not found');
       }
     }
 
@@ -126,7 +127,7 @@ export class PurchasesService {
       include: PURCHASE_INCLUDE,
     });
     if (!order) {
-      throw new NotFoundException('采购单不存在');
+      throw new NotFoundException('Purchase order not found');
     }
     return order;
   }
@@ -142,13 +143,13 @@ export class PurchasesService {
         include: { items: true },
       });
       if (!order) {
-        throw new NotFoundException('采购单不存在');
+        throw new NotFoundException('Purchase order not found');
       }
       if (order.status === PurchaseStatus.done) {
-        throw new ConflictException('采购单已完成');
+        throw new ConflictException('Purchase order is already completed');
       }
       if (order.status === PurchaseStatus.canceled) {
-        throw new ConflictException('采购单已取消');
+        throw new ConflictException('Purchase order is cancelled');
       }
 
       const itemByProduct = new Map(
@@ -158,16 +159,16 @@ export class PurchasesService {
       for (const recv of dto.items) {
         const item = itemByProduct.get(recv.productId);
         if (!item) {
-          throw new BadRequestException('采购明细不存在');
+          throw new BadRequestException('Purchase line not found');
         }
         const remaining = item.qty - item.receivedQty;
         if (recv.qty > remaining) {
-          throw new BadRequestException('收货数量超过未收数量');
+          throw new BadRequestException('Received quantity exceeds the outstanding quantity');
         }
 
         const locked = await lockProduct(tx, recv.productId);
         if (!locked) {
-          throw new NotFoundException('商品不存在');
+          throw new NotFoundException('Product not found');
         }
         const balance = locked.stock + recv.qty;
         await tx.product.update({
@@ -209,13 +210,13 @@ export class PurchasesService {
   async cancel(id: number) {
     const order = await this.prisma.purchaseOrder.findUnique({ where: { id } });
     if (!order) {
-      throw new NotFoundException('采购单不存在');
+      throw new NotFoundException('Purchase order not found');
     }
     if (order.status === PurchaseStatus.done) {
-      throw new ConflictException('已完成的采购单不可取消');
+      throw new ConflictException('A completed purchase order cannot be cancelled');
     }
     if (order.status === PurchaseStatus.canceled) {
-      throw new ConflictException('采购单已取消');
+      throw new ConflictException('Purchase order is cancelled');
     }
     return this.prisma.purchaseOrder.update({
       where: { id },
@@ -232,7 +233,7 @@ export class PurchasesService {
     const fromDate = new Date(from);
     const toDate = new Date(to);
     if (fromDate.getTime() > toDate.getTime()) {
-      throw new BadRequestException('起始时间不能晚于结束时间');
+      throw new BadRequestException('Start time cannot be after end time');
     }
 
     const where: Prisma.PurchaseOrderWhereInput = {
@@ -241,10 +242,10 @@ export class PurchasesService {
 
     const total = await this.prisma.purchaseOrder.count({ where });
     if (total === 0) {
-      throw new BadRequestException('该时间段暂无采购单');
+      throw new BadRequestException('No purchase orders in this period');
     }
     if (total > EXPORT_LIMIT) {
-      throw new BadRequestException('采购单数量过多，请分段导出');
+      throw new BadRequestException('Too many purchase orders, export in smaller ranges');
     }
 
     const orders = await this.prisma.purchaseOrder.findMany({
@@ -276,7 +277,13 @@ export class PurchasesService {
     }
 
     const csv = `\uFEFF${lines.join('\r\n')}\r\n`;
-    const filename = `purchases_${datePart(fromDate)}_${datePart(toDate)}.csv`;
+    const store = await this.prisma.store.findFirst({
+      select: { name: true },
+    });
+    const storePart = slugifyFilePart(store?.name);
+    const filename = `purchases_${storePart}_${datePart(
+      fromDate,
+    )}_${datePart(toDate)}.csv`;
     return { filename, csv };
   }
 }

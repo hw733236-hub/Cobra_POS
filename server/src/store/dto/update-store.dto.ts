@@ -10,7 +10,7 @@ import {
 export class UpdateStoreDto {
   @IsOptional()
   @IsString()
-  @Length(1, 80, { message: '门店名称长度需为 1~80 位' })
+  @Length(1, 80, { message: 'Store name must be 1-80 characters' })
   name?: string;
 
   @IsOptional()
@@ -35,8 +35,8 @@ export class UpdateStoreDto {
 
   /** 退款时效（小时）：0 表示不限时间，最多 365 天 */
   @IsOptional()
-  @IsInt({ message: '退款时效必须是整数小时' })
-  @Min(0, { message: '退款时效不能小于 0' })
-  @Max(8760, { message: '退款时效不能超过 8760 小时' })
+  @IsInt({ message: 'Refund window must be whole hours' })
+  @Min(0, { message: 'Refund window cannot be negative' })
+  @Max(8760, { message: 'Refund window cannot exceed 8760 hours' })
   refundWindowHours?: number;
 }

@@ -2,10 +2,10 @@ import { IsDateString, IsOptional } from 'class-validator';
 
 export class QueryExpensesDto {
   @IsOptional()
-  @IsDateString({}, { message: '起始日期格式不正确' })
+  @IsDateString({}, { message: 'Invalid start date' })
   from?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: '结束日期格式不正确' })
+  @IsDateString({}, { message: 'Invalid end date' })
   to?: string;
 }

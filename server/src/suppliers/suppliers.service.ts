@@ -72,7 +72,7 @@ export class SuppliersService {
   private async ensureExists(id: number): Promise<void> {
     const supplier = await this.prisma.supplier.findUnique({ where: { id } });
     if (!supplier) {
-      throw new NotFoundException('供应商不存在');
+      throw new NotFoundException('Supplier not found');
     }
   }
 }

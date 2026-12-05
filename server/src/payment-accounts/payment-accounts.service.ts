@@ -34,7 +34,7 @@ export class PaymentAccountsService {
   /** 配置收款渠道（启用开关 / 商户号 / 收款码） */
   async update(channel: PayChannel, dto: UpdatePaymentAccountDto) {
     if (!CHANNEL_ORDER.includes(channel)) {
-      throw new BadRequestException('不支持的收款渠道');
+      throw new BadRequestException('Unsupported payment channel');
     }
 
     return this.prisma.paymentAccount.upsert({

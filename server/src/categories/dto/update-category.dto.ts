@@ -10,7 +10,7 @@ import {
 export class UpdateCategoryDto {
   @IsOptional()
   @IsString()
-  @Length(1, 40, { message: '分类名称长度需为 1~40 位' })
+  @Length(1, 40, { message: 'Category name must be 1-40 characters' })
   name?: string;
 
   @IsOptional()

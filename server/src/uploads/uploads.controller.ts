@@ -28,13 +28,13 @@ export class UploadsController {
   @UseInterceptors(FileInterceptor('file'))
   async upload(@UploadedFile() file?: Express.Multer.File) {
     if (!file) {
-      throw new BadRequestException('请选择要上传的图片');
+      throw new BadRequestException('Choose an image to upload');
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      throw new BadRequestException('图片不得超过 2MB');
+      throw new BadRequestException('Image must be 2 MB or smaller');
     }
     if (!ALLOWED_MIME.test(file.mimetype)) {
-      throw new BadRequestException('仅支持图片文件');
+      throw new BadRequestException('Only image files are supported');
     }
 
     const ext = extname(file.originalname).toLowerCase();

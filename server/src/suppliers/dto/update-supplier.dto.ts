@@ -9,7 +9,7 @@ import {
 export class UpdateSupplierDto {
   @IsOptional()
   @IsString()
-  @Length(1, 80, { message: '供应商名称长度需为 1~80 位' })
+  @Length(1, 80, { message: 'Supplier name must be 1-80 characters' })
   name?: string;
 
   @IsOptional()

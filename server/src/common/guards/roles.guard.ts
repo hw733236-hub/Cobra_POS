@@ -24,7 +24,7 @@ export class RolesGuard implements CanActivate {
     }
     const user = context.switchToHttp().getRequest().user as AuthUser | undefined;
     if (!user || !required.includes(user.role)) {
-      throw new ForbiddenException('无权限访问');
+      throw new ForbiddenException('You do not have permission');
     }
     return true;
   }

@@ -13,6 +13,7 @@ import {
   ShiftStatus,
   StockLogType,
 } from '@prisma/client';
+import { slugifyFilePart } from '../common/csv-filename';
 import { lockOrder, lockProduct } from '../common/prisma-lock';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -85,7 +86,7 @@ export class OrdersService {
       where: { channel: dto.payChannel },
     });
     if (!account || !account.enabled) {
-      throw new BadRequestException('该收款方式不可用');
+      throw new BadRequestException('This payment method is not available');
     }
 
     const productIds = [...new Set(dto.items.map((item) => item.productId))];
@@ -97,7 +98,7 @@ export class OrdersService {
     const items = dto.items.map((item) => {
       const product = byId.get(item.productId);
       if (!product || !product.onSale) {
-        throw new BadRequestException('商品不存在或已下架');
+        throw new BadRequestException('Product not found or unavailable');
       }
       return {
         productId: product.id,
@@ -111,7 +112,7 @@ export class OrdersService {
     const subtotalFen = items.reduce((sum, item) => sum + item.amountFen, 0);
     const discountFen = dto.discountFen ?? 0;
     if (discountFen > subtotalFen) {
-      throw new BadRequestException('折扣金额不能超过应收金额');
+      throw new BadRequestException('Discount cannot exceed the payable amount');
     }
 
     // 同一商品可能出现在多条明细中，按商品聚合数量用于库存扣减
@@ -149,10 +150,10 @@ export class OrdersService {
         for (const [productId, qty] of requiredByProduct) {
           const locked = await lockProduct(tx, productId);
           if (!locked) {
-            throw new BadRequestException('商品不存在');
+            throw new BadRequestException('Product not found');
           }
           if (locked.stock < qty) {
-            throw new BadRequestException('库存不足');
+            throw new BadRequestException('Not enough stock');
           }
           const balance = locked.stock - qty;
           await tx.product.update({
@@ -187,23 +188,23 @@ export class OrdersService {
   async refund(id: number, userId: number, dto: RefundOrderDto) {
     const reason = dto.reason.trim();
     if (!reason) {
-      throw new BadRequestException('请填写退款原因');
+      throw new BadRequestException('Refund reason is required');
     }
 
     return this.prisma.$transaction(async (tx) => {
       const locked = await lockOrder(tx, id);
       if (!locked) {
-        throw new NotFoundException('订单不存在');
+        throw new NotFoundException('Order not found');
       }
       const order = await tx.order.findUnique({
         where: { id },
         include: { items: true, refunds: true },
       });
       if (!order) {
-        throw new NotFoundException('订单不存在');
+        throw new NotFoundException('Order not found');
       }
       if (order.status === OrderStatus.refunded) {
-        throw new ConflictException('订单已全额退款');
+        throw new ConflictException('Order is already fully refunded');
       }
 
       const now = new Date();
@@ -231,16 +232,16 @@ export class OrdersService {
       );
       const remainingFen = order.payableFen - refundedFen;
       if (remainingFen <= 0) {
-        throw new ConflictException('订单已全额退款');
+        throw new ConflictException('Order is already fully refunded');
       }
 
       const amountFen = dto.amountFen ?? remainingFen;
       if (amountFen > remainingFen) {
-        throw new BadRequestException('退款金额不能超过剩余可退金额');
+        throw new BadRequestException('Refund exceeds the remaining refundable amount');
       }
       const isFullRefund = amountFen === remainingFen;
       if (!isFullRefund && dto.restock) {
-        throw new BadRequestException('部分退款不支持回补库存');
+        throw new BadRequestException('Partial refunds cannot restock inventory');
       }
       const restock = isFullRefund ? (dto.restock ?? true) : false;
 
@@ -309,7 +310,7 @@ export class OrdersService {
         for (const [productId, qty] of qtyByProduct) {
           const lockedProduct = await lockProduct(tx, productId);
           if (!lockedProduct) {
-            throw new BadRequestException('商品不存在，无法回补库存');
+            throw new BadRequestException('Product not found, inventory cannot be restocked');
           }
           const balance = lockedProduct.stock + qty;
           await tx.product.update({
@@ -393,7 +394,7 @@ export class OrdersService {
       include: ORDER_INCLUDE,
     });
     if (!order) {
-      throw new NotFoundException('订单不存在');
+      throw new NotFoundException('Order not found');
     }
     return order;
   }
@@ -406,7 +407,7 @@ export class OrdersService {
     const fromDate = new Date(from);
     const toDate = new Date(to);
     if (fromDate.getTime() > toDate.getTime()) {
-      throw new BadRequestException('起始时间不能晚于结束时间');
+      throw new BadRequestException('Start time cannot be after end time');
     }
 
     const where: Prisma.OrderWhereInput = {
@@ -415,10 +416,10 @@ export class OrdersService {
 
     const total = await this.prisma.order.count({ where });
     if (total === 0) {
-      throw new BadRequestException('该时间段暂无订单');
+      throw new BadRequestException('No orders in this period');
     }
     if (total > EXPORT_LIMIT) {
-      throw new BadRequestException('订单数量过多，请分段导出');
+      throw new BadRequestException('Too many orders, export in smaller ranges');
     }
 
     const orders = await this.prisma.order.findMany({
@@ -450,7 +451,13 @@ export class OrdersService {
     }
 
     const csv = `\uFEFF${lines.join('\r\n')}\r\n`;
-    const filename = `orders_${datePart(fromDate)}_${datePart(toDate)}.csv`;
+    const store = await this.prisma.store.findFirst({
+      select: { name: true },
+    });
+    const storePart = slugifyFilePart(store?.name);
+    const filename = `orders_${storePart}_${datePart(fromDate)}_${datePart(
+      toDate,
+    )}.csv`;
     return { filename, csv };
   }
 
@@ -522,7 +529,7 @@ function resolveDateFilter(query: {
     filter.lte instanceof Date &&
     filter.gte.getTime() > filter.lte.getTime()
   ) {
-    throw new BadRequestException('起始日期不能晚于结束日期');
+    throw new BadRequestException('Start date cannot be after end date');
   }
   return filter;
 }
@@ -541,7 +548,7 @@ function parseDateOnly(value: string): Date {
     date.getMonth() !== month - 1 ||
     date.getDate() !== day
   ) {
-    throw new BadRequestException('日期格式无效');
+    throw new BadRequestException('Invalid date format');
   }
   return date;
 }

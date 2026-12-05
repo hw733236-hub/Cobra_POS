@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { contentDisposition } from '../common/csv-filename';
 import {
   AuthUser,
   CurrentUser,
@@ -45,7 +46,7 @@ export class PurchasesController {
       query.to,
     );
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Disposition', contentDisposition(filename));
     res.send(csv);
   }
 

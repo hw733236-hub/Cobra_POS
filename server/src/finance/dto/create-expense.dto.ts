@@ -10,16 +10,16 @@ import {
 
 export class CreateExpenseDto {
   @IsString()
-  @Length(1, 80, { message: '费用名称长度需为 1~80 位' })
+  @Length(1, 80, { message: 'Expense name must be 1-80 characters' })
   name: string;
 
   @Type(() => Number)
   @IsInt()
-  @Min(1, { message: '费用金额必须大于 0' })
+  @Min(1, { message: 'Amount must be greater than 0' })
   amountFen: number;
 
   /** 费用发生日期，YYYY-MM-DD 或完整 ISO 时间 */
-  @IsDateString({}, { message: '费用日期格式不正确' })
+  @IsDateString({}, { message: 'Invalid expense date' })
   date: string;
 
   @IsOptional()

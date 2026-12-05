@@ -26,10 +26,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
     });
     if (!user || user.status === UserStatus.disabled) {
-      throw new UnauthorizedException('账号不存在或已停用');
+      throw new UnauthorizedException('Account not found or disabled');
     }
     if (!payload.sid || !user.activeSessionId || user.activeSessionId !== payload.sid) {
-      throw new UnauthorizedException('登录状态已失效，请重新登录');
+      throw new UnauthorizedException('Session expired, please sign in again');
     }
     return {
       id: user.id,

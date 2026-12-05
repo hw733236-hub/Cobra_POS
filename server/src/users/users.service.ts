@@ -70,19 +70,19 @@ export class UsersService {
         throw error;
       }
     }
-    throw new ConflictException('无法生成唯一员工号，请重试');
+    throw new ConflictException('Could not allocate a unique staff ID, please retry');
   }
 
   async update(id: number, dto: UpdateUserDto, actor: AuthUser) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
-      throw new NotFoundException('用户不存在');
+      throw new NotFoundException('User not found');
     }
     if (user.role === Role.manager && actor.role !== Role.manager) {
       throw new ForbiddenException('Only a manager can update a manager account');
     }
     if (user.role === Role.manager && dto.status === UserStatus.disabled) {
-      throw new BadRequestException('店长账号不可停用');
+      throw new BadRequestException('Manager account cannot be disabled');
     }
     if (
       actor.role !== Role.manager &&
@@ -113,7 +113,7 @@ export class UsersService {
   async resetPassword(id: number, actor: AuthUser) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
-      throw new NotFoundException('用户不存在');
+      throw new NotFoundException('User not found');
     }
     if (user.role === Role.manager && actor.role !== Role.manager) {
       throw new ForbiddenException('Only a manager can reset a manager account');
@@ -133,7 +133,7 @@ export class UsersService {
   async forceSignOut(id: number, actor: AuthUser) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
-      throw new NotFoundException('用户不存在');
+      throw new NotFoundException('User not found');
     }
     if (user.role === Role.manager && actor.role !== Role.manager) {
       throw new ForbiddenException(
@@ -187,7 +187,7 @@ export class UsersService {
         return candidate;
       }
     }
-    throw new ConflictException('无法生成唯一员工号，请重试');
+    throw new ConflictException('Could not allocate a unique staff ID, please retry');
   }
 
   private toView(user: User) {

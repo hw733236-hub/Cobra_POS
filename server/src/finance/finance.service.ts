@@ -282,7 +282,7 @@ export class FinanceService {
   async createExpense(dto: CreateExpenseDto) {
     const name = dto.name.trim();
     if (!name) {
-      throw new BadRequestException('费用名称不能为空');
+      throw new BadRequestException('Expense name is required');
     }
     const date = parseDatePoint(dto.date, false);
     return this.prisma.financeExpense.create({
@@ -299,7 +299,7 @@ export class FinanceService {
     const from = parseDatePoint(fromValue, false);
     const to = parseDatePoint(toValue, true);
     if (from.getTime() > to.getTime()) {
-      throw new BadRequestException('起始日期不能晚于结束日期');
+      throw new BadRequestException('Start date cannot be after end date');
     }
     return { from, to };
   }
@@ -340,13 +340,13 @@ function parseDatePoint(value: string, endOfDay: boolean): Date {
       date.getMonth() !== month - 1 ||
       date.getDate() !== day
     ) {
-      throw new BadRequestException('日期格式不正确');
+      throw new BadRequestException('Invalid date format');
     }
     return date;
   }
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
-    throw new BadRequestException('日期格式不正确');
+    throw new BadRequestException('Invalid date format');
   }
   return parsed;
 }

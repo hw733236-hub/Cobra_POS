@@ -8,9 +8,9 @@ export class ChangePasswordDto {
   oldPassword: string;
 
   @IsString()
-  @Length(8, 20, { message: '新密码长度需为 8~20 位' })
+  @Length(8, 20, { message: 'Password must be 8-20 characters' })
   @Matches(NEW_PASSWORD_RULE, {
-    message: '新密码需包含字母与数字，长度 8~20 位',
+    message: 'Password must be 8-20 characters with letters and numbers',
   })
   newPassword: string;
 }

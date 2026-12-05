@@ -10,7 +10,7 @@ import {
 
 export class CreateProductDto {
   @IsString()
-  @Length(1, 80, { message: '商品名称长度需为 1~80 位' })
+  @Length(1, 80, { message: 'Product name must be 1-80 characters' })
   name: string;
 
   @IsOptional()
@@ -21,25 +21,25 @@ export class CreateProductDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1, { message: '售价必须大于 0' })
+  @Min(1, { message: 'Price must be greater than 0' })
   priceFen: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0, { message: '成本不能为负' })
+  @Min(0, { message: 'Cost cannot be negative' })
   costFen?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0, { message: '库存不能为负' })
+  @Min(0, { message: 'Stock cannot be negative' })
   stock?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0, { message: '安全库存不能为负' })
+  @Min(0, { message: 'Reorder level cannot be negative' })
   safetyStock?: number;
 
   @IsOptional()

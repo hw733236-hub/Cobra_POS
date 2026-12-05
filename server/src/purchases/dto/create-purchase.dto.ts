@@ -15,13 +15,13 @@ export class CreatePurchaseItemDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1, { message: '采购数量必须大于 0' })
+  @Min(1, { message: 'Quantity must be greater than 0' })
   qty: number;
 
   /** 进价（最小货币单位） */
   @Type(() => Number)
   @IsInt()
-  @Min(0, { message: '进价不能为负' })
+  @Min(0, { message: 'Unit cost cannot be negative' })
   priceFen: number;
 }
 
@@ -32,7 +32,7 @@ export class CreatePurchaseDto {
   supplierId: number;
 
   @IsArray()
-  @ArrayMinSize(1, { message: '采购单至少包含一件商品' })
+  @ArrayMinSize(1, { message: 'A purchase order needs at least one item' })
   @ValidateNested({ each: true })
   @Type(() => CreatePurchaseItemDto)
   items: CreatePurchaseItemDto[];

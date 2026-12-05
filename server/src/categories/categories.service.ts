@@ -42,7 +42,7 @@ export class CategoriesService {
     await this.ensureExists(id);
     const count = await this.prisma.product.count({ where: { categoryId: id } });
     if (count > 0) {
-      throw new ConflictException('该分类下存在商品，无法删除');
+      throw new ConflictException('This category still has products and cannot be deleted');
     }
     await this.prisma.category.delete({ where: { id } });
     return { deleted: true };
@@ -51,7 +51,7 @@ export class CategoriesService {
   private async ensureExists(id: number): Promise<void> {
     const found = await this.prisma.category.findUnique({ where: { id } });
     if (!found) {
-      throw new NotFoundException('分类不存在');
+      throw new NotFoundException('Category not found');
     }
   }
 }

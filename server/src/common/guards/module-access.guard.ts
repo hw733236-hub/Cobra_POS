@@ -29,6 +29,6 @@ export class ModuleAccessGuard implements CanActivate {
     if (required.every((permission) => hasModulePermission(user, permission))) {
       return true;
     }
-    throw new ForbiddenException('无权限访问该模块');
+    throw new ForbiddenException('You do not have access to this module');
   }
 }

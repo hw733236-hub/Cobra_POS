@@ -41,19 +41,19 @@ export class ShiftsService {
   async end(userId: number, id: number, dto: EndShiftDto) {
     const shift = await this.prisma.shift.findUnique({ where: { id } });
     if (!shift) {
-      throw new NotFoundException('班次不存在');
+      throw new NotFoundException('Shift not found');
     }
     if (shift.userId !== userId) {
-      throw new ForbiddenException('无权操作他人班次');
+      throw new ForbiddenException('You can only operate your own shift');
     }
     if (shift.status === ShiftStatus.closed) {
-      throw new ConflictException('班次已结束');
+      throw new ConflictException('Shift already closed');
     }
 
     const summary = await this.buildSummary(shift);
     const cashDiffFen = dto.cashCountedFen - summary.expectedCashFen;
     if (cashDiffFen !== 0 && !dto.diffNote?.trim()) {
-      throw new BadRequestException('请填写差异备注');
+      throw new BadRequestException('A note is required when cash does not match');
     }
 
     const closed = await this.prisma.shift.update({

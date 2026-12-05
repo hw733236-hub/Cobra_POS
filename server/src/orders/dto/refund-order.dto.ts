@@ -12,19 +12,19 @@ import {
 export class RefundOrderDto {
   /** 退款原因（店长必填，用于订单留痕与异常对账） */
   @IsString()
-  @Length(1, 255, { message: '退款原因不能为空且不超过 255 字' })
+  @Length(1, 255, { message: 'Refund reason is required and must be at most 255 characters' })
   reason: string;
 
   /** 本次退款金额；为空时退回订单剩余可退金额 */
   @IsOptional()
-  @IsInt({ message: '退款金额必须是整数分' })
-  @Min(1, { message: '退款金额必须大于 0' })
+  @IsInt({ message: 'Refund amount must be an integer in fen' })
+  @Min(1, { message: 'Refund amount must be greater than 0' })
   amountFen?: number;
 
   /** 退款渠道：必须是在 Settings 中启用的收款渠道 */
   @IsOptional()
   @IsEnum(PayChannel, {
-    message: '退款渠道必须是 cash、kpay、wave 或 trusty',
+    message: 'Refund method must be cash, kpay, wave or trusty',
   })
   refundMethod?: PayChannel;
 

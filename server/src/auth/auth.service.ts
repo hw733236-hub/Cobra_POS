@@ -31,14 +31,14 @@ export class AuthService {
       where: { account: dto.account },
     });
     if (!candidate) {
-      throw new UnauthorizedException('账号或密码错误');
+      throw new UnauthorizedException('Invalid staff ID or password');
     }
     if (candidate.status === UserStatus.disabled) {
-      throw new UnauthorizedException('账号已停用');
+      throw new UnauthorizedException('This account is disabled');
     }
     const ok = await bcrypt.compare(dto.password, candidate.passwordHash);
     if (!ok) {
-      throw new UnauthorizedException('账号或密码错误');
+      throw new UnauthorizedException('Invalid staff ID or password');
     }
 
     const deviceId = this.resolveDeviceId(dto.deviceId, candidate.id);
@@ -51,7 +51,7 @@ export class AuthService {
       );
       const user = await tx.user.findUnique({ where: { id: candidate.id } });
       if (!user || user.status === UserStatus.disabled) {
-        throw new UnauthorizedException('账号不存在或已停用');
+        throw new UnauthorizedException('Account not found or disabled');
       }
       if (
         user.activeSessionId &&
@@ -85,16 +85,16 @@ export class AuthService {
         secret: this.refreshSecret,
       });
     } catch {
-      throw new UnauthorizedException('登录状态已失效');
+      throw new UnauthorizedException('Session is no longer valid');
     }
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });
     if (!user || user.status === UserStatus.disabled) {
-      throw new UnauthorizedException('账号不存在或已停用');
+      throw new UnauthorizedException('Account not found or disabled');
     }
     if (!payload.sid || user.activeSessionId !== payload.sid) {
-      throw new UnauthorizedException('登录状态已失效，请重新登录');
+      throw new UnauthorizedException('Session expired, please sign in again');
     }
     const updated = await this.prisma.user.update({
       where: { id: user.id },
@@ -120,17 +120,17 @@ export class AuthService {
   async changePassword(userId: number, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
-      throw new UnauthorizedException('账号不存在');
+      throw new UnauthorizedException('Account not found');
     }
     const ok = await bcrypt.compare(dto.oldPassword, user.passwordHash);
     if (!ok) {
-      throw new BadRequestException('原密码错误');
+      throw new BadRequestException('Current password is incorrect');
     }
     if (dto.newPassword === INITIAL_PASSWORD) {
-      throw new BadRequestException('新密码不能使用初始密码');
+      throw new BadRequestException('New password cannot be the initial password');
     }
     if (await bcrypt.compare(dto.newPassword, user.passwordHash)) {
-      throw new BadRequestException('新密码不能与原密码相同');
+      throw new BadRequestException('New password must differ from the current one');
     }
     const passwordHash = await bcrypt.hash(dto.newPassword, 10);
     await this.prisma.user.update({

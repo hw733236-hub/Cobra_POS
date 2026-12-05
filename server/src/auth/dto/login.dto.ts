@@ -2,21 +2,21 @@ import { IsOptional, IsString, Length, Matches, MaxLength } from 'class-validato
 
 export class LoginDto {
   @IsString()
-  @Matches(/^\d{8}$/, { message: '账号必须为 8 位数字' })
+  @Matches(/^\d{8}$/, { message: 'Staff ID must be 8 digits' })
   account: string;
 
   @IsString()
-  @Length(6, 32, { message: '密码长度需为 6~32 位' })
+  @Length(6, 32, { message: 'Password must be 6-32 characters' })
   password: string;
 
   /** 浏览器持久化的设备标识；旧客户端未传时按账号兼容为同一设备 */
   @IsOptional()
   @IsString()
-  @Length(8, 64, { message: '设备标识长度需为 8~64 位' })
+  @Length(8, 64, { message: 'Device ID must be 8-64 characters' })
   deviceId?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(120, { message: '设备名称最多 120 个字符' })
+  @MaxLength(120, { message: 'Device name must be at most 120 characters' })
   deviceName?: string;
 }
