@@ -4,7 +4,7 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 /** 初始密码，首次登录强制修改 */
-const INITIAL_PASSWORD = '12345678';
+const INITIAL_PASSWORD = process.env.SEED_ADMIN_PASSWORD?.trim() || '12345678';
 
 async function main(): Promise<void> {
   // 门店（单条）
@@ -139,6 +139,11 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log('Seed done: store + manager + categories + products + payment accounts + setting');
+  const passwordNote = process.env.SEED_ADMIN_PASSWORD
+    ? 'set from SEED_ADMIN_PASSWORD'
+    : '12345678 (default, change it after first sign-in)';
+  // eslint-disable-next-line no-console
+  console.log(`Super Admin: staff ID 10000001 / password ${passwordNote}`);
 }
 
 main()

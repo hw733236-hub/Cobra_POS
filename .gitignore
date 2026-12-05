@@ -12,3 +12,6 @@ server/backups/
 web/certs/
 web/public/cobra-local-ca.crt
 web/public/cobra-local-ca.mobileconfig
+
+# Local agent/project notes contain internal hosts, accounts and paths.
+AGENTS.md

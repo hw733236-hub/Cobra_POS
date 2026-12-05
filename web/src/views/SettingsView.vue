@@ -25,7 +25,7 @@ const offlineMode = ref(false);
 const storeName = ref('');
 const storeAddress = ref('');
 const refundWindowHours = ref(24);
-const version = '0.0.1';
+const version = '1.0.0';
 
 const printReceipt = computed({
   get: () => printer.autoPrintEnabled,
