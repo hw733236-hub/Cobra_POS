@@ -3,14 +3,7 @@
     <main class="signin__shell">
       <div class="signin__brand">
         <span class="signin__brand-icon">
-          <img
-            class="signin__brand-mark"
-            src="/brand/cobra-logo.png"
-            alt=""
-            width="48"
-            height="48"
-            decoding="async"
-          />
+          <BrandLogo img-class="signin__brand-mark" :size="48" />
         </span>
         <span class="signin__brand-name">Cobra POS</span>
       </div>
@@ -95,6 +88,7 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 import { HttpError } from '@/api/http';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';
 

@@ -89,6 +89,18 @@ for (const t of targets) {
   console.log('wrote', t.name);
 }
 
+// In-app brand marks: ink tile for light UI, cream tile for dark UI.
+const brandDir = join(here, '..', 'public', 'brand');
+mkdirSync(brandDir, { recursive: true });
+const brandMarks = [
+  { file: 'cobra-logo.png', svg: svg({ size: 512, glyphRatio: ANY }) },
+  { file: 'cobra-logo-cream.png', svg: svg({ size: 512, glyphRatio: ANY, bg: CREAM, fg: INK }) },
+];
+for (const m of brandMarks) {
+  render(m.svg, 512, join(brandDir, m.file));
+  console.log('wrote brand/' + m.file);
+}
+
 // Optional previews of alternate tile directions (temp dir, never shipped).
 if (wantPreview) {
   mkdirSync(previewDir, { recursive: true });

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import BrandLogo from '@/components/BrandLogo.vue';
 
 withDefaults(defineProps<{ mobileNav?: boolean }>(), { mobileNav: true });
 
@@ -40,13 +41,7 @@ function go(path: string) {
   <!-- Desktop: fixed side navigation, the way a counter POS is laid out. -->
   <nav class="sidebar" aria-label="Primary">
     <div class="sidebar__brand">
-      <img
-        class="sidebar__logo"
-        src="/brand/cobra-logo.png"
-        alt=""
-        width="32"
-        height="32"
-      />
+      <BrandLogo img-class="sidebar__logo" :size="32" />
       <span class="sidebar__brand-text">
         <span class="sidebar__name">Cobra POS</span>
         <span class="sidebar__store">

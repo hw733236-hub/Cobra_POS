@@ -9,6 +9,7 @@ import { getCatalog } from '@/api/catalog';
 import { getProductByBarcode, type ProductDto } from '@/api/products';
 import { startShift } from '@/api/shifts';
 import BarcodeScanner from '@/components/BarcodeScanner.vue';
+import BrandLogo from '@/components/BrandLogo.vue';
 import {
   readCatalogSnapshot,
   saveCatalogSnapshot,
@@ -291,14 +292,7 @@ function onScanError(message: string): void {
   <div class="page register page--tabbed">
     <header class="register__appbar">
       <div class="register__appbar-brand">
-        <img
-          class="register__logo"
-          src="/brand/cobra-logo.png"
-          alt=""
-          width="32"
-          height="32"
-          decoding="async"
-        />
+        <BrandLogo img-class="register__logo" :size="32" />
         <h1>Cobra POS</h1>
       </div>
       <div class="register__appbar-meta">

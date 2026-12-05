@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { showConfirmDialog } from '@/utils/feedback';
 
 import { getStore } from '@/api/store';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
@@ -180,11 +181,7 @@ async function signOut(): Promise<void> {
         <h1>Settings</h1>
         <span>Store, devices and operations</span>
       </div>
-      <img
-        class="settings__avatar"
-        src="/brand/cobra-logo.png"
-        alt="Cobra logo"
-      />
+      <BrandLogo img-class="settings__avatar" :size="40" alt="Cobra logo" />
     </header>
 
     <main class="settings__main">
