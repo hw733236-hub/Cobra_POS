@@ -49,7 +49,13 @@ export default defineConfig(({ mode }) => {
       localCertificateContentType(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+        includeAssets: [
+          'icons/icon.svg',
+          'icons/icon-192.png',
+          'icons/icon-512.png',
+          'icons/apple-touch-icon.png',
+          'icons/favicon-32.png',
+        ],
         manifest: {
           id: '/',
           name: 'Cobra POS',
@@ -59,9 +65,15 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          background_color: '#f5f7fa',
-          theme_color: '#2563eb',
+          background_color: '#fbf8ff',
+          theme_color: '#fbf8ff',
           icons: [
+            {
+              src: '/icons/icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
+            },
             {
               src: '/icons/icon-192.png',
               sizes: '192x192',
@@ -73,6 +85,12 @@ export default defineConfig(({ mode }) => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
+            },
+            {
+              src: '/icons/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
             },
           ],
         },
