@@ -813,9 +813,9 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   .products__search,
   .products__chips,
   .products__list {
-    width: calc(100% - 48px);
-    margin-left: auto;
-    margin-right: auto;
+    width: auto;
+    margin-left: 24px;
+    margin-right: 24px;
   }
 
   .products__chips {
@@ -823,8 +823,89 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
     padding-right: 0;
   }
 
+  /* 桌面端用收银台同款商品卡，网格铺满工作区 */
+  .products__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
   .product {
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--md-shape-lg);
+    background: var(--md-surface-container-low);
+    overflow: hidden;
+    transition:
+      background-color var(--md-duration-short) var(--md-ease-standard),
+      box-shadow var(--md-duration-short) var(--md-ease-standard);
+  }
+
+  .product:hover {
+    background: var(--md-surface-container-low);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 20px rgb(0 0 0 / 8%);
+  }
+
+  .product__thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 0;
+    background: var(--md-surface-container-high);
+  }
+
+  .product__thumb .md-icon {
+    font-size: 40px;
+    opacity: 0.65;
+  }
+
+  .product__body {
+    flex: 1 1 auto;
+    gap: 4px;
+    padding: 10px 12px 0;
+  }
+
+  .product__name {
+    font-size: 14px;
+    line-height: 19px;
+    min-height: 38px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .product__meta {
+    font-size: 12px;
+  }
+
+  .product__trailing {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px 12px;
+  }
+
+  .product__price {
+    color: var(--md-primary);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .product__stock {
+    font-size: 11px;
+    text-align: right;
+  }
+
+  .product__chevron {
+    display: none;
   }
 }
 </style>
