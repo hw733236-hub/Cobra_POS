@@ -18,10 +18,15 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Change Password' },
   },
   {
-    path: '/register',
-    name: 'register',
+    path: '/pos',
+    name: 'pos',
     component: () => import('@/views/RegisterView.vue'),
     meta: { title: 'POS' },
+  },
+  {
+    // 旧地址保留跳转，书签与已安装快捷方式不失效
+    path: '/register',
+    redirect: '/pos',
   },
   {
     path: '/checkout',
@@ -151,11 +156,11 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/',
-    redirect: '/register',
+    redirect: '/pos',
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/register',
+    redirect: '/pos',
   },
 ];
 
@@ -175,7 +180,7 @@ router.beforeEach((to) => {
     return { name: 'change-password' };
   }
   if (auth.isAuthenticated && to.name === 'login') {
-    return { name: 'register' };
+    return { name: 'pos' };
   }
   const requiredRole = to.meta.role;
   if (auth.isAuthenticated && typeof requiredRole === 'string') {
@@ -203,4 +208,5 @@ router.afterEach((to) => {
 });
 
 export default router;
+
 

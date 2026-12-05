@@ -11,7 +11,7 @@ const router = useRouter();
 const auth = useAuthStore();
 
 const tabs = [
-  { label: 'POS', to: '/register', icon: 'point_of_sale' },
+  { label: 'POS', to: '/pos', icon: 'point_of_sale' },
   { label: 'Orders', to: '/orders', icon: 'receipt_long' },
   { label: 'Products', to: '/products', icon: 'inventory_2' },
   { label: 'Settings', to: '/settings', icon: 'settings' },
@@ -21,7 +21,7 @@ const active = computed(() => {
   const match = tabs.find(
     (tab) => route.path === tab.to || route.path.startsWith(`${tab.to}/`),
   );
-  return match ? match.to : '/register';
+  return match ? match.to : '/pos';
 });
 
 const initials = computed(() => {

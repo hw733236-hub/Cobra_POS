@@ -8,7 +8,7 @@ const route = useRoute();
 
 // The four primary tabs keep the mobile bottom bar; every other screen is a
 // sub-page and stays bar-free on phones exactly as before.
-const TAB_ROUTES = ['/register', '/orders', '/products', '/settings'];
+const TAB_ROUTES = ['/pos', '/orders', '/products', '/settings'];
 
 const showShell = computed(() => route.path !== '/login');
 const primaryTab = computed(() => TAB_ROUTES.includes(route.path));

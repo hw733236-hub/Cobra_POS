@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => {
           name: 'Cobra POS',
           short_name: 'Cobra',
           description: 'Point of sale for a single-store retail shop.',
-          start_url: '/',
+          start_url: '/pos',
           scope: '/',
           display: 'standalone',
           orientation: 'any',
@@ -141,3 +141,4 @@ export default defineConfig(({ mode }) => {
     },
   };
 });
+

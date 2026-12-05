@@ -137,7 +137,7 @@ async function submit(takeOver: boolean): Promise<void> {
     const redirect =
       typeof route.query.redirect === 'string'
         ? route.query.redirect
-        : '/register';
+        : '/pos';
     await router.replace(redirect);
   } catch (error) {
     if (error instanceof HttpError && error.status === 409) {
@@ -384,3 +384,4 @@ function onForgot(): void {
   font-size: 16px;
 }
 </style>
+

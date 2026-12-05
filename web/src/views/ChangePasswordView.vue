@@ -121,7 +121,7 @@ async function onSubmit(): Promise<void> {
   try {
     await auth.changePassword(oldPassword.value, newPassword.value);
     showSuccessToast('Password updated');
-    await router.replace('/register');
+    await router.replace('/pos');
   } catch (error) {
     showFailToast(error instanceof Error ? error.message : 'Update failed');
   } finally {
@@ -209,3 +209,4 @@ async function onSignOut(): Promise<void> {
   margin-top: 32px;
 }
 </style>
+

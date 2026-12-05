@@ -121,7 +121,7 @@ function onHold(): void {
 }
 
 function goBack(): void {
-  void router.replace('/register');
+  void router.replace('/pos');
 }
 
 function onConfirm(): void {
@@ -315,7 +315,7 @@ async function saveOffline(
     confirmButtonText: 'OK',
   });
   cart.clear();
-  await router.replace('/register');
+  await router.replace('/pos');
 }
 
 async function onCancel(): Promise<void> {
@@ -1136,4 +1136,5 @@ function generateClientOrderNo(): string {
   }
 }
 </style>
+
 
