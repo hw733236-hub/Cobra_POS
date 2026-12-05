@@ -15,7 +15,13 @@ import {
 import type { PayChannel } from '@/api/payment-accounts';
 import { useAuthStore } from '@/stores/auth';
 import { downloadCsv } from '@/utils/csv';
-import { dateOnly, formatReportDate } from '@/utils/date';
+import {
+  dateOnly,
+  formatDateLabel,
+  formatMonthLabel,
+  formatReportDate,
+  parseDateOnly,
+} from '@/utils/date';
 import { formatMoney } from '@/utils/money';
 
 const CHANNEL_LABELS: Record<PayChannel, string> = {
@@ -43,6 +49,125 @@ const activeTab = ref('income');
 const loading = ref(false);
 const fromDate = ref('');
 const toDate = ref('');
+
+const showPeriodPicker = ref(false);
+const showAsOfPicker = ref(false);
+const showExpensePicker = ref(false);
+const periodDraft = ref<[Date, Date]>([startOfToday(), startOfToday()]);
+const asOfDraft = ref(startOfToday());
+const expenseDraft = ref(startOfToday());
+
+const calendarMin = new Date(new Date().getFullYear() - 5, 0, 1);
+const calendarMax = startOfToday();
+
+const fromLabel = computed(() =>
+  fromDate.value ? formatDateLabel(fromDate.value) : '—',
+);
+const toLabel = computed(() =>
+  toDate.value ? formatDateLabel(toDate.value) : '—',
+);
+const expenseDateLabel = computed(() =>
+  expenseDate.value ? formatDateLabel(expenseDate.value) : 'Select date',
+);
+
+/** 北京时间之外的本地日 0 点，避免 Date 比较受时间部分影响。 */
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function daysAgo(days: number): Date {
+  const date = startOfToday();
+  date.setDate(date.getDate() - days);
+  return date;
+}
+
+function toDateValue(value: string): Date {
+  const parsed = parseDateOnly(value);
+  return Number.isNaN(parsed.getTime()) ? startOfToday() : parsed;
+}
+
+const periodPresets: Array<{
+  label: string;
+  range: () => [Date, Date];
+}> = [
+  { label: 'Today', range: () => [startOfToday(), startOfToday()] },
+  { label: '7 days', range: () => [daysAgo(6), startOfToday()] },
+  {
+    label: 'This month',
+    range: () => {
+      const today = startOfToday();
+      return [new Date(today.getFullYear(), today.getMonth(), 1), today];
+    },
+  },
+  {
+    label: 'Last month',
+    range: () => {
+      const today = startOfToday();
+      return [
+        new Date(today.getFullYear(), today.getMonth() - 1, 1),
+        new Date(today.getFullYear(), today.getMonth(), 0),
+      ];
+    },
+  },
+];
+
+function applyRange(start: Date, end: Date): void {
+  const first = dateOnly(start);
+  const last = dateOnly(end);
+  fromDate.value = first > last ? last : first;
+  toDate.value = first > last ? first : last;
+  void loadAll();
+}
+
+function applyPreset(preset: { range: () => [Date, Date] }): void {
+  const [start, end] = preset.range();
+  applyRange(start, end);
+}
+
+function openPeriodPicker(): void {
+  periodDraft.value = [toDateValue(fromDate.value), toDateValue(toDate.value)];
+  showPeriodPicker.value = true;
+}
+
+function onPeriodConfirm(value: Date | Date[]): void {
+  showPeriodPicker.value = false;
+  const list = Array.isArray(value) ? value : [value, value];
+  const start = list[0];
+  const end = list[list.length - 1] ?? start;
+  if (start && end) {
+    applyRange(start, end);
+  }
+}
+
+function openAsOfPicker(): void {
+  asOfDraft.value = toDateValue(toDate.value);
+  showAsOfPicker.value = true;
+}
+
+function onAsOfConfirm(value: Date | Date[]): void {
+  showAsOfPicker.value = false;
+  const date = Array.isArray(value) ? value[0] : value;
+  if (!date) {
+    return;
+  }
+  toDate.value = dateOnly(date);
+  void loadAll();
+}
+
+function openExpensePicker(): void {
+  expenseDraft.value = toDateValue(expenseDate.value || toDate.value);
+  showExpensePicker.value = true;
+}
+
+function onExpenseConfirm(value: Date | Date[]): void {
+  showExpensePicker.value = false;
+  const date = Array.isArray(value) ? value[0] : value;
+  if (!date) {
+    return;
+  }
+  expenseDate.value = dateOnly(date);
+}
 
 const income = ref<IncomeStatementDto | null>(null);
 const balance = ref<BalanceSheetDto | null>(null);
@@ -236,7 +361,11 @@ onMounted(() => {
       </button>
       <div class="finance__appbar-title">
         <h1>Finance</h1>
-        <span>{{ activeTab === 'balance' ? 'As of ' : '' }}{{ toDate }}</span>
+        <span>{{
+          activeTab === 'balance'
+            ? `As of ${toLabel}`
+            : `${fromLabel} – ${toLabel}`
+        }}</span>
       </div>
       <button
         v-if="canManageFinance && (income || balance || cashFlow)"
@@ -251,15 +380,45 @@ onMounted(() => {
 
     <main v-if="canManageFinance" class="finance__main">
       <section class="finance__range-card">
-        <label v-if="activeTab !== 'balance'" class="finance__range-field">
-          <span>From</span>
-          <input v-model="fromDate" type="date" @change="loadAll" />
-        </label>
-        <label class="finance__range-field">
-          <span>{{ activeTab === 'balance' ? 'As of' : 'To' }}</span>
-          <input v-model="toDate" type="date" @change="loadAll" />
-        </label>
+        <button
+          v-if="activeTab !== 'balance'"
+          type="button"
+          class="finance__range-field"
+          aria-label="Change the start of the reporting period"
+          @click="openPeriodPicker"
+        >
+          <span class="finance__range-label">From</span>
+          <span class="finance__range-value">{{ fromLabel }}</span>
+        </button>
+        <span v-if="activeTab !== 'balance'" class="finance__range-dash">→</span>
+        <button
+          type="button"
+          class="finance__range-field"
+          :aria-label="
+            activeTab === 'balance'
+              ? 'Change the balance date'
+              : 'Change the end of the reporting period'
+          "
+          @click="activeTab === 'balance' ? openAsOfPicker() : openPeriodPicker()"
+        >
+          <span class="finance__range-label">{{
+            activeTab === 'balance' ? 'As of' : 'To'
+          }}</span>
+          <span class="finance__range-value">{{ toLabel }}</span>
+        </button>
       </section>
+
+      <div v-if="activeTab !== 'balance'" class="finance__presets">
+        <button
+          v-for="preset in periodPresets"
+          :key="preset.label"
+          type="button"
+          class="finance__preset"
+          @click="applyPreset(preset)"
+        >
+          {{ preset.label }}
+        </button>
+      </div>
 
       <div class="m3-tabs finance__tabs">
         <button
@@ -379,7 +538,7 @@ onMounted(() => {
             >
               <span class="finance__expense-name">{{ item.name }}</span>
               <span class="finance__expense-meta">
-                {{ formatReportDate(item.date)
+                {{ formatDateLabel(formatReportDate(item.date))
                 }}{{ item.note ? ` · ${item.note}` : '' }}
               </span>
               <span class="finance__expense-amount">
@@ -403,7 +562,7 @@ onMounted(() => {
             {{ formatMoney(balance.totalAssetsFen) }}
           </span>
           <span class="finance__hero-meta">
-            As of {{ formatReportDate(balance.asOf) }}
+            As of {{ formatDateLabel(formatReportDate(balance.asOf)) }}
           </span>
         </section>
 
@@ -617,19 +776,22 @@ onMounted(() => {
             />
           </span>
         </label>
-        <label class="m3-field expense__field">
+        <button
+          type="button"
+          class="m3-field expense__field expense__date-field"
+          @click="openExpensePicker"
+        >
           <span class="m3-field__icon material-symbols-rounded"
             >calendar_today</span
           >
           <span class="m3-field__body">
             <span class="m3-field__label">Date</span>
-            <input
-              v-model="expenseDate"
-              class="m3-field__input"
-              type="date"
-            />
+            <span class="m3-field__input expense__date-value">{{
+              expenseDateLabel
+            }}</span>
           </span>
-        </label>
+          <span class="md-icon expense__date-chevron">expand_more</span>
+        </button>
         <label class="m3-field expense__field">
           <span class="m3-field__icon material-symbols-rounded">description</span>
           <span class="m3-field__body">
@@ -662,6 +824,55 @@ onMounted(() => {
         </div>
       </div>
     </van-popup>
+
+    <!-- 日期选择改用 M3 / iOS 风格的底部日历：Safari 的原生 date 控件
+         会跟随设备语言显示「2026年12月1日」，且触控区只有几十像素。 -->
+    <van-calendar
+      v-model:show="showPeriodPicker"
+      type="range"
+      :min-date="calendarMin"
+      :max-date="calendarMax"
+      :default-date="periodDraft"
+      :allow-same-day="true"
+      :show-subtitle="false"
+      title="Reporting period"
+      confirm-text="Done"
+      @confirm="onPeriodConfirm"
+    >
+      <template #month-title="{ date }">
+        <span class="finance__month">{{ formatMonthLabel(date) }}</span>
+      </template>
+    </van-calendar>
+
+    <van-calendar
+      v-model:show="showAsOfPicker"
+      :min-date="calendarMin"
+      :max-date="calendarMax"
+      :default-date="asOfDraft"
+      :show-subtitle="false"
+      title="Balance as of"
+      confirm-text="Done"
+      @confirm="onAsOfConfirm"
+    >
+      <template #month-title="{ date }">
+        <span class="finance__month">{{ formatMonthLabel(date) }}</span>
+      </template>
+    </van-calendar>
+
+    <van-calendar
+      v-model:show="showExpensePicker"
+      :min-date="calendarMin"
+      :max-date="calendarMax"
+      :default-date="expenseDraft"
+      :show-subtitle="false"
+      title="Expense date"
+      confirm-text="Done"
+      @confirm="onExpenseConfirm"
+    >
+      <template #month-title="{ date }">
+        <span class="finance__month">{{ formatMonthLabel(date) }}</span>
+      </template>
+    </van-calendar>
   </div>
 </template>
 
@@ -731,6 +942,28 @@ onMounted(() => {
   padding: 20px 0 calc(16px + var(--cobra-safe-bottom));
 }
 
+/* 日期字段是按钮，不是原生 input：点击打开日历弹层。 */
+.expense__date-field {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.expense__date-field:active {
+  border-color: var(--md-primary);
+}
+
+.expense__date-value {
+  display: block;
+  line-height: 1.625rem;
+}
+
+.expense__date-chevron {
+  margin-left: auto;
+  color: var(--md-on-surface-variant);
+}
+
 .expense__title {
   padding: 0 16px 12px;
   font-size: 1rem;
@@ -795,9 +1028,10 @@ onMounted(() => {
 
 .finance__range-card {
   display: flex;
-  gap: 12px;
+  align-items: stretch;
+  gap: 6px;
   margin-top: 4px;
-  padding: 12px 14px;
+  padding: 8px;
   border-radius: var(--md-shape-lg);
   background: var(--md-surface-container-low);
 }
@@ -806,25 +1040,96 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  color: var(--md-on-surface-variant);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.finance__range-field input {
-  width: 100%;
-  height: 38px;
-  padding: 0 10px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 12px;
   border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--md-shape-sm);
   background: var(--md-surface);
   color: var(--md-on-surface);
   font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--md-duration-short) var(--md-ease-standard),
+    border-color var(--md-duration-short) var(--md-ease-standard);
+}
+
+.finance__range-field:active {
+  background: var(--md-secondary-container);
+  border-color: var(--md-primary);
+}
+
+.finance__range-field:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+.finance__range-label {
+  color: var(--md-on-surface-variant);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.finance__range-value {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.finance__range-dash {
+  align-self: center;
+  color: var(--md-on-surface-variant);
   font-size: 0.875rem;
-  color-scheme: light dark;
+}
+
+/* 快捷区间：把常见口径变成一次点击，省掉逐日翻日历。
+   四个等宽胶囊在 375pt 屏内一行放得下，不必横向滑动。 */
+.finance__presets {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0 0;
+}
+
+.finance__preset {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-full);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.finance__preset:active {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.finance__preset:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+/* 日历分月标题 */
+.finance__month {
+  color: var(--md-on-surface);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .finance__tabs {
@@ -1062,6 +1367,17 @@ onMounted(() => {
 
   .finance__card {
     padding: 18px 20px 6px;
+  }
+
+  /* 桌面不把四个胶囊拉成等宽长条，保持紧凑并靠左。 */
+  .finance__presets {
+    justify-content: flex-start;
+  }
+
+  .finance__preset {
+    flex: 0 0 auto;
+    padding: 0 18px;
+    font-size: 0.8125rem;
   }
 
   .expense {

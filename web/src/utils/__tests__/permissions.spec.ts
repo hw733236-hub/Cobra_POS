@@ -25,7 +25,10 @@ describe('permission helpers', () => {
     };
     expect(hasPermission(profile, 'purchases')).toBe(true);
     expect(hasPermission(profile, 'finance')).toBe(true);
-    expect(hasPermission(profile, 'inventory')).toBe(false);
+    // Stock 是一个开关：历史数据里只勾了 purchases 也视为拥有库存模块
+    expect(hasPermission(profile, 'inventory')).toBe(true);
+    expect(hasPermission(profile, 'suppliers')).toBe(false);
+    expect(hasPermission(profile, 'categories')).toBe(false);
     expect(hasPermission(profile, 'staff')).toBe(false);
   });
 
