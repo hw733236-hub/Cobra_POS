@@ -662,6 +662,8 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 .order__no {
+  min-width: 0;
+  flex: 0 1 auto;
   color: var(--md-on-surface);
   font-size: 16px;
   line-height: 22px;
@@ -673,6 +675,8 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .order__tag {
   flex: 0 0 auto;
+  /* 状态标签靠右，与卡片右侧箭头留出间距 */
+  margin-left: auto;
   padding: 2px 8px;
   border-radius: var(--md-shape-xs);
   background: var(--md-error-container);
