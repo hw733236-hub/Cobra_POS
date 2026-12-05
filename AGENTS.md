@@ -150,6 +150,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **POS 页头加 Logo + 收银员信息靠右**：`RegisterView` 页头拆成两段——`.register__appbar-brand`（32×32 Cobra Logo + `Cobra POS` 标题）与 `.register__appbar-meta`（收银员姓名、工号）。移动端品牌区在左、`.register__appbar-meta` 在右并纵向右对齐（姓名 12px、工号 12px 等宽），最多占 48% 宽度、超出省略；桌面媒体查询里 meta 改为横排 baseline 对齐并 `margin-left: auto`，字号沿用 14px / 13px。原 `.register__appbar-title` 及其 `span`、`.register__cashier-name` 的 `!important` 一并清理，改为 `.register__appbar-meta span` + 独立类规则。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
+
 - **弹层下拽关闭 + 采购双弹层**：新增 `web/src/directives/sheetDrag.ts`（`v-sheet-drag`），在 `main.ts` 注册为全局指令；因为 Vant `Popup` 根节点是 Teleport / Fragment，指令挂在 `<van-popup>` 上不会执行，改为挂在弹层内容根元素（如 `.sheet` / `.filter`），由 `closest('.van-popup')` 找到外壳做位移。手势只从顶部 96px 标题区开始（`button / a / input / textarea / select / [role=button] / .van-field` 上不触发），随手指 `translate3d` 跟手，超过 96px 或速度 > 0.55px/ms 松手关闭，否则弹回；关闭时保留内联位移让 Vant 离场动画衔接，360ms 后清理内联样式。已应用到 25 个底部弹层（`BarcodeScanner` 的居中弹窗保留原样）。`PurchasesView` 修掉双 sheet 叠开：`openSupplierPicker()` 与 `openProductPicker()` 先关「新建采购单」再开选择器，选择器 `@closed="onChildSheetClosed"` 后自动回到草稿单，草稿内容不丢。新增 `src/directives/__tests__/sheetDrag.spec.ts` 4 项（标题区判定、距离阈值、快速轻扫、上滑不关）。验证：`npx vue-tsc --noEmit`、`npm test` 14 文件 **73/73**、`npm run build` 通过（PWA 81 项 2100.29 KiB）。
 
 - **字号体系 rem 化**：`global.css` 与全部 `.vue` 组件的字号 / 行高由 px 改为 rem（`font-size` 432 处、`line-height` 91 处），图标类规则（选择器含 `icon` / `symbols`，共 83 处）保持 px，避免放大文字撑坏 48px 图标按钮；`html` 新增 `font-size: 100%` 与 `-webkit-text-size-adjust / text-size-adjust: 100%`，防止 iOS 自动放大与 rem 重复放大。默认 16px 根字号下渲染与改动前完全一致，用户调大浏览器 / 系统字号时正文与按钮文字跟随缩放。验证：`npx vue-tsc --noEmit` 与 `npm run build` 通过（PWA 81 项 2097.54 KiB）。限制：容器高度、内边距仍为 px，极端放大（>125%）时固定高度区域可能夹字。
