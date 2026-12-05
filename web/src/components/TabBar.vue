@@ -141,7 +141,7 @@ function go(path: string) {
   }
 
   .sidebar__name {
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: var(--md-on-surface);
   }
@@ -150,7 +150,7 @@ function go(path: string) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--md-on-surface-variant);
   }
 
@@ -176,7 +176,7 @@ function go(path: string) {
     background: transparent;
     color: var(--md-on-surface-variant);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -222,7 +222,7 @@ function go(path: string) {
     border-radius: var(--md-shape-full);
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -234,7 +234,7 @@ function go(path: string) {
   }
 
   .sidebar__cashier {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--md-on-surface);
     overflow: hidden;
@@ -244,7 +244,7 @@ function go(path: string) {
 
   .sidebar__account {
     font-family: var(--cobra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-    font-size: 12px;
+    font-size: 0.75rem;
     letter-spacing: 0.04em;
     color: var(--md-on-surface-variant);
   }

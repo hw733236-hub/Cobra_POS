@@ -373,14 +373,14 @@ async function onConfirmClose(): Promise<void> {
 
 .shift-close__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .shift-close__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .shift-close__main {
@@ -403,7 +403,7 @@ async function onConfirmClose(): Promise<void> {
 }
 
 .shift-close__hero-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -411,14 +411,14 @@ async function onConfirmClose(): Promise<void> {
 }
 
 .shift-close__hero-value {
-  font-size: 34px;
-  line-height: 40px;
+  font-size: 2.125rem;
+  line-height: 2.5rem;
   font-weight: 600;
   letter-spacing: -0.5px;
 }
 
 .shift-close__hero-support {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
 }
 
@@ -432,7 +432,7 @@ async function onConfirmClose(): Promise<void> {
 
 .shift-close__section-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -449,7 +449,7 @@ async function onConfirmClose(): Promise<void> {
   gap: 16px;
   padding: 11px 0;
   color: var(--md-on-surface-variant);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .shift-close__row + .shift-close__row {
@@ -483,7 +483,7 @@ async function onConfirmClose(): Promise<void> {
 
 .shift-close__row--total > span:last-child {
   color: var(--md-primary);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 
 .shift-close__count-head {
@@ -524,11 +524,11 @@ async function onConfirmClose(): Promise<void> {
 
 .shift-close__diff-label {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .shift-close__diff-value {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -561,8 +561,8 @@ async function onConfirmClose(): Promise<void> {
   border-radius: var(--md-shape-lg);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
 }
 
 .shift-close__warning .md-icon {
@@ -609,7 +609,7 @@ async function onConfirmClose(): Promise<void> {
 
 .shift-close__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 

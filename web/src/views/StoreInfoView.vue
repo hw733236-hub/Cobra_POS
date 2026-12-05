@@ -304,7 +304,7 @@ async function copyAddress(): Promise<void> {
 
 .nav-action {
   color: var(--cobra-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .store__address {
@@ -327,7 +327,7 @@ async function copyAddress(): Promise<void> {
 
 .edit__title {
   margin-bottom: 8px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -366,14 +366,14 @@ async function copyAddress(): Promise<void> {
 
 .store__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .store__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .store__main {
@@ -409,13 +409,13 @@ async function copyAddress(): Promise<void> {
 
 .store__hero h2 {
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
   font-weight: 600;
 }
 
 .store__hero-code {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -463,19 +463,19 @@ async function copyAddress(): Promise<void> {
 
 .store__row-label {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .store__row-value {
   color: var(--md-on-surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .store__row-value--mono {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .store__row-action {
@@ -534,7 +534,7 @@ async function copyAddress(): Promise<void> {
 
 .edit__title {
   margin-bottom: 16px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   text-align: left;
 }

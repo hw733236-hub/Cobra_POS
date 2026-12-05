@@ -308,7 +308,7 @@ async function forget(): Promise<void> {
   border-radius: 8px;
   background: #fff7e6;
   color: #ad6800;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -322,7 +322,7 @@ async function forget(): Promise<void> {
 .printer__hint {
   margin: 0 16px 16px;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 
@@ -332,7 +332,7 @@ async function forget(): Promise<void> {
 
 .printer__sheet-title {
   margin-bottom: 8px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -376,14 +376,14 @@ async function forget(): Promise<void> {
 
 .printer__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .printer__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .printer__status-dot {
@@ -441,12 +441,12 @@ async function forget(): Promise<void> {
 }
 
 .printer__hero-status {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
 .printer__hero-device {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
   white-space: nowrap;
   overflow: hidden;
@@ -466,8 +466,8 @@ async function forget(): Promise<void> {
   border-radius: var(--md-shape-lg);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
 }
 
 .printer__notice .md-icon {
@@ -495,7 +495,7 @@ async function forget(): Promise<void> {
 
 .printer__section-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -512,7 +512,7 @@ async function forget(): Promise<void> {
   gap: 16px;
   padding: 12px 0;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .printer__row + .printer__row {
@@ -545,7 +545,7 @@ async function forget(): Promise<void> {
 
 .printer__mono {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .printer__row--error {
@@ -570,13 +570,13 @@ async function forget(): Promise<void> {
 
 .printer__row-title {
   color: var(--md-on-surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .printer__row-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 
@@ -604,8 +604,8 @@ async function forget(): Promise<void> {
   border-radius: var(--md-shape-lg);
   background: var(--md-surface-container);
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
 }
 
 .printer__hint .md-icon {

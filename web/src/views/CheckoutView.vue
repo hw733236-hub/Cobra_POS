@@ -533,7 +533,7 @@ function generateClientOrderNo(): string {
 
 .checkout__section-title {
   margin: 20px 16px 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--cobra-text);
 }
@@ -568,12 +568,12 @@ function generateClientOrderNo(): string {
   padding: 16px;
   border-radius: var(--cobra-radius);
   background: var(--cobra-surface);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .checkout__amount {
-  font-size: 22px;
+  font-size: 1.375rem;
   color: var(--cobra-primary);
 }
 
@@ -590,7 +590,7 @@ function generateClientOrderNo(): string {
 
 .popup__title {
   margin-bottom: 16px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -600,7 +600,7 @@ function generateClientOrderNo(): string {
   align-items: center;
   justify-content: space-between;
   margin: 12px 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .popup__quick {
@@ -626,12 +626,12 @@ function generateClientOrderNo(): string {
 
 .popup__no-qr {
   color: var(--cobra-text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .popup__label {
   margin: 8px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -641,7 +641,7 @@ function generateClientOrderNo(): string {
   border-radius: 8px;
   background: #fff7ed;
   color: #b45309;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 </style>
@@ -673,14 +673,14 @@ function generateClientOrderNo(): string {
 
 .checkout__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .checkout__appbar-title span {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -708,8 +708,8 @@ function generateClientOrderNo(): string {
 
 .checkout__items-head h2 {
   margin: 0;
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 
@@ -718,7 +718,7 @@ function generateClientOrderNo(): string {
   border-radius: var(--md-shape-full);
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -748,7 +748,7 @@ function generateClientOrderNo(): string {
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .checkout__line-body {
@@ -760,8 +760,8 @@ function generateClientOrderNo(): string {
 
 .checkout__line-name {
   color: var(--md-on-surface);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -770,8 +770,8 @@ function generateClientOrderNo(): string {
 
 .checkout__line-price {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .checkout__line-controls {
@@ -808,7 +808,7 @@ function generateClientOrderNo(): string {
 
 .checkout__section-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -830,7 +830,7 @@ function generateClientOrderNo(): string {
   background: var(--md-surface-container-low);
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -861,19 +861,19 @@ function generateClientOrderNo(): string {
 }
 
 .checkout__total-label {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
 .checkout__total-support {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--md-on-surface-variant);
 }
 
 .checkout__amount {
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
   font-weight: 600;
   color: var(--md-primary);
 }
@@ -919,7 +919,7 @@ function generateClientOrderNo(): string {
 
 .checkout__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -943,8 +943,8 @@ function generateClientOrderNo(): string {
 
 .popup__title {
   margin: 0 0 16px;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
   text-align: left;
 }
@@ -962,11 +962,11 @@ function generateClientOrderNo(): string {
 
 .popup__amount-label {
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .popup__amount-card strong {
-  font-size: 24px;
+  font-size: 1.5rem;
   color: var(--md-primary);
 }
 
@@ -976,7 +976,7 @@ function generateClientOrderNo(): string {
 
 .popup__unit {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -996,12 +996,12 @@ function generateClientOrderNo(): string {
   align-items: center;
   justify-content: space-between;
   margin: 12px 2px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .popup__change strong {
   color: var(--md-primary);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .popup__qr {
@@ -1022,12 +1022,12 @@ function generateClientOrderNo(): string {
 
 .popup__no-qr {
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .popup__label {
   margin: 8px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -1037,8 +1037,8 @@ function generateClientOrderNo(): string {
   border-radius: var(--md-shape-md);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
 }
 
 .popup__qr + .popup__amount-card {

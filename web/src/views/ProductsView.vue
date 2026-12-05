@@ -393,7 +393,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .card__noimg {
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .card__badge {
@@ -416,7 +416,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .card__meta {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -442,14 +442,14 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .cat-mgr__title {
   padding: 0 16px 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .cat-mgr__sort {
   margin-left: 8px;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .cat-mgr__form {
@@ -491,15 +491,15 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .products__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .products__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .products__search {
@@ -527,7 +527,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .products__search-input::-webkit-search-cancel-button {
@@ -617,8 +617,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .product__name {
   color: var(--md-on-surface);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -630,8 +630,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   align-items: center;
   gap: 6px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 17px;
+  font-size: 0.75rem;
+  line-height: 1.0625rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -642,7 +642,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   border-radius: var(--md-shape-xs);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -657,13 +657,13 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .product__price {
   color: var(--md-on-surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .product__stock {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .product__stock--low {
@@ -674,7 +674,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 .product__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .products__empty {
@@ -701,7 +701,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .products__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -726,7 +726,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 .cat-mgr__title {
   margin-bottom: 16px;
   padding: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 
@@ -759,14 +759,14 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 }
 
 .cat-mgr__name {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .cat-mgr__sort {
   margin: 0;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .cat-mgr__action {
@@ -871,8 +871,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   }
 
   .product__name {
-    font-size: 14px;
-    line-height: 19px;
+    font-size: 0.875rem;
+    line-height: 1.1875rem;
     min-height: 38px;
     white-space: normal;
     display: -webkit-box;
@@ -881,7 +881,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   }
 
   .product__meta {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .product__trailing {
@@ -894,13 +894,13 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
   .product__price {
     color: var(--md-primary);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .product__stock {
-    font-size: 12px;
+    font-size: 0.75rem;
     text-align: right;
   }
 

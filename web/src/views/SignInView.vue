@@ -206,8 +206,8 @@ function onForgot(): void {
 }
 
 .signin__brand-name {
-  font-size: 26px;
-  line-height: 32px;
+  font-size: 1.625rem;
+  line-height: 2rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--md-on-surface);
@@ -216,8 +216,8 @@ function onForgot(): void {
 .signin__eyebrow {
   margin: 0 0 24px;
   color: var(--md-on-surface-variant);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
   font-weight: 400;
 }
 
@@ -249,8 +249,8 @@ function onForgot(): void {
 .signin__error {
   margin: 8px 4px 0;
   color: var(--md-error);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .signin__reveal {
@@ -267,8 +267,8 @@ function onForgot(): void {
   min-height: 44px;
   margin: 8px 4px 16px;
   color: var(--md-on-surface);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   cursor: pointer;
 }
 
@@ -337,8 +337,8 @@ function onForgot(): void {
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -361,8 +361,8 @@ function onForgot(): void {
   padding-top: 16px;
   border-top: 1px solid var(--md-outline-variant);
   color: var(--md-on-surface-variant);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
 }
 
 .signin__footer-icon {

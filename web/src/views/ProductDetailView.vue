@@ -242,14 +242,14 @@ async function takeOffShelf(): Promise<void> {
 }
 
 .headline__name {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--cobra-text);
 }
 
 .headline__price {
   margin-top: 4px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--cobra-primary);
 }
@@ -294,14 +294,14 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .pdetail__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -346,7 +346,7 @@ async function takeOffShelf(): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -364,8 +364,8 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__headline-main h2 {
   margin: 0;
-  font-size: 26px;
-  line-height: 32px;
+  font-size: 1.625rem;
+  line-height: 2rem;
   font-weight: 600;
   letter-spacing: -0.3px;
 }
@@ -377,14 +377,14 @@ async function takeOffShelf(): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
 .pdetail__price {
   flex: 0 0 auto;
   color: var(--md-primary);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 600;
 }
 
@@ -398,7 +398,7 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__section-head h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -415,7 +415,7 @@ async function takeOffShelf(): Promise<void> {
   gap: 16px;
   padding: 12px 0;
   color: var(--md-on-surface-variant);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .pdetail__row + .pdetail__row {
@@ -434,7 +434,7 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__mono {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .pdetail__row--switch {
@@ -450,13 +450,13 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__row-title {
   color: var(--md-on-surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .pdetail__row-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .pdetail__actions {
@@ -494,7 +494,7 @@ async function takeOffShelf(): Promise<void> {
 
 .pdetail__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 

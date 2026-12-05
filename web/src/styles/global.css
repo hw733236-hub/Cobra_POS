@@ -180,6 +180,13 @@
   box-sizing: border-box;
 }
 
+/* Type scale is rem-based so browser / system font-size settings scale the UI. */
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #app {
@@ -190,7 +197,7 @@ body,
 
 body {
   font-family: var(--md-font);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--md-on-surface);
   background-color: var(--md-surface);
@@ -215,28 +222,28 @@ body {
 
 /* Type roles. */
 .md-display {
-  font-size: 32px;
-  line-height: 40px;
+  font-size: 2rem;
+  line-height: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.4px;
 }
 
 .md-headline {
-  font-size: 26px;
-  line-height: 34px;
+  font-size: 1.625rem;
+  line-height: 2.125rem;
   font-weight: 500;
   letter-spacing: -0.2px;
 }
 
 .md-title {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .md-label {
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
   font-weight: 500;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -244,13 +251,13 @@ body {
 }
 
 .md-body {
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
 }
 
 .md-support {
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -348,8 +355,8 @@ body {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
   font-weight: 500;
   color: var(--md-on-surface);
   white-space: nowrap;
@@ -358,7 +365,7 @@ body {
 }
 
 .m3-appbar__subtitle {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 400;
   color: var(--md-on-surface-variant);
 }
@@ -409,7 +416,7 @@ body {
   color: var(--md-on-surface);
   text-align: left;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 1rem;
   cursor: pointer;
   transition: background-color var(--md-duration-short) var(--md-ease-standard);
 }
@@ -448,15 +455,15 @@ body {
 }
 
 .m3-list-item__title {
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 500;
   color: var(--md-on-surface);
 }
 
 .m3-list-item__support {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   color: var(--md-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -469,7 +476,7 @@ body {
   align-items: center;
   gap: 8px;
   color: var(--md-on-surface-variant);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .m3-section {
@@ -486,8 +493,8 @@ body {
 
 .m3-section__title {
   margin: 0;
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 500;
   color: var(--md-on-surface);
 }
@@ -509,7 +516,7 @@ body {
   border: 0;
   border-radius: var(--md-shape-full);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.1px;
   cursor: pointer;
@@ -579,7 +586,7 @@ body {
 .m3-btn--small {
   min-height: 40px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .m3-btn-group {
@@ -629,8 +636,8 @@ body {
 }
 
 .m3-field__label {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -643,8 +650,8 @@ body {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: 1rem;
+  line-height: 1.625rem;
 }
 
 .m3-field__input::placeholder {
@@ -653,7 +660,7 @@ body {
 
 .m3-field--plain .m3-field__input {
   height: 100%;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .m3-field--plain .m3-field__label {
@@ -673,7 +680,7 @@ body {
   background: var(--md-surface-container-low);
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -739,7 +746,7 @@ body {
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -798,7 +805,7 @@ body {
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -862,7 +869,7 @@ body {
 }
 
 .van-nav-bar__title {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -936,7 +943,7 @@ body {
 .van-cell {
   padding: 16px 20px;
   background: transparent;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .van-cell::after {
@@ -950,7 +957,7 @@ body {
 .van-cell__label {
   margin-top: 4px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .van-field {
@@ -959,7 +966,7 @@ body {
 
 .van-field__label {
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .van-field__control {
@@ -987,7 +994,7 @@ body {
 }
 
 .van-search__content .van-field__control {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .van-search__action {
@@ -1021,7 +1028,7 @@ body {
 }
 
 .van-tabbar-item {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .van-tabbar-item__icon {
@@ -1089,7 +1096,7 @@ body {
   box-shadow:
     0 1px 3px rgb(0 0 0 / 18%),
     0 1px 2px rgb(0 0 0 / 10%);
-  font-size: 12px;
+  font-size: 0.75rem;
   transition:
     transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 180ms var(--md-ease-standard),
@@ -1158,7 +1165,7 @@ body {
   border-radius: var(--md-shape-lg);
   background: var(--md-inverse-surface);
   color: var(--md-inverse-on-surface);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .vanUploader,
@@ -1203,7 +1210,7 @@ body {
 .van-action-sheet__cancel {
   background: transparent;
   color: var(--md-on-surface);
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .van-calendar {
@@ -1240,7 +1247,7 @@ body {
   }
 
   body {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   #app {
@@ -1323,7 +1330,7 @@ body {
 
 .m3-action-sheet__identity h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 600;
   white-space: nowrap;
@@ -1334,7 +1341,7 @@ body {
 .m3-action-sheet__identity p {
   margin: 3px 0 0;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .m3-action-sheet__close {
@@ -1374,7 +1381,7 @@ body {
   background: var(--md-surface-container);
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -1440,5 +1447,5 @@ body {
 .m3-action-row__chevron {
   flex: 0 0 auto;
   color: var(--md-on-surface-variant);
-  font-size: 18px;
+  font-size: 1.125rem;
 }

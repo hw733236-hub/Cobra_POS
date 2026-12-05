@@ -298,7 +298,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .scanner__title {
   margin-bottom: 4px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
 .scanner__hint {
   margin: 0 0 12px;
   color: color-mix(in srgb, currentColor 62%, transparent);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
 }
 

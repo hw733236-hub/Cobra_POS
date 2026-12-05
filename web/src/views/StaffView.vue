@@ -636,7 +636,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .add__title {
   margin-bottom: 8px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -675,14 +675,14 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .staff__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .staff__main {
@@ -722,7 +722,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .staff__search-input::-webkit-search-cancel-button {
@@ -758,12 +758,12 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 }
 
 .staff__hero-title {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
 .staff__hero-support {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
 }
 
@@ -807,7 +807,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
@@ -834,7 +834,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 .staff__name {
   min-width: 0;
   max-width: 100%;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -847,7 +847,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -865,13 +865,13 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__account {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 .staff__login {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .staff__login--active {
@@ -899,7 +899,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -911,7 +911,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__chevron {
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .staff__empty {
@@ -938,7 +938,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .staff__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -969,7 +969,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 
 .add__title {
   margin-bottom: 4px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 
@@ -1002,7 +1002,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
@@ -1014,13 +1014,13 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 }
 
 .add__identity-name {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .add__identity-account {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
@@ -1039,13 +1039,13 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 }
 
 .add__permissions-title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .add__permissions-optional {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .add__perm {
@@ -1145,15 +1145,15 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 }
 
 .add__perm-title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .add__perm-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .add__actions {

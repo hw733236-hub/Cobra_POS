@@ -290,7 +290,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 .nav-action {
   color: var(--cobra-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .queue__toolbar {
@@ -317,7 +317,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .queue__tags {
@@ -329,13 +329,13 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 .queue__meta {
   margin-top: 4px;
   color: var(--cobra-text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .queue__time {
   margin-top: 2px;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .queue__error {
@@ -344,7 +344,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
   border-radius: 6px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .queue__actions {
@@ -387,14 +387,14 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 .queue__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .queue__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .queue__main {
@@ -435,13 +435,13 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 }
 
 .queue__status-title {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
 .queue__status-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .queue__counts {
@@ -460,8 +460,8 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 }
 
 .queue__count-value {
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
   font-weight: 600;
 }
 
@@ -471,7 +471,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 .queue__count-label {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -503,8 +503,8 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 }
 
 .queue__amount {
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
   font-weight: 600;
 }
 
@@ -517,7 +517,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 .queue__tag {
   padding: 2px 8px;
   border-radius: var(--md-shape-full);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
   background: var(--md-surface-container-highest);
@@ -537,13 +537,13 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 .queue__meta {
   margin-top: 4px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .queue__time {
   margin-top: 2px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .queue__error {
@@ -555,8 +555,8 @@ async function discard(record: PendingOrderRecord): Promise<void> {
   border-radius: var(--md-shape-md);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 12px;
-  line-height: 17px;
+  font-size: 0.75rem;
+  line-height: 1.0625rem;
 }
 
 .queue__error .md-icon {
@@ -599,7 +599,7 @@ async function discard(record: PendingOrderRecord): Promise<void> {
 
 .queue__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 

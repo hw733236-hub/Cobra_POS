@@ -245,8 +245,8 @@ function goBack(): void {
 
 .refund-policy__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
@@ -254,8 +254,8 @@ function goBack(): void {
   display: block;
   overflow: hidden;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@ function goBack(): void {
 }
 
 .refund-policy__hero-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.78;
@@ -303,14 +303,14 @@ function goBack(): void {
 
 .refund-policy__hero h2 {
   margin: 2px 0 4px;
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
   font-weight: 500;
 }
 
 .refund-policy__hero p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.45;
   opacity: 0.86;
 }
@@ -332,8 +332,8 @@ function goBack(): void {
 
 .refund-policy__card-head h2 {
   margin: 0;
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
   font-weight: 500;
 }
 
@@ -342,7 +342,7 @@ function goBack(): void {
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -370,14 +370,14 @@ function goBack(): void {
 .refund-policy__hint {
   margin: 14px 0 18px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
 .refund-policy__readonly {
   margin: 0;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .refund-policy__notes {
@@ -395,7 +395,7 @@ function goBack(): void {
   border-radius: 18px;
   background: var(--md-surface-container-low);
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 

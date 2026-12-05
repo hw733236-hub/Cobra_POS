@@ -302,14 +302,14 @@ async function onSave(): Promise<void> {
 
 .edit__title {
   margin-bottom: 8px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
 
 .edit__label {
   padding: 12px 16px 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -351,14 +351,14 @@ async function onSave(): Promise<void> {
 
 .payment__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .payment__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .payment__main {
@@ -391,7 +391,7 @@ async function onSave(): Promise<void> {
 }
 
 .payment__intro-title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -454,13 +454,13 @@ async function onSave(): Promise<void> {
 }
 
 .payment__card-name {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .payment__card-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -473,7 +473,7 @@ async function onSave(): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -492,7 +492,7 @@ async function onSave(): Promise<void> {
 
 .payment__card-chevron {
   color: var(--md-outline);
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .payment__empty {
@@ -519,7 +519,7 @@ async function onSave(): Promise<void> {
 
 .payment__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -543,7 +543,7 @@ async function onSave(): Promise<void> {
 
 .edit__title {
   margin-bottom: 16px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   text-align: left;
 }
@@ -566,13 +566,13 @@ async function onSave(): Promise<void> {
 }
 
 .edit__enabled-title {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .edit__enabled-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .edit__field {
@@ -584,7 +584,7 @@ async function onSave(): Promise<void> {
 .edit__label {
   margin-top: 16px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .edit__qr {

@@ -672,7 +672,7 @@ onMounted(() => {
 
 .finance__nav-action {
   color: var(--cobra-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .finance__range {
@@ -687,7 +687,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 4px;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .finance__range input,
@@ -698,7 +698,7 @@ onMounted(() => {
   border-radius: 8px;
   background: #fff;
   color: var(--cobra-text);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .finance__loading {
@@ -723,7 +723,7 @@ onMounted(() => {
 .finance__note {
   padding: 12px 16px 0;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -733,7 +733,7 @@ onMounted(() => {
 
 .expense__title {
   padding: 0 16px 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -776,14 +776,14 @@ onMounted(() => {
 
 .finance__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .finance__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .finance__main {
@@ -808,7 +808,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 3px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -823,7 +823,7 @@ onMounted(() => {
   background: var(--md-surface);
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   color-scheme: light dark;
 }
 
@@ -859,7 +859,7 @@ onMounted(() => {
 }
 
 .finance__hero-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -868,14 +868,14 @@ onMounted(() => {
 
 .finance__hero-value {
   margin-top: 2px;
-  font-size: 34px;
-  line-height: 40px;
+  font-size: 2.125rem;
+  line-height: 2.5rem;
   font-weight: 600;
 }
 
 .finance__hero-meta {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
 }
 
@@ -896,7 +896,7 @@ onMounted(() => {
 
 .finance__card-title {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -919,7 +919,7 @@ onMounted(() => {
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--md-outline-variant);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .finance__row:last-child {
@@ -931,7 +931,7 @@ onMounted(() => {
 }
 
 .finance__row--strong span:last-child {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .finance__row--stacked {
@@ -964,21 +964,21 @@ onMounted(() => {
   flex-basis: 100%;
   order: 3;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .finance__empty-row {
   margin: 0;
   padding: 16px 0;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .finance__note {
   margin: 12px 2px 0;
   padding: 0;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -1006,7 +1006,7 @@ onMounted(() => {
 
 .finance__denied h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -1033,7 +1033,7 @@ onMounted(() => {
 
 .expense__title {
   margin-bottom: 14px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 

@@ -433,7 +433,7 @@ function goBack(): void {
 
 .sheet__title {
   padding: 0 16px 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -469,14 +469,14 @@ function goBack(): void {
 
 .suppliers__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .suppliers__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .suppliers__main {
@@ -510,7 +510,7 @@ function goBack(): void {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .suppliers__tabs {
@@ -577,7 +577,7 @@ function goBack(): void {
 }
 
 .supplier__name {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -590,14 +590,14 @@ function goBack(): void {
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .supplier__contact {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -605,13 +605,13 @@ function goBack(): void {
 
 .supplier__phone {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .supplier__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .suppliers__empty {
@@ -638,7 +638,7 @@ function goBack(): void {
 
 .suppliers__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -663,7 +663,7 @@ function goBack(): void {
 }
 
 .sheet__title {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   margin-bottom: 14px;
 }

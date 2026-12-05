@@ -112,7 +112,7 @@ const current = computed(() => feedbackState.current);
 
 .app-alert__title {
   margin: 16px 0 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.35;
   color: var(--md-on-surface);
@@ -121,14 +121,14 @@ const current = computed(() => feedbackState.current);
 
 /* A whole sentence reads as a message, not as a headline. */
 .app-alert__title--long {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.45;
 }
 
 .app-alert__amount {
   margin: 6px 0 0;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.4px;
@@ -137,7 +137,7 @@ const current = computed(() => feedbackState.current);
 
 .app-alert__message {
   margin: 10px 0 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--md-on-surface-variant);
   text-wrap: pretty;
@@ -145,7 +145,7 @@ const current = computed(() => feedbackState.current);
 
 .app-alert__meta {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--md-on-surface-variant);
   word-break: break-all;
 }

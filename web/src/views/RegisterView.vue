@@ -547,7 +547,7 @@ function onScanError(message: string): void {
   background: #fff7ed;
   border-bottom: 1px solid #fed7aa;
   color: #b45309;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .register__body {
@@ -570,7 +570,7 @@ function onScanError(message: string): void {
   border-radius: 999px;
   background: var(--cobra-surface);
   color: var(--cobra-text);
-  font-size: 14px;
+  font-size: 0.875rem;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -622,7 +622,7 @@ function onScanError(message: string): void {
 
 .card__noimg {
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .card__badge {
@@ -671,7 +671,7 @@ function onScanError(message: string): void {
   padding: 32px 0;
   text-align: center;
   color: var(--cobra-text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .cartline {
@@ -695,7 +695,7 @@ function onScanError(message: string): void {
 }
 
 .cartline__price {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
 }
 
@@ -718,7 +718,7 @@ function onScanError(message: string): void {
 }
 
 .cartpanel__total strong {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--cobra-primary);
 }
 
@@ -740,7 +740,7 @@ function onScanError(message: string): void {
 }
 
 .cartbar__count {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
 }
 </style>
@@ -774,15 +774,15 @@ function onScanError(message: string): void {
 
 .register__appbar-title h1 {
   margin: 0;
-  font-size: 20px;
-  line-height: 24px;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
   font-weight: 500;
   color: var(--md-on-surface);
 }
 
 .register__appbar-title span {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -809,7 +809,7 @@ function onScanError(message: string): void {
   border-radius: var(--md-shape-md);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .register__search {
@@ -838,7 +838,7 @@ function onScanError(message: string): void {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .register__search-input::placeholder {
@@ -874,7 +874,7 @@ function onScanError(message: string): void {
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -961,8 +961,8 @@ function onScanError(message: string): void {
   border-radius: var(--md-shape-xs);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 9px;
-  line-height: 12px;
+  font-size: 0.5625rem;
+  line-height: 0.75rem;
   font-weight: 600;
 }
 
@@ -981,8 +981,8 @@ function onScanError(message: string): void {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 600;
   text-align: left;
   white-space: normal;
@@ -1007,8 +1007,8 @@ function onScanError(message: string): void {
   min-width: 0;
   margin: 0;
   color: var(--md-primary);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1104,14 +1104,14 @@ function onScanError(message: string): void {
 
 .cartbar__count {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .cartbar__total {
   color: var(--md-on-surface);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 600;
 }
 
@@ -1139,7 +1139,7 @@ function onScanError(message: string): void {
   gap: 8px;
   padding: 18px 20px 12px;
   border-bottom: 1px solid var(--md-outline-variant);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 
@@ -1152,7 +1152,7 @@ function onScanError(message: string): void {
   border-radius: var(--md-shape-full);
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1185,7 +1185,7 @@ function onScanError(message: string): void {
 
 .cartpanel__total strong {
   color: var(--md-primary);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .productinfo {
@@ -1253,8 +1253,8 @@ function onScanError(message: string): void {
 
 .productinfo__eyebrow {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1263,15 +1263,15 @@ function onScanError(message: string): void {
 .productinfo__title {
   margin: 2px 0 4px;
   color: var(--md-on-surface);
-  font-size: 26px;
-  line-height: 32px;
+  font-size: 1.625rem;
+  line-height: 2rem;
   font-weight: 600;
 }
 
 .productinfo__price {
   color: var(--md-primary);
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
   font-weight: 700;
 }
 
@@ -1283,7 +1283,7 @@ function onScanError(message: string): void {
   border-radius: var(--md-shape-full);
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1314,14 +1314,14 @@ function onScanError(message: string): void {
 
 .productinfo__spec-label {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .productinfo__spec-value {
   color: var(--md-on-surface);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -1376,19 +1376,19 @@ function onScanError(message: string): void {
   }
 
   .register__appbar h1 {
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.2;
   }
 
   .register__appbar-title .register__cashier-name {
     margin-left: auto;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
   .register__appbar-title .register__cashier-account {
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
   }
 
   .register__offline {
@@ -1472,13 +1472,13 @@ function onScanError(message: string): void {
 
   .card__name {
     min-height: 38px;
-    font-size: 14px;
-    line-height: 19px;
+    font-size: 0.875rem;
+    line-height: 1.1875rem;
   }
 
   .card__price {
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
   }
 
   .card__add {

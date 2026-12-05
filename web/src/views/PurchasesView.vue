@@ -884,13 +884,13 @@ function goBack(): void {
 
 .sheet__title {
   padding: 0 16px 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .sheet__hint {
   padding: 0 16px 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -923,7 +923,7 @@ function goBack(): void {
 
 .draft__empty {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -955,7 +955,7 @@ function goBack(): void {
 
 .draft__amount {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
   text-align: right;
 }
@@ -1004,14 +1004,14 @@ function goBack(): void {
 
 .purchases__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .purchases__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .purchases__main {
@@ -1116,7 +1116,7 @@ function goBack(): void {
 }
 
 .purchase__no {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
@@ -1124,7 +1124,7 @@ function goBack(): void {
 .purchase__status {
   padding: 1px 7px;
   border-radius: var(--md-shape-full);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -1151,7 +1151,7 @@ function goBack(): void {
 
 .purchase__supplier {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1159,19 +1159,19 @@ function goBack(): void {
 
 .purchase__time {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .purchase__total {
   flex: 0 0 auto;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .purchase__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .purchases__empty {
@@ -1198,7 +1198,7 @@ function goBack(): void {
 
 .purchases__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 

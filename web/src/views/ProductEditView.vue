@@ -402,7 +402,7 @@ async function onDelete(): Promise<void> {
 <style scoped>
 .nav-action {
   color: var(--cobra-primary);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .uploader {
@@ -412,13 +412,13 @@ async function onDelete(): Promise<void> {
 .uploader__label {
   margin-bottom: 8px;
   color: var(--cobra-text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .uploader__hint {
   margin-top: 8px;
   color: var(--cobra-text-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .actions {
@@ -453,14 +453,14 @@ async function onDelete(): Promise<void> {
 
 .pedit__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .pedit__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .pedit__main {
@@ -508,14 +508,14 @@ async function onDelete(): Promise<void> {
 }
 
 .pedit__media-title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
 .pedit__media-support {
   margin-top: 2px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .pedit__media-body :deep(.van-uploader) {
@@ -532,7 +532,7 @@ async function onDelete(): Promise<void> {
 
 .pedit__section-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 500;
 }
 
@@ -561,7 +561,7 @@ async function onDelete(): Promise<void> {
 .pedit__select-arrow {
   flex: 0 0 auto;
   color: var(--md-on-surface-variant);
-  font-size: 22px;
+  font-size: 1.375rem;
   pointer-events: none;
 }
 
@@ -585,13 +585,13 @@ async function onDelete(): Promise<void> {
 
 .pedit__switch-title {
   color: var(--md-on-surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .pedit__switch-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .pedit__actions {

@@ -651,7 +651,7 @@ function goBack(): void {
 }
 
 .inventory__worth {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
 }
 
@@ -665,13 +665,13 @@ function goBack(): void {
 
 .sheet__title {
   padding: 0 16px 12px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .sheet__hint {
   padding: 0 16px 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -702,7 +702,7 @@ function goBack(): void {
 }
 
 .log__balance {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cobra-text-muted);
 }
 </style>
@@ -734,14 +734,14 @@ function goBack(): void {
 
 .inventory__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .inventory__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .inventory__main {
@@ -775,7 +775,7 @@ function goBack(): void {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .inventory__summary {
@@ -787,7 +787,7 @@ function goBack(): void {
 }
 
 .inventory__summary-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -797,8 +797,8 @@ function goBack(): void {
 .inventory__summary-value {
   display: block;
   margin-top: 2px;
-  font-size: 28px;
-  line-height: 34px;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
   font-weight: 600;
 }
 
@@ -810,8 +810,8 @@ function goBack(): void {
 
 .inventory__stat-value {
   display: block;
-  font-size: 20px;
-  line-height: 24px;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
   font-weight: 600;
 }
 
@@ -820,7 +820,7 @@ function goBack(): void {
 }
 
 .inventory__stat-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.4px;
   opacity: 0.75;
@@ -898,7 +898,7 @@ function goBack(): void {
 }
 
 .inventory__name {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -911,14 +911,14 @@ function goBack(): void {
   border-radius: var(--md-shape-full);
   background: var(--md-error);
   color: var(--md-on-error);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .inventory__meta {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -926,7 +926,7 @@ function goBack(): void {
 
 .inventory__worth {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .inventory__card--low .inventory__meta,
@@ -943,14 +943,14 @@ function goBack(): void {
 }
 
 .inventory__stock {
-  font-size: 22px;
-  line-height: 26px;
+  font-size: 1.375rem;
+  line-height: 1.625rem;
   font-weight: 600;
 }
 
 .inventory__unit {
   color: var(--md-on-surface-variant);
-  font-size: 10px;
+  font-size: 0.625rem;
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
@@ -958,7 +958,7 @@ function goBack(): void {
 .inventory__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .inventory-sheet__head {
@@ -989,7 +989,7 @@ function goBack(): void {
 
 .inventory-sheet__identity h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 600;
   white-space: nowrap;
@@ -1000,7 +1000,7 @@ function goBack(): void {
 .inventory-sheet__identity p {
   margin: 3px 0 0;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .inventory-sheet__close {
@@ -1046,7 +1046,7 @@ function goBack(): void {
   background: var(--md-surface-container);
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -1084,7 +1084,7 @@ function goBack(): void {
 .inventory-sheet__action-chevron {
   flex: 0 0 auto;
   color: var(--md-on-surface-variant);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .inventory-sheet__cancel {
@@ -1115,7 +1115,7 @@ function goBack(): void {
 
 .inventory__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -1138,14 +1138,14 @@ function goBack(): void {
 }
 
 .sheet__title {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 
 .sheet__subtitle {
   margin: 2px 0 16px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .sheet__field {
@@ -1220,13 +1220,13 @@ function goBack(): void {
 }
 
 .log__title {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
 .log__meta {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .log__value {
@@ -1246,7 +1246,7 @@ function goBack(): void {
 .log__balance {
   display: block;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .sheet__empty {

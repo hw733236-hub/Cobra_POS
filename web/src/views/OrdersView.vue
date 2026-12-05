@@ -446,7 +446,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .nav-action {
   color: var(--cobra-text-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .nav-action--on {
@@ -477,14 +477,14 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .filter__title {
   margin-bottom: 16px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
 
 .filter__label {
   margin: 12px 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cobra-text-muted);
 }
 
@@ -548,14 +548,14 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .orders__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .orders__appbar-title span {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--md-on-surface-variant);
 }
 
@@ -591,7 +591,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   min-height: 56px;
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -673,8 +673,8 @@ function triggerDownload(blob: Blob, filename: string): void {
   min-width: 0;
   flex: 0 1 auto;
   color: var(--md-on-surface);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: 1rem;
+  line-height: 1.375rem;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -689,7 +689,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   border-radius: var(--md-shape-xs);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -702,8 +702,8 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .order__meta {
   color: var(--md-on-surface-variant);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -721,7 +721,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 .order__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .orders__empty {
@@ -748,7 +748,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .orders__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -772,7 +772,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 .filter__title {
   margin-bottom: 20px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
   text-align: left;
 }
@@ -780,7 +780,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 .filter__label {
   margin: 16px 0 10px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .filter__chips {
@@ -825,7 +825,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 .orders :deep(.van-list__loading) {
   padding: 16px 0 8px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .orders :deep(.van-pull-refresh) {
@@ -864,7 +864,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   }
 
   .orders__appbar h1 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .orders__tabs {
@@ -883,7 +883,7 @@ function triggerDownload(blob: Blob, filename: string): void {
     width: auto;
     min-height: 40px;
     padding: 0 20px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .orders__list {
@@ -920,7 +920,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   }
 
   .order__no {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .order__tag {
@@ -945,7 +945,7 @@ function triggerDownload(blob: Blob, filename: string): void {
   .order__amount {
     display: block;
     text-align: right;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -966,18 +966,18 @@ function triggerDownload(blob: Blob, filename: string): void {
 
   .filter__title {
     margin-bottom: 12px;
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 
   .filter__label {
     margin: 14px 0 8px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .filter__chips .m3-chip {
     height: 32px;
     padding: 0 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .filter__actions {
@@ -986,7 +986,7 @@ function triggerDownload(blob: Blob, filename: string): void {
 
   .filter__actions .m3-btn {
     min-height: 40px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 </style>

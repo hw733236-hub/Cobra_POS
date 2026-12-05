@@ -507,16 +507,16 @@ async function signOut(): Promise<void> {
 
 .settings__appbar h1 {
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
   font-weight: 500;
 }
 
 .settings__appbar span {
   display: block;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .settings__avatar {
@@ -573,7 +573,7 @@ async function signOut(): Promise<void> {
 }
 
 .settings__store-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -581,8 +581,8 @@ async function signOut(): Promise<void> {
 }
 
 .settings__store-name {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -590,7 +590,7 @@ async function signOut(): Promise<void> {
 }
 
 .settings__store-address {
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
   white-space: nowrap;
   overflow: hidden;
@@ -600,7 +600,7 @@ async function signOut(): Promise<void> {
 .settings__chevron {
   flex: 0 0 auto;
   color: currentColor;
-  font-size: 20px;
+  font-size: 1.25rem;
   opacity: 0.7;
 }
 
@@ -652,13 +652,13 @@ async function signOut(): Promise<void> {
 }
 
 .settings__sync-title {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .settings__sync-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .settings__sync-actions {
@@ -679,7 +679,7 @@ async function signOut(): Promise<void> {
 .settings__section-head h2 {
   margin: 0;
   color: var(--md-on-surface);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -757,13 +757,13 @@ async function signOut(): Promise<void> {
 }
 
 .settings__row-title {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .settings__row-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -772,7 +772,7 @@ async function signOut(): Promise<void> {
 .settings__row-value {
   flex: 0 0 auto;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .settings__about {
@@ -782,7 +782,7 @@ async function signOut(): Promise<void> {
   gap: 6px;
   margin-top: 24px;
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .settings__about .md-icon {

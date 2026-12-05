@@ -328,14 +328,14 @@ async function onDelete(category: CategoryDto): Promise<void> {
 .categories__appbar-title h1 {
   margin: 0;
   color: var(--md-on-surface);
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: 500;
 }
 
 .categories__appbar-title span {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .categories__main {
@@ -356,7 +356,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 }
 
 .categories__hero-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -365,14 +365,14 @@ async function onDelete(category: CategoryDto): Promise<void> {
 
 .categories__hero-value {
   margin-top: 2px;
-  font-size: 34px;
-  line-height: 40px;
+  font-size: 2.125rem;
+  line-height: 2.5rem;
   font-weight: 600;
 }
 
 .categories__hero-meta {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
   opacity: 0.8;
 }
 
@@ -454,7 +454,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
   min-width: 0;
   overflow: hidden;
   color: var(--md-on-surface);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -466,7 +466,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
   border-radius: var(--md-shape-full);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -478,7 +478,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 
 .category-card__meta {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .category-card__delete {
@@ -517,7 +517,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 
 .categories__empty h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -554,7 +554,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
 
 .categories__denied h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 500;
 }
 
@@ -579,14 +579,14 @@ async function onDelete(category: CategoryDto): Promise<void> {
 }
 
 .category-sheet__title {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 500;
 }
 
 .category-sheet__subtitle {
   margin: 2px 0 14px;
   color: var(--md-on-surface-variant);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .category-sheet__field {
@@ -613,13 +613,13 @@ async function onDelete(category: CategoryDto): Promise<void> {
 }
 
 .category-sheet__toggle-title {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
 .category-sheet__toggle-support {
   color: var(--md-on-surface-variant);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .category-sheet__actions {

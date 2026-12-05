@@ -148,7 +148,7 @@ async function onSignOut(): Promise<void> {
 }
 
 .password__avatar {
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: 0.4px;
 }
 
@@ -175,15 +175,15 @@ async function onSignOut(): Promise<void> {
 
 .password__intro-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--md-on-primary-container);
 }
 
 .password__intro-text {
   margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
   color: var(--md-on-primary-container);
   opacity: 0.86;
 }
@@ -202,7 +202,7 @@ async function onSignOut(): Promise<void> {
 .password__error {
   margin: 6px 4px 0;
   color: var(--md-error);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .password__actions {
