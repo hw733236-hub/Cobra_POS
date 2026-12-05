@@ -251,8 +251,18 @@ function onScanError(message: string): void {
 <template>
   <div class="page register page--tabbed">
     <header class="register__appbar">
-      <div class="register__appbar-title">
+      <div class="register__appbar-brand">
+        <img
+          class="register__logo"
+          src="/brand/cobra-logo.png"
+          alt=""
+          width="32"
+          height="32"
+          decoding="async"
+        />
         <h1>Cobra POS</h1>
+      </div>
+      <div class="register__appbar-meta">
         <span class="register__cashier-name">{{
           auth.displayName || 'Cashier'
         }}</span>
@@ -758,40 +768,63 @@ function onScanError(message: string): void {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 64px;
   padding: 8px 12px;
   background: var(--md-surface);
 }
 
-.register__appbar-title {
-  flex: 1;
+.register__appbar-brand {
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
-.register__appbar-title h1 {
+.register__logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.register__appbar-brand h1 {
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 1.25rem;
   line-height: 1.5rem;
   font-weight: 500;
   color: var(--md-on-surface);
 }
 
-.register__appbar-title span {
+/* 收银员姓名与工号贴在页头右侧，两行右对齐 */
+.register__appbar-meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  max-width: 48%;
+}
+
+.register__appbar-meta span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--md-on-surface-variant);
 }
 
-/* 收银台顶部显示当前登录者：姓名一行，工号一行 */
 .register__cashier-name {
-  color: var(--md-on-surface) !important;
+  color: var(--md-on-surface);
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .register__cashier-account {
@@ -1367,11 +1400,10 @@ function onScanError(message: string): void {
     background: var(--md-surface);
   }
 
-  .register__appbar-title {
-    flex-direction: row;
-    align-items: baseline;
+  .register__appbar-brand {
+    flex: none;
+    align-items: center;
     gap: 10px;
-    width: 100%;
   }
 
   .register__appbar h1 {
@@ -1379,13 +1411,20 @@ function onScanError(message: string): void {
     line-height: 1.2;
   }
 
-  .register__appbar-title .register__cashier-name {
+  .register__appbar-meta {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
     margin-left: auto;
+    max-width: none;
+  }
+
+  .register__appbar-meta .register__cashier-name {
     font-size: 0.875rem;
     line-height: 1.25rem;
   }
 
-  .register__appbar-title .register__cashier-account {
+  .register__appbar-meta .register__cashier-account {
     font-size: 0.8125rem;
     line-height: 1.25rem;
   }
