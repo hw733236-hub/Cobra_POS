@@ -19,7 +19,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* M3 colour roles — light. */
   --md-primary: #3556c9;
@@ -134,44 +134,46 @@
   --van-switch-background: var(--md-surface-container-highest);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --md-primary: #b8c3ff;
-    --md-on-primary: #08214f;
-    --md-primary-container: #24419a;
-    --md-on-primary-container: #dce1ff;
-    --md-secondary: #c3c5dd;
-    --md-on-secondary: #2c2f42;
-    --md-secondary-container: #424659;
-    --md-on-secondary-container: #dfe1f9;
-    --md-tertiary: #80d4da;
-    --md-on-tertiary: #00363a;
-    --md-tertiary-container: #004f53;
-    --md-on-tertiary-container: #9cf1f7;
-    --md-error: #ffb4ab;
-    --md-on-error: #690005;
-    --md-error-container: #93000a;
-    --md-on-error-container: #ffdad6;
+/* Dark tokens apply through `data-theme` on <html> (set by the theme store),
+   so the Settings switch can override the system preference. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
 
-    --md-surface: #121318;
-    --md-surface-dim: #121318;
-    --md-surface-bright: #38393f;
-    --md-surface-container-lowest: #0d0e13;
-    --md-surface-container-low: #1a1b20;
-    --md-surface-container: #1e1f25;
-    --md-surface-container-high: #292a2f;
-    --md-surface-container-highest: #34343a;
-    --md-on-surface: #e4e1e9;
-    --md-on-surface-variant: #c6c5d0;
-    --md-outline: #90909a;
-    --md-outline-variant: #46464f;
-    --md-inverse-surface: #e4e1e9;
-    --md-inverse-on-surface: #303038;
+  --md-primary: #b8c3ff;
+  --md-on-primary: #08214f;
+  --md-primary-container: #24419a;
+  --md-on-primary-container: #dce1ff;
+  --md-secondary: #c3c5dd;
+  --md-on-secondary: #2c2f42;
+  --md-secondary-container: #424659;
+  --md-on-secondary-container: #dfe1f9;
+  --md-tertiary: #80d4da;
+  --md-on-tertiary: #00363a;
+  --md-tertiary-container: #004f53;
+  --md-on-tertiary-container: #9cf1f7;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
 
-    --cobra-primary-dark: #8fa4ff;
-    --cobra-nav-shadow: 0 8px 24px rgb(0 0 0 / 48%);
-    --van-warning-color: #ffb95c;
-  }
+  --md-surface: #121318;
+  --md-surface-dim: #121318;
+  --md-surface-bright: #38393f;
+  --md-surface-container-lowest: #0d0e13;
+  --md-surface-container-low: #1a1b20;
+  --md-surface-container: #1e1f25;
+  --md-surface-container-high: #292a2f;
+  --md-surface-container-highest: #34343a;
+  --md-on-surface: #e4e1e9;
+  --md-on-surface-variant: #c6c5d0;
+  --md-outline: #90909a;
+  --md-outline-variant: #46464f;
+  --md-inverse-surface: #e4e1e9;
+  --md-inverse-on-surface: #303038;
+
+  --cobra-primary-dark: #8fa4ff;
+  --cobra-nav-shadow: 0 8px 24px rgb(0 0 0 / 48%);
+  --van-warning-color: #ffb95c;
 }
 
 *,

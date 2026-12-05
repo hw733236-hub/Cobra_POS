@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { usePrinterStore } from '@/stores/printer';
+import { useThemeStore } from '@/stores/theme';
 import { refundWindowLabel } from '@/utils/refund';
 
 const OFFLINE_KEY = 'cobra_offline_mode';
@@ -18,6 +19,7 @@ const auth = useAuthStore();
 const cart = useCartStore();
 const offline = useOfflineStore();
 const printer = usePrinterStore();
+const theme = useThemeStore();
 
 const offlineMode = ref(false);
 const storeName = ref('');
@@ -28,6 +30,22 @@ const version = '0.0.1';
 const printReceipt = computed({
   get: () => printer.autoPrintEnabled,
   set: (value: boolean) => printer.setAutoPrint(value),
+});
+
+// Dark mode toggle: the switch reflects the effective theme, and turning it on
+// or off stores an explicit choice instead of following the system.
+const darkMode = computed({
+  get: () => theme.isDark,
+  set: (value: boolean) => theme.toggle(value),
+});
+
+const darkModeSupport = computed(() => {
+  if (theme.mode === 'system') {
+    return `Following system theme · currently ${theme.isDark ? 'dark' : 'light'}`;
+  }
+  return theme.isDark
+    ? 'On · saved on this device'
+    : 'Off · saved on this device';
 });
 
 const canInventory = computed(() => auth.can('inventory'));
@@ -273,14 +291,16 @@ async function signOut(): Promise<void> {
           </div>
 
           <div class="settings__row settings__row--static">
-            <span class="settings__row-icon md-icon">palette</span>
+            <span class="settings__row-icon md-icon">dark_mode</span>
             <span class="settings__row-body">
-              <span class="settings__row-title">Appearance</span>
-              <span class="settings__row-support"
-                >Material 3 · follows system theme</span
-              >
+              <span class="settings__row-title">Dark mode</span>
+              <span class="settings__row-support">{{ darkModeSupport }}</span>
             </span>
-            <span class="settings__row-value">System</span>
+            <van-switch
+              v-model="darkMode"
+              size="22"
+              aria-label="Dark mode"
+            />
           </div>
         </div>
       </section>
