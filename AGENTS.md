@@ -150,6 +150,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **H5 触摸尺寸与字号（按 apple-design 审查）**：`RegisterView` 商品卡 `.card__add` 由 22×22 改为 28×28 圆（图标 16→18px），新增 `::after { inset: -8px }` 把有效命中区扩到 44×44，并补 `:active` 0.92 缩放与弹簧过渡；`.card__name` 12px/16 → 13px/18（`min-height` 32→36），`.card__price` 12px/16 → 13px/18；POS 搜索框 `.register__search-input` 15→16px（iOS 聚焦自动缩放阈值）、商品详情 `.productinfo__spec-label` 11px/14 → 12px/16。`ProductsView` 搜索框 15→16px、移动端 `.product__stock` 11→12px。`global.css` 移动端 `.m3-navbar__item` 标签 11→12px。桌面端媒体查询内的字号与按钮尺寸未改动。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
+
 - **订单筛选浮层桌面收窄**：`OrdersView` 的 `van-popup` 加 `class="orders-filter-popup"`，新增非 scoped `<style>` 块（沿用 `RegisterView` 的 `.productinfo-popup` 写法）在 ≥1024px 下 `max-width: 420px` 居中，不再铺满窗口底部；桌面媒体查询内同步压缩内部节奏：标题 22→18px、`margin-bottom` 20→12、handle 上移、label 12px、chips 36→32px、操作区 `margin-top` 28→16、按钮 40px。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
 
 - **商品页桌面改用 POS 卡片网格**：`ProductsView` 桌面媒体查询内 `.products__list` 由列表行改为 `repeat(auto-fill, minmax(180px, 1fr))` 网格 + 16px 间距，`.product` 改为纵向卡片（`--md-surface-container-low` 底、`--md-shape-lg` 圆角、`overflow: hidden`、hover 阴影），`.product__thumb` 改为 `width: 100%` + `aspect-ratio: 1/1` 方图（圆角归零），`.product__name` 改为 14px/19px 两行截断，`.product__trailing` 改为一行两端对齐，价格用 `--md-primary` 主色 + 等宽数字，隐藏 `.product__chevron`；搜索框 / chips / 列表外边距统一 24px，移动端列表行样式完全不变。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
