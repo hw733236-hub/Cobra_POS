@@ -57,9 +57,18 @@
         <p v-if="errors.password" class="signin__error">{{ errors.password }}</p>
 
         <label class="signin__remember">
-          <input v-model="remember" type="checkbox" class="signin__checkbox" />
-          <span>Keep me signed in</span>
+          <input
+            v-model="remember"
+            type="checkbox"
+            class="signin__checkbox"
+            @change="onRememberChange"
+          />
+          <span>Remember me</span>
         </label>
+        <p class="signin__remember-hint">
+          Saves your staff ID on this device. Your password is never saved — you
+          enter it every time.
+        </p>
 
         <button
           type="submit"
@@ -91,18 +100,31 @@ import { HttpError } from '@/api/http';
 import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useOfflineStore } from '@/stores/offline';
+import {
+  clearRememberedAccount,
+  loadRememberedAccount,
+  saveRememberedAccount,
+} from '@/utils/rememberedAccount';
 
 const auth = useAuthStore();
 const offline = useOfflineStore();
 const router = useRouter();
 const route = useRoute();
 
-const account = ref('');
+const rememberedAccount = loadRememberedAccount();
+const account = ref(rememberedAccount);
 const password = ref('');
+// 「Remember me」= 记住工号 + 保持登录态；密码始终需要重新输入
 const remember = ref(true);
 const loading = ref(false);
 const showPassword = ref(false);
 const errors = reactive({ account: '', password: '' });
+
+function onRememberChange(): void {
+  if (!remember.value) {
+    clearRememberedAccount();
+  }
+}
 
 async function onSubmit(): Promise<void> {
   errors.account = '';
@@ -128,6 +150,12 @@ async function submit(takeOver: boolean): Promise<void> {
       remember.value,
       takeOver,
     );
+    if (remember.value) {
+      saveRememberedAccount(account.value);
+    } else {
+      clearRememberedAccount();
+    }
+    password.value = '';
     void offline.syncNow();
     showSuccessToast('Signed in');
     if (user.mustChangePassword) {
@@ -278,11 +306,18 @@ function onForgot(): void {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin: 8px 4px 16px;
+  margin: 8px 4px 2px;
   color: var(--md-on-surface);
   font-size: 0.875rem;
   line-height: 1.25rem;
   cursor: pointer;
+}
+
+.signin__remember-hint {
+  margin: 0 4px 20px 34px;
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .signin__checkbox {
