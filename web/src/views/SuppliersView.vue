@@ -256,7 +256,7 @@ function goBack(): void {
     </main>
 
     <van-popup v-model:show="showActions" position="bottom" round>
-      <div class="m3-action-sheet">
+      <div class="m3-action-sheet" v-sheet-drag="() => (showActions = false)">
         <span class="m3-action-sheet__handle" />
         <div class="m3-action-sheet__head">
           <span class="md-icon m3-action-sheet__icon">local_shipping</span>
@@ -308,7 +308,7 @@ function goBack(): void {
     </van-popup>
 
     <van-popup v-model:show="showForm" position="bottom" round>
-      <div class="sheet">
+      <div class="sheet" v-sheet-drag="() => (showForm = false)">
         <span class="sheet__handle" />
         <div class="sheet__title">
           {{ editingId === null ? 'New supplier' : 'Edit supplier' }}

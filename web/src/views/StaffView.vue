@@ -424,7 +424,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     </div>
 
     <van-popup v-model:show="showAdd" position="bottom" round>
-      <div class="add">
+      <div class="add" v-sheet-drag="() => (showAdd = false)">
         <span class="add__handle" />
         <div class="add__title">{{ sheetTitle }}</div>
         <p class="md-support add__support">{{ sheetSupport }}</p>
@@ -541,7 +541,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
     </van-popup>
 
     <van-popup v-model:show="showActions" position="bottom" round>
-      <div class="m3-action-sheet">
+      <div class="m3-action-sheet" v-sheet-drag="() => (showActions = false)">
         <span class="m3-action-sheet__handle" />
         <div class="m3-action-sheet__head">
           <span class="md-icon m3-action-sheet__icon">badge</span>

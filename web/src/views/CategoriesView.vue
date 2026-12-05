@@ -231,7 +231,7 @@ async function onDelete(category: CategoryDto): Promise<void> {
     </div>
 
     <van-popup v-model:show="showForm" position="bottom" round>
-      <div class="category-sheet">
+      <div class="category-sheet" v-sheet-drag="() => (showForm = false)">
         <span class="category-sheet__handle" />
         <div class="category-sheet__title">{{ formTitle }}</div>
         <div class="category-sheet__subtitle">

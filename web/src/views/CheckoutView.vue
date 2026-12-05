@@ -418,7 +418,7 @@ function generateClientOrderNo(): string {
     </div>
 
     <van-popup v-model:show="showCashPopup" position="bottom" round>
-      <div class="popup">
+      <div class="popup" v-sheet-drag="() => (showCashPopup = false)">
         <span class="popup__handle" />
         <div class="popup__title">Cash payment</div>
         <div class="popup__amount-card">
@@ -466,7 +466,7 @@ function generateClientOrderNo(): string {
     </van-popup>
 
     <van-popup v-model:show="showQrPopup" position="bottom" round>
-      <div class="popup">
+      <div class="popup" v-sheet-drag="() => (showQrPopup = false)">
         <span class="popup__handle" />
         <div class="popup__title">{{ channelLabel(selectedChannel) }} payment</div>
         <div class="popup__qr">

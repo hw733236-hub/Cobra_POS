@@ -386,7 +386,7 @@ function goBack(): void {
 
     <!-- Row actions -->
     <van-popup v-model:show="showActions" position="bottom" round>
-      <div class="sheet inventory-sheet">
+      <div class="sheet inventory-sheet" v-sheet-drag="() => (showActions = false)">
         <span class="sheet__handle" />
         <div class="inventory-sheet__head">
           <span class="md-icon inventory-sheet__product-icon">inventory_2</span>
@@ -435,7 +435,7 @@ function goBack(): void {
 
     <!-- Stock in -->
     <van-popup v-model:show="showIn" position="bottom" round>
-      <div class="sheet">
+      <div class="sheet" v-sheet-drag="() => (showIn = false)">
         <span class="sheet__handle" />
         <div class="sheet__title">Stock in</div>
         <div class="sheet__subtitle">{{ selected?.name }}</div>
@@ -489,7 +489,7 @@ function goBack(): void {
 
     <!-- Stock out -->
     <van-popup v-model:show="showOut" position="bottom" round>
-      <div class="sheet">
+      <div class="sheet" v-sheet-drag="() => (showOut = false)">
         <span class="sheet__handle" />
         <div class="sheet__title">Stock out</div>
         <div class="sheet__subtitle">
@@ -530,7 +530,7 @@ function goBack(): void {
 
     <!-- Stock check -->
     <van-popup v-model:show="showCheck" position="bottom" round>
-      <div class="sheet">
+      <div class="sheet" v-sheet-drag="() => (showCheck = false)">
         <span class="sheet__handle" />
         <div class="sheet__title">Stock check</div>
         <div class="sheet__subtitle">
@@ -574,9 +574,8 @@ function goBack(): void {
       v-model:show="showLogs"
       position="bottom"
       round
-      :style="{ maxHeight: '80%' }"
-    >
-      <div class="sheet sheet--logs">
+      :style="{ maxHeight: '80%' }">
+      <div class="sheet sheet--logs" v-sheet-drag="() => (showLogs = false)">
         <span class="sheet__handle" />
         <div class="sheet__title">Stock logs</div>
         <div class="sheet__subtitle">{{ selected?.name }}</div>

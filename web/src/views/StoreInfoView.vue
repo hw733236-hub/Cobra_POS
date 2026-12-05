@@ -198,7 +198,7 @@ async function copyAddress(): Promise<void> {
     </div>
 
     <van-popup v-model:show="showEdit" position="bottom" round>
-      <div class="edit">
+      <div class="edit" v-sheet-drag="() => (showEdit = false)">
         <span class="edit__handle" />
         <div class="edit__title">Edit store information</div>
 

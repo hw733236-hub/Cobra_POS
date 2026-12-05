@@ -447,9 +447,8 @@ function onScanError(message: string): void {
       v-model:show="showProductInfo"
       class="productinfo-popup"
       position="bottom"
-      round
-    >
-      <div v-if="selectedProduct" class="productinfo">
+      round>
+      <div v-if="selectedProduct" class="productinfo" v-sheet-drag="() => (showProductInfo = false)">
         <span class="productinfo__handle" />
         <div class="productinfo__hero">
           <img

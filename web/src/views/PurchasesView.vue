@@ -187,6 +187,22 @@ const saving = ref(false);
 const showNewSupplierPicker = ref(false);
 const showProductPicker = ref(false);
 const productKeyword = ref('');
+/** True while a picker was opened from the draft sheet and the draft should come back. */
+const returnToDraft = ref(false);
+
+function openSupplierPicker(): void {
+  returnToDraft.value = true;
+  showNew.value = false;
+  showNewSupplierPicker.value = true;
+}
+
+function onChildSheetClosed(): void {
+  if (!returnToDraft.value) {
+    return;
+  }
+  returnToDraft.value = false;
+  showNew.value = true;
+}
 const products = ref<ProductDto[]>([]);
 const productLoading = ref(false);
 
@@ -224,6 +240,8 @@ function selectNewSupplier(id: number): void {
 }
 
 async function openProductPicker(): Promise<void> {
+  returnToDraft.value = true;
+  showNew.value = false;
   showProductPicker.value = true;
   productKeyword.value = '';
   await searchProducts();
@@ -578,7 +596,7 @@ function goBack(): void {
 
     <!-- Supplier filter -->
     <van-popup v-model:show="showFilterSupplier" position="bottom" round>
-      <div class="sheet sheet--list">
+      <div class="sheet sheet--list" v-sheet-drag="() => (showFilterSupplier = false)">
         <div class="sheet__title">Filter by supplier</div>
         <van-cell
           title="All suppliers"
@@ -601,9 +619,8 @@ function goBack(): void {
       v-model:show="showDetail"
       position="bottom"
       round
-      :style="{ maxHeight: '88%' }"
-    >
-      <div class="sheet">
+      :style="{ maxHeight: '88%' }">
+      <div class="sheet" v-sheet-drag="() => (showDetail = false)">
         <div class="sheet__title">
           {{ detail?.no }}
           <van-tag
@@ -659,9 +676,8 @@ function goBack(): void {
       v-model:show="showNew"
       position="bottom"
       round
-      :style="{ maxHeight: '92%' }"
-    >
-      <div class="sheet">
+      :style="{ maxHeight: '92%' }">
+      <div class="sheet" v-sheet-drag="() => (showNew = false)">
         <div class="sheet__title">New purchase order</div>
         <van-cell-group inset>
           <van-field
@@ -670,7 +686,7 @@ function goBack(): void {
             is-link
             label="Supplier"
             placeholder="Select supplier"
-            @click="showNewSupplierPicker = true"
+            @click="openSupplierPicker"
           />
         </van-cell-group>
 
@@ -742,8 +758,8 @@ function goBack(): void {
     </van-popup>
 
     <!-- New purchase supplier picker -->
-    <van-popup v-model:show="showNewSupplierPicker" position="bottom" round>
-      <div class="sheet sheet--list">
+    <van-popup v-model:show="showNewSupplierPicker" position="bottom" round @closed="onChildSheetClosed">
+      <div class="sheet sheet--list" v-sheet-drag="() => (showNewSupplierPicker = false)">
         <div class="sheet__title">Select supplier</div>
         <van-empty v-if="activeSuppliers.length === 0" description="No active suppliers" />
         <van-cell
@@ -762,9 +778,8 @@ function goBack(): void {
       v-model:show="showProductPicker"
       position="bottom"
       round
-      :style="{ maxHeight: '85%' }"
-    >
-      <div class="sheet sheet--list">
+      :style="{ maxHeight: '85%' }" @closed="onChildSheetClosed">
+      <div class="sheet sheet--list" v-sheet-drag="() => (showProductPicker = false)">
         <div class="sheet__title">Add product</div>
         <van-search
           v-model="productKeyword"
@@ -788,7 +803,7 @@ function goBack(): void {
 
     <!-- Receive -->
     <van-popup v-model:show="showReceive" position="bottom" round>
-      <div class="sheet">
+      <div class="sheet" v-sheet-drag="() => (showReceive = false)">
         <div class="sheet__title">Receive goods</div>
         <div class="sheet__hint">
           Quantities default to the remaining amount. Adjust for partial delivery.

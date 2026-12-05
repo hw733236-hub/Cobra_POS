@@ -615,7 +615,7 @@ function formatDateTime(iso: string): string {
     <van-empty v-else description="Order not found" />
 
     <van-popup v-model:show="showRefund" position="bottom" round>
-      <div class="refund">
+      <div class="refund" v-sheet-drag="() => (showRefund = false)">
         <span class="refund__handle" />
         <div class="refund__title">Refund order</div>
         <div class="refund__amount">

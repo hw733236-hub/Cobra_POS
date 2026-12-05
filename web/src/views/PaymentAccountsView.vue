@@ -218,7 +218,7 @@ async function onSave(): Promise<void> {
     </main>
 
     <van-popup v-model:show="showEdit" position="bottom" round>
-      <div class="edit">
+      <div class="edit" v-sheet-drag="() => (showEdit = false)">
         <span class="edit__handle" />
         <div class="edit__title">
           {{ editing ? CHANNEL_LABELS[editing] : '' }} account

@@ -365,7 +365,7 @@ function triggerDownload(blob: Blob, filename: string): void {
     </div>
 
     <van-popup v-model:show="showFilter" class="orders-filter-popup" position="bottom" round>
-      <div class="filter">
+      <div class="filter" v-sheet-drag="() => (showFilter = false)">
         <span class="filter__handle" />
         <div class="filter__title">Filter orders</div>
 

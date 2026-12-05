@@ -588,7 +588,7 @@ onMounted(() => {
     </div>
 
     <van-popup v-model:show="showExpense" position="bottom" round>
-      <div class="expense">
+      <div class="expense" v-sheet-drag="() => (showExpense = false)">
         <span class="expense__handle" />
         <div class="expense__title">Add expense</div>
         <label class="m3-field expense__field">

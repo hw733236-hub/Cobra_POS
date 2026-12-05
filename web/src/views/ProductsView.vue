@@ -256,9 +256,8 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
       v-model:show="showCategoryManager"
       position="bottom"
       round
-      :style="{ maxHeight: '80%' }"
-    >
-      <div class="cat-mgr">
+      :style="{ maxHeight: '80%' }">
+      <div class="cat-mgr" v-sheet-drag="() => (showCategoryManager = false)">
         <span class="cat-mgr__handle" />
         <div class="cat-mgr__title">Manage categories</div>
 

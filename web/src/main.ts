@@ -6,6 +6,7 @@ import 'vant/lib/index.css';
 
 import App from './App.vue';
 import router from './router';
+import { vSheetDrag } from './directives/sheetDrag';
 import { useOfflineStore } from './stores/offline';
 import { usePrinterStore } from './stores/printer';
 import './styles/global.css';
@@ -19,6 +20,9 @@ Locale.use('en-US', enUS);
 app.use(pinia);
 app.use(router);
 app.use(Vant);
+
+// 底部弹层支持从标题区下拽关闭
+app.directive('sheet-drag', vSheetDrag);
 
 // 启动即恢复离线队列并在有网时尝试补传
 useOfflineStore(pinia).init();
