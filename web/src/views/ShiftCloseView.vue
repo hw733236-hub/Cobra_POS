@@ -81,6 +81,11 @@ function goBack(): void {
   router.back();
 }
 
+/** 跳订单页核对缺凭证的订单 */
+function reviewOrders(): void {
+  void router.push('/orders');
+}
+
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
   const pad = (v: number) => v.toString().padStart(2, '0');
@@ -115,10 +120,14 @@ async function onConfirmClose(): Promise<void> {
   }
 
   try {
+    const proofNote =
+      summary.value.missingProofCount > 0
+        ? ` ${summary.value.missingProofCount} order(s) still have no payment proof.`
+        : '';
     await showConfirmDialog({
       title: 'Confirm shift close',
       message:
-        'Closing the shift ends the current session and returns to sign in. Continue?',
+        `Closing the shift ends the current session and returns to sign in.${proofNote} Continue?`,
     });
   } catch {
     return;
@@ -214,9 +223,39 @@ async function onConfirmClose(): Promise<void> {
             </span>
           </div>
           <div class="shift-close__row shift-close__row--total">
-            <span>Total collected</span>
+            <span>Collected</span>
+            <span>{{ formatMoney(summary.grossFen ?? 0) }}</span>
+          </div>
+          <div class="shift-close__row shift-close__row--total">
+            <span>Total (collected − refund)</span>
             <span>{{ formatMoney(summary.totalFen) }}</span>
           </div>
+        </div>
+      </section>
+
+      <section
+        v-if="summary.missingProofCount > 0"
+        class="shift-close__section"
+      >
+        <div class="shift-close__proof" role="alert">
+          <span class="md-icon">receipt_long</span>
+          <div class="shift-close__proof-body">
+            <span class="shift-close__proof-title">
+              {{ summary.missingProofCount }} order(s) without payment proof
+            </span>
+            <span class="shift-close__proof-support">
+              {{ formatMoney(summary.missingProofFen) }} on Kpay / Wave /
+              Trusty. Confirm the transfers on those apps before closing the
+              shift.
+            </span>
+          </div>
+          <button
+            type="button"
+            class="m3-btn m3-btn--text m3-btn--small"
+            @click="reviewOrders"
+          >
+            Review
+          </button>
         </div>
       </section>
 
@@ -497,6 +536,46 @@ async function onConfirmClose(): Promise<void> {
 .shift-close__count-head .m3-chip {
   height: 36px;
   cursor: pointer;
+}
+
+.shift-close__proof {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 20px;
+  background: var(--md-error-container);
+  color: var(--md-on-error-container);
+}
+
+.shift-close__proof > .md-icon {
+  flex: 0 0 auto;
+  font-size: 22px;
+}
+
+.shift-close__proof-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shift-close__proof-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.shift-close__proof-support {
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  opacity: 0.9;
+}
+
+.shift-close__proof .m3-btn {
+  flex: 0 0 auto;
+  align-self: center;
+  color: inherit;
 }
 
 .shift-close__field {

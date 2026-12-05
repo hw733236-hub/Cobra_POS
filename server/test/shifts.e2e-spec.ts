@@ -351,9 +351,45 @@ describe('Shifts / shift close (e2e)', () => {
     expect(summary.cashFen).toBe(PRICE_FEN * 5);
     expect(summary.refundFen).toBe(PRICE_FEN * 4);
     expect(summary.cashRefundFen).toBe(PRICE_FEN * 3);
-    expect(summary.totalFen).toBe(PRICE_FEN * 5);
+    expect(summary.grossFen).toBe(PRICE_FEN * 5);
+    // PRD 4.20：合计 = 收款合计 − 退款合计
+    expect(summary.totalFen).toBe(PRICE_FEN);
     expect(summary.orderCount).toBe(3);
     expect(summary.expectedCashFen).toBe(PRICE_FEN * 2);
+  });
+
+  it('三方渠道缺凭证订单单独提示待人工确认', async () => {
+    const kpayOrder = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 1 }],
+        payChannel: 'kpay',
+      })
+      .expect(201);
+    createdOrderIds.push(kpayOrder.body.data.id);
+
+    const withProof = await request(server)
+      .post('/api/orders')
+      .set(auth(staffToken))
+      .send({
+        clientOrderNo: randomUUID(),
+        items: [{ productId, qty: 1 }],
+        payChannel: 'kpay',
+        proofUrl: '/uploads/e2e-proof.png',
+      })
+      .expect(201);
+    createdOrderIds.push(withProof.body.data.id);
+
+    const current = await request(server)
+      .get('/api/shifts/current')
+      .set(auth(staffToken))
+      .expect(200);
+
+    const summary = current.body.data;
+    expect(summary.missingProofCount).toBe(1);
+    expect(summary.missingProofFen).toBe(PRICE_FEN);
   });
 
   it('非本人班次拒绝操作', async () => {

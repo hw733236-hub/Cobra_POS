@@ -10,10 +10,16 @@ export interface ShiftSummaryDto {
   trustyFen: number;
   refundFen: number;
   cashRefundFen: number;
+  /** 收款合计（未扣退款） */
+  grossFen: number;
+  /** 合计 = 收款合计 − 退款合计（PRD 4.20） */
   totalFen: number;
   orderCount: number;
   /** 系统应收现金 = 现金收款 − 现金退款 */
   expectedCashFen: number;
+  /** 三方渠道缺凭证、待人工确认的订单笔数 */
+  missingProofCount: number;
+  missingProofFen: number;
 }
 
 export interface ShiftDto {

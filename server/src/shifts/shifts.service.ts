@@ -87,9 +87,11 @@ export class ShiftsService {
    * 按收款渠道汇总当前班次：全部订单收款与笔数、退款明细与合计。
    * 班次收款按订单原收款计算，退款按退款路径计算；只有现金退款抵减
    * `expectedCashFen`，银行退款只计入退款总额。
+   * `totalFen` 按 PRD 4.20 口径为「收款合计 − 退款合计」，`grossFen` 保留毛收款；
+   * 三方渠道缺收款凭证的订单单独统计，供交班时人工确认（PRD 4.20）。
    */
   private async buildSummary(shift: Shift) {
-    const [grouped, refundGrouped] = await Promise.all([
+    const [grouped, refundGrouped, missingProof] = await Promise.all([
       this.prisma.order.groupBy({
         by: ['payChannel'],
         where: { shiftId: shift.id },
@@ -100,6 +102,15 @@ export class ShiftsService {
         by: ['method'],
         where: { order: { shiftId: shift.id } },
         _sum: { amountFen: true },
+      }),
+      this.prisma.order.aggregate({
+        where: {
+          shiftId: shift.id,
+          payChannel: { not: PayChannel.cash },
+          proofUrl: null,
+        },
+        _count: { _all: true },
+        _sum: { payableFen: true },
       }),
     ]);
 
@@ -125,6 +136,12 @@ export class ShiftsService {
       }
     }
 
+    const grossFen =
+      byChannel.cash +
+      byChannel.kpay +
+      byChannel.wave +
+      byChannel.trusty;
+
     return {
       shiftId: shift.id,
       startedAt: shift.startedAt,
@@ -135,13 +152,14 @@ export class ShiftsService {
       trustyFen: byChannel.trusty,
       refundFen,
       cashRefundFen,
-      totalFen:
-        byChannel.cash +
-        byChannel.kpay +
-        byChannel.wave +
-        byChannel.trusty,
+      grossFen,
+      // PRD 4.20：合计 = 收款合计 − 退款合计
+      totalFen: grossFen - refundFen,
       orderCount,
       expectedCashFen: byChannel.cash - cashRefundFen,
+      /** 三方渠道缺收款凭证、需人工确认的订单 */
+      missingProofCount: missingProof._count._all,
+      missingProofFen: missingProof._sum.payableFen ?? 0,
     };
   }
 }
