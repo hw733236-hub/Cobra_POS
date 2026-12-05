@@ -798,8 +798,22 @@ async function signOut(): Promise<void> {
     padding: 10px 24px;
   }
 
+  /* 桌面端分区并排，铺满工作区，不再是一条窄列 */
   .settings__main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    align-items: start;
+    column-gap: 16px;
     padding: 12px 24px 24px;
+  }
+
+  .settings__store,
+  .settings__about {
+    grid-column: 1 / -1;
+  }
+
+  .settings__section {
+    margin-top: 0;
   }
 
   .settings__store {

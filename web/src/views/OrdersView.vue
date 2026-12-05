@@ -338,12 +338,15 @@ function triggerDownload(blob: Blob, filename: string): void {
                   }}</span
                 >
               </span>
-              <span class="order__meta"
-                >{{ formatOrderTime(order.createdAt) }} ·
-                {{ formatMoney(order.payableFen) }} ·
-                {{ CHANNEL_LABELS[order.payChannel] }}</span
-              >
+              <span class="order__meta">
+                <span>{{ formatOrderTime(order.createdAt) }}</span>
+                <span>{{ formatMoney(order.payableFen) }}</span>
+                <span>{{ CHANNEL_LABELS[order.payChannel] }}</span>
+              </span>
             </span>
+            <span class="order__amount">{{
+              formatMoney(order.payableFen)
+            }}</span>
             <span class="md-icon order__chevron">chevron_right</span>
           </button>
         </div>
@@ -699,6 +702,15 @@ function triggerDownload(blob: Blob, filename: string): void {
   text-overflow: ellipsis;
 }
 
+/* 移动端保持原来的一行「时间 · 金额 · 渠道」 */
+.order__meta > span + span::before {
+  content: ' · ';
+}
+
+.order__amount {
+  display: none;
+}
+
 .order__chevron {
   flex: 0 0 auto;
   color: var(--md-outline);
@@ -814,28 +826,112 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 @media (min-width: 1024px) {
+  /* 桌面端按 POS 收银后台排布：一行工具栏 + 满宽的紧凑订单行 */
   .orders {
-    padding-bottom: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 16px;
+    padding: 0 24px 32px;
   }
 
   .orders__appbar {
-    padding: 8px 24px;
-  }
-
-  .orders__list {
-    margin: 0 24px;
-  }
-
-  .orders__export {
-    padding: 16px 24px 12px;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 64px;
+    padding: 0;
   }
 
   .orders__tabs {
-    padding: 0 16px;
+    grid-column: 2;
+    grid-row: 1;
+    height: 64px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .orders__export {
+    grid-column: 3;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .orders__export-btn {
+    width: auto;
+    min-height: 40px;
+    padding: 0 20px;
+    font-size: 14px;
+  }
+
+  .orders :deep(.van-pull-refresh),
+  .orders__empty {
+    grid-column: 1 / -1;
+  }
+
+  .orders__list {
+    margin: 0;
+    gap: 0;
+    border-top: 1px solid var(--md-outline-variant);
   }
 
   .order {
-    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 180px 32px;
+    column-gap: 16px;
+    min-height: 64px;
+    padding: 10px 8px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--md-outline-variant);
+    background: transparent;
+  }
+
+  .order:hover {
+    background: var(--md-surface-container-low);
+  }
+
+  .order__icon {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  .order__body {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .order__no {
+    font-size: 14px;
+  }
+
+  .order__tag {
+    margin-left: 0;
+  }
+
+  .order__meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .order__meta > span + span::before {
+    content: none;
+  }
+
+  /* 金额单独成列，渠道留在行内 */
+  .order__meta > span:nth-child(2) {
+    display: none;
+  }
+
+  .order__amount {
+    display: block;
+    text-align: right;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }
 </style>
