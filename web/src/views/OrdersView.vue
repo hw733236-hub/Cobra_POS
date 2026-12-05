@@ -364,7 +364,7 @@ function triggerDownload(blob: Blob, filename: string): void {
       <p class="md-support">Sales from this period will appear here.</p>
     </div>
 
-    <van-popup v-model:show="showFilter" position="bottom" round>
+    <van-popup v-model:show="showFilter" class="orders-filter-popup" position="bottom" round>
       <div class="filter">
         <span class="filter__handle" />
         <div class="filter__title">Filter orders</div>
@@ -953,6 +953,51 @@ function triggerDownload(blob: Blob, filename: string): void {
 
   .orders__empty {
     padding-top: 48px;
+  }
+
+  /* 桌面端筛选浮层改为窄栏紧凑卡片，不再铺满窗口底部 */
+  .filter {
+    padding: 0 20px 20px;
+  }
+
+  .filter__handle {
+    margin: 6px auto 10px;
+  }
+
+  .filter__title {
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+
+  .filter__label {
+    margin: 14px 0 8px;
+    font-size: 12px;
+  }
+
+  .filter__chips .m3-chip {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .filter__actions {
+    margin-top: 16px;
+  }
+
+  .filter__actions .m3-btn {
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
+</style>
+
+<style>
+@media (min-width: 1024px) {
+  .orders-filter-popup {
+    right: 0;
+    max-width: 420px;
+    margin-right: auto;
+    margin-left: auto;
   }
 }
 </style>
