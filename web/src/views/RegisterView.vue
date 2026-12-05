@@ -1333,7 +1333,15 @@ function onScanError(message: string): void {
 }
 
 @media (min-width: 1024px) {
+  /* 桌面端内容宽度与顶部导航（1180px）对齐，搜索框对齐中间商品列 */
   .register {
+    --reg-pad: 24px;
+    --reg-gap: 20px;
+    --reg-cats: 200px;
+    --reg-cart: 360px;
+    width: calc(100% - 48px);
+    max-width: 1180px;
+    margin: 0 auto;
     height: 100vh;
     padding-bottom: 0;
     overflow: hidden;
@@ -1342,25 +1350,31 @@ function onScanError(message: string): void {
   .register__appbar {
     position: static;
     top: auto;
-    padding: 8px 24px;
+    padding: 8px var(--reg-pad);
     background: var(--md-surface);
   }
 
+  .register__offline {
+    margin-left: var(--reg-pad);
+    margin-right: var(--reg-pad);
+  }
+
   .register__search {
-    margin: 4px 24px 12px;
-    max-width: 560px;
+    margin: 4px calc(var(--reg-pad) + var(--reg-cart) + var(--reg-gap)) 12px
+      calc(var(--reg-pad) + var(--reg-cats) + var(--reg-gap));
+    max-width: none;
   }
 
   .register__body {
     flex: 1;
     min-height: 0;
     flex-direction: row;
-    gap: 20px;
-    padding: 0 24px 24px;
+    gap: var(--reg-gap);
+    padding: 0 var(--reg-pad) 24px;
   }
 
   .cats {
-    flex: 0 0 200px;
+    flex: 0 0 var(--reg-cats);
     height: 100%;
     flex-direction: column;
     gap: 4px;
@@ -1440,8 +1454,8 @@ function onScanError(message: string): void {
   .cartpanel {
     display: flex;
     flex-direction: column;
-    flex: 0 0 360px;
-    max-width: 360px;
+    flex: 0 0 var(--reg-cart);
+    max-width: var(--reg-cart);
     overflow: hidden;
   }
 

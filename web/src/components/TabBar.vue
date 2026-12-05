@@ -30,7 +30,13 @@ function go(path: string) {
   <!-- Desktop: fixed top navigation. -->
   <nav class="topnav">
     <div class="topnav__brand">
-      <span class="md-icon">point_of_sale</span>
+      <img
+        class="topnav__logo"
+        src="/brand/cobra-logo.png"
+        alt="Cobra POS"
+        width="28"
+        height="28"
+      />
       <span>Cobra POS</span>
     </div>
     <div class="topnav__links">
@@ -108,6 +114,13 @@ function go(path: string) {
 
   .topnav__brand .md-icon {
     font-size: 24px;
+  }
+
+  .topnav__logo {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    object-fit: contain;
   }
 
   .topnav__links {
