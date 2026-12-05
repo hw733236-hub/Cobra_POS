@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showToast } from 'vant';
-import { showDialog, showFailToast } from '@/utils/feedback';
+import { showDialog, showConfirmDialog, showFailToast } from '@/utils/feedback';
 
 import type { CategoryDto } from '@/api/categories';
 import { getCatalog } from '@/api/catalog';
@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
+import { heldTimeLabel } from '@/utils/held';
 import { formatMoney } from '@/utils/money';
 import {
   isProductSoldOut,
@@ -35,6 +36,7 @@ const loading = ref(false);
 const keyword = ref('');
 const activeCategory = ref<number | null>(null);
 const showScanner = ref(false);
+const showHeld = ref(false);
 const showProductInfo = ref(false);
 const selectedProduct = ref<ProductDto | null>(null);
 
@@ -239,6 +241,43 @@ function goCheckout(): void {
   void router.push('/checkout');
 }
 
+/** 挂单：把当前购物车暂存，收银台可以立刻服务下一位顾客 */
+function onHoldSale(): void {
+  const held = cart.holdSale();
+  if (!held) {
+    showToast('Cart is empty');
+    return;
+  }
+  showToast(`Sale held · ${held.count} item(s)`);
+}
+
+function openHeld(): void {
+  showHeld.value = true;
+}
+
+function onResumeHeld(id: string): void {
+  const held = cart.resumeHeld(id);
+  if (!held) {
+    return;
+  }
+  showHeld.value = false;
+  showToast(`Resumed · ${held.count} item(s)`);
+}
+
+async function onDiscardHeld(id: string): Promise<void> {
+  try {
+    await showConfirmDialog({
+      title: 'Delete held sale?',
+      message: 'The held items will be removed from this terminal.',
+      confirmButtonText: 'Delete',
+      danger: true,
+    });
+  } catch {
+    return;
+  }
+  cart.discardHeld(id);
+}
+
 function onScanError(message: string): void {
   void showDialog({
     title: 'Camera unavailable',
@@ -299,6 +338,21 @@ function onScanError(message: string): void {
         <span class="md-icon">qr_code_scanner</span>
       </button>
     </div>
+
+    <button
+      v-if="cart.heldCount > 0"
+      type="button"
+      class="register__held-bar"
+      @click="openHeld"
+    >
+      <span class="md-icon md-icon--sm">pause_circle</span>
+      <span class="register__held-text">
+        {{ cart.heldCount }} held sale<template v-if="cart.heldCount > 1"
+          >s</template
+        >
+      </span>
+      <span class="md-icon md-icon--sm">chevron_right</span>
+    </button>
 
     <div class="register__body">
       <nav class="cats m3-tabs" aria-label="Product categories">
@@ -384,7 +438,17 @@ function onScanError(message: string): void {
       <aside class="cartpanel">
         <div class="cartpanel__head">
           <span>Cart</span>
-          <span class="cartpanel__count">{{ cart.count }}</span>
+          <div class="cartpanel__head-actions">
+            <button
+              v-if="cart.heldCount > 0"
+              type="button"
+              class="m3-chip cartpanel__held"
+              @click="openHeld"
+            >
+              Held · {{ cart.heldCount }}
+            </button>
+            <span class="cartpanel__count">{{ cart.count }}</span>
+          </div>
         </div>
         <div class="cartpanel__body">
           <div
@@ -417,14 +481,24 @@ function onScanError(message: string): void {
             <span>Total</span>
             <strong>{{ formatMoney(cart.subtotalFen) }}</strong>
           </div>
-          <button
-            type="button"
-            class="m3-btn m3-btn--filled m3-btn--block"
-            :disabled="cart.count === 0"
-            @click="goCheckout"
-          >
-            Checkout
-          </button>
+          <div class="cartpanel__actions">
+            <button
+              type="button"
+              class="m3-btn m3-btn--outlined"
+              :disabled="cart.count === 0"
+              @click="onHoldSale"
+            >
+              Hold
+            </button>
+            <button
+              type="button"
+              class="m3-btn m3-btn--filled"
+              :disabled="cart.count === 0"
+              @click="goCheckout"
+            >
+              Checkout
+            </button>
+          </div>
         </div>
       </aside>
     </div>
@@ -446,12 +520,79 @@ function onScanError(message: string): void {
       </button>
       <button
         type="button"
+        class="m3-icon-btn cartbar__hold"
+        aria-label="Hold sale"
+        @click="onHoldSale"
+      >
+        <span class="md-icon">pause_circle</span>
+      </button>
+      <button
+        type="button"
         class="m3-btn m3-btn--filled cartbar__checkout"
         @click="goCheckout"
       >
         Checkout
       </button>
     </div>
+
+    <van-popup
+      v-model:show="showHeld"
+      position="bottom"
+      round
+      class="held-popup"
+    >
+      <div v-sheet-drag="() => (showHeld = false)" class="held">
+        <span class="held__handle" />
+        <div class="held__head">
+          <h2>Held sales</h2>
+          <button
+            type="button"
+            class="m3-icon-btn"
+            aria-label="Close held sales"
+            @click="showHeld = false"
+          >
+            <span class="md-icon">close</span>
+          </button>
+        </div>
+        <p class="md-support held__support">
+          Saved on this terminal. Resuming puts the items back in the cart.
+        </p>
+        <div v-if="cart.heldCount === 0" class="held__empty">
+          <span class="md-icon">pause_circle</span>
+          <span>No held sales</span>
+        </div>
+        <ul v-else class="held__list">
+          <li v-for="held in cart.heldSorted" :key="held.id" class="held__item">
+            <div class="held__info">
+              <span class="held__time">{{ heldTimeLabel(held.heldAt) }}</span>
+              <span class="held__meta">
+                {{ held.count }} item(s) · {{ formatMoney(held.totalFen) }}
+              </span>
+              <span class="held__names">
+                {{ held.items.map((item) => item.name).join(', ') }}
+              </span>
+            </div>
+            <div class="held__actions">
+              <button
+                type="button"
+                class="m3-btn m3-btn--tonal held__btn"
+                @click="onResumeHeld(held.id)"
+              >
+                Resume
+              </button>
+              <button
+                type="button"
+                class="m3-icon-btn held__delete"
+                aria-label="Delete held sale"
+                @click="onDiscardHeld(held.id)"
+              >
+                <span class="md-icon md-icon--sm">delete</span>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </van-popup>
 
     <van-popup
       v-model:show="showProductInfo"
@@ -1220,6 +1361,173 @@ function onScanError(message: string): void {
   font-size: 1.375rem;
 }
 
+.cartpanel__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cartpanel__held {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.75rem;
+}
+
+.cartpanel__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cartpanel__actions .m3-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+}
+
+/* 挂单入口（移动端在购物车条的上方/条内） */
+.register__held-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  min-height: 44px;
+  margin: 0 16px 8px;
+  padding: 0 14px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-full);
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.register__held-text {
+  flex: 1;
+  text-align: left;
+}
+
+.cartbar__hold {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  color: var(--md-on-surface-variant);
+}
+
+/* 挂单列表弹层 */
+.held {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  padding-bottom: calc(12px + var(--cobra-safe-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--md-surface-container-low);
+}
+
+.held__handle {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 6px;
+  border-radius: 999px;
+  background: var(--md-outline-variant);
+}
+
+.held__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px 0 20px;
+}
+
+.held__head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.held__support {
+  margin: 4px 20px 10px;
+  color: var(--md-on-surface-variant);
+}
+
+.held__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 0 40px;
+  color: var(--md-on-surface-variant);
+}
+
+.held__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 12px 8px;
+  list-style: none;
+}
+
+.held__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+
+.held__item + .held__item {
+  margin-top: 8px;
+}
+
+.held__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.held__time {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.held__meta {
+  font-size: 0.75rem;
+  color: var(--md-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.held__names {
+  font-size: 0.75rem;
+  color: var(--md-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.held__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.held__btn {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.held__delete {
+  width: 40px;
+  height: 40px;
+  color: var(--md-error);
+}
+
 .productinfo {
   display: flex;
   flex-direction: column;
@@ -1377,6 +1685,9 @@ function onScanError(message: string): void {
 
 @media (min-width: 1024px) {
   /* 桌面端按柜台 POS 排布：页头 + 搜索 + 分类栏 + 商品区 + 常驻购物车 */
+  .register__held-bar {
+    display: none;
+  }
   .register {
     --reg-pad: 24px;
     --reg-gap: 16px;

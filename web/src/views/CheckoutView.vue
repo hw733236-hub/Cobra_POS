@@ -112,9 +112,11 @@ function methodIcon(channel: PayChannel): string {
 }
 
 function onHold(): void {
-  // The cart lives in the Pinia store, so returning to the register keeps the
-  // sale intact and the cashier can resume it from the cart bar.
-  showSuccessToast('Cart held — finish it from the register');
+  // Park the sale on the terminal so the cashier can serve the next customer.
+  const held = cart.holdSale();
+  if (held) {
+    showSuccessToast(`Sale held · ${held.count} item(s)`);
+  }
   goBack();
 }
 
