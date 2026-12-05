@@ -1031,7 +1031,7 @@ function onScanError(message: string): void {
 }
 
 .grid {
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 16px 16px 12px;
 }
@@ -1631,7 +1631,7 @@ function onScanError(message: string): void {
 
 @media (min-width: 600px) {
   .grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
