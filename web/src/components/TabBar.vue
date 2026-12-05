@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+
+withDefaults(defineProps<{ mobileNav?: boolean }>(), { mobileNav: true });
 
 const route = useRoute();
 const router = useRouter();
+const auth = useAuthStore();
 
 const tabs = [
   { label: 'POS', to: '/register', icon: 'point_of_sale' },
@@ -19,6 +23,12 @@ const active = computed(() => {
   return match ? match.to : '/register';
 });
 
+const initials = computed(() => {
+  const name = auth.displayName || 'Cashier';
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((part) => part.charAt(0).toUpperCase()).join('');
+});
+
 function go(path: string) {
   if (route.path !== path) {
     void router.push(path);
@@ -27,40 +37,50 @@ function go(path: string) {
 </script>
 
 <template>
-  <!-- Desktop: fixed top navigation. -->
-  <nav class="topnav">
-    <div class="topnav__brand">
+  <!-- Desktop: fixed side navigation, the way a counter POS is laid out. -->
+  <nav class="sidebar" aria-label="Primary">
+    <div class="sidebar__brand">
       <img
-        class="topnav__logo"
+        class="sidebar__logo"
         src="/brand/cobra-logo.png"
-        alt="Cobra POS"
-        width="28"
-        height="28"
+        alt=""
+        width="32"
+        height="32"
       />
-      <span>Cobra POS</span>
+      <span class="sidebar__brand-text">
+        <span class="sidebar__name">Cobra POS</span>
+        <span class="sidebar__store">
+          <span class="md-icon md-icon--sm">storefront</span>
+          Main store
+        </span>
+      </span>
     </div>
-    <div class="topnav__links">
+
+    <div class="sidebar__nav">
       <button
         v-for="tab in tabs"
         :key="tab.to"
         type="button"
-        class="topnav__link"
-        :class="{ 'topnav__link--on': active === tab.to }"
+        class="sidebar__link"
+        :class="{ 'sidebar__link--on': active === tab.to }"
         @click="go(tab.to)"
       >
-        <span class="md-icon md-icon--sm">{{ tab.icon }}</span>
-        {{ tab.label }}
+        <span class="md-icon">{{ tab.icon }}</span>
+        <span class="sidebar__label">{{ tab.label }}</span>
       </button>
     </div>
-    <span class="topnav__spacer" />
-    <div class="topnav__store">
-      <span class="md-icon md-icon--sm">storefront</span>
-      Main store
+
+    <div class="sidebar__foot">
+      <span class="sidebar__avatar">{{ initials }}</span>
+      <span class="sidebar__who">
+        <span class="sidebar__cashier">{{ auth.displayName || 'Cashier' }}</span>
+        <span class="sidebar__account">{{ auth.profile?.account || '—' }}</span>
+      </span>
     </div>
   </nav>
 
   <!-- Mobile: M3 navigation bar. -->
-  <nav class="m3-navbar tabbar" aria-label="Primary">
+  <nav v-if="mobileNav" class="m3-navbar tabbar" aria-label="Primary">
     <button
       v-for="tab in tabs"
       :key="tab.to"
@@ -78,97 +98,158 @@ function go(path: string) {
 </template>
 
 <style scoped>
-.topnav {
+.sidebar {
   display: none;
 }
 
 @media (min-width: 1024px) {
-  .topnav {
+  .sidebar {
     position: fixed;
-    top: 12px;
+    top: 0;
     left: 0;
-    right: 0;
+    bottom: 0;
     z-index: 30;
     display: flex;
+    flex-direction: column;
+    width: 240px;
+    padding: 16px 12px;
+    background: var(--md-surface-container-low);
+    border-right: 1px solid var(--md-outline-variant);
+  }
+
+  .sidebar__brand {
+    display: flex;
     align-items: center;
-    gap: 16px;
-    width: calc(100% - 48px);
-    max-width: 1180px;
-    height: 64px;
-    margin: 0 auto;
-    padding: 0 20px;
-    background: var(--md-surface-container);
-    border: 1px solid var(--md-outline-variant);
-    border-radius: 50px;
-    box-shadow: var(--cobra-nav-shadow);
+    gap: 10px;
+    height: 48px;
+    padding: 0 8px;
+    margin-bottom: 20px;
   }
 
-  .topnav__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--md-primary);
-  }
-
-  .topnav__brand .md-icon {
-    font-size: 24px;
-  }
-
-  .topnav__logo {
-    width: 28px;
-    height: 28px;
+  .sidebar__logo {
+    width: 32px;
+    height: 32px;
     flex: none;
     object-fit: contain;
   }
 
-  .topnav__links {
+  .sidebar__brand-text {
     display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .sidebar__name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--md-on-surface);
+  }
+
+  .sidebar__store {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--md-on-surface-variant);
+  }
+
+  .sidebar__store .md-icon {
+    font-size: 14px;
+  }
+
+  .sidebar__nav {
+    display: flex;
+    flex-direction: column;
     gap: 4px;
   }
 
-  .topnav__link {
-    display: inline-flex;
+  .sidebar__link {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 16px;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
     border: none;
-    border-radius: var(--md-shape-full);
+    border-radius: 12px;
     background: transparent;
     color: var(--md-on-surface-variant);
     font-family: inherit;
     font-size: 14px;
     font-weight: 500;
+    text-align: left;
     cursor: pointer;
-    transition: background-color var(--md-duration-short) var(--md-ease-standard);
+    transition:
+      background-color var(--md-duration-short) var(--md-ease-standard),
+      color var(--md-duration-short) var(--md-ease-standard);
   }
 
-  .topnav__link:hover {
+  .sidebar__link:hover {
     background: var(--md-surface-container-high);
     color: var(--md-on-surface);
   }
 
-  .topnav__link--on {
+  .sidebar__link--on {
     background: var(--md-secondary-container);
     color: var(--md-on-secondary-container);
     font-weight: 600;
   }
 
-  .topnav__spacer {
-    flex: 1;
+  .sidebar__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .topnav__store {
+  .sidebar__foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding: 12px 8px 4px;
+    border-top: 1px solid var(--md-outline-variant);
+  }
+
+  .sidebar__avatar {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    color: var(--md-on-surface-variant);
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: var(--md-shape-full);
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
     font-size: 13px;
+    font-weight: 600;
   }
 
-  /* The bottom navigation is replaced by the top navigation on desktop. */
+  .sidebar__who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .sidebar__cashier {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--md-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar__account {
+    font-family: var(--cobra-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--md-on-surface-variant);
+  }
+
+  /* The bottom navigation is replaced by the side navigation on desktop. */
   .tabbar {
     display: none;
   }

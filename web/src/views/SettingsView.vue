@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router';
 import { showConfirmDialog } from '@/utils/feedback';
 
 import { getStore } from '@/api/store';
-import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
@@ -474,7 +473,6 @@ async function signOut(): Promise<void> {
       </div>
     </main>
 
-    <TabBar />
   </div>
 </template>
 
@@ -535,7 +533,6 @@ async function signOut(): Promise<void> {
 
 .settings__main {
   width: 100%;
-  max-width: 1024px;
   margin: 0 auto;
   padding: 4px 12px 24px;
 }

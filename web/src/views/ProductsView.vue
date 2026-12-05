@@ -11,7 +11,6 @@ import {
   updateCategory,
 } from '@/api/categories';
 import { listProducts, type ProductDto } from '@/api/products';
-import TabBar from '@/components/TabBar.vue';
 import { useAuthStore } from '@/stores/auth';
 import { formatMoney } from '@/utils/money';
 
@@ -345,7 +344,6 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
       </div>
     </van-popup>
 
-    <TabBar />
   </div>
 </template>
 
@@ -816,7 +814,6 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   .products__chips,
   .products__list {
     width: calc(100% - 48px);
-    max-width: 976px;
     margin-left: auto;
     margin-right: auto;
   }

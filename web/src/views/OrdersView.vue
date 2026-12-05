@@ -10,7 +10,6 @@ import {
   type OrderQuery,
 } from '@/api/orders';
 import type { PayChannel } from '@/api/payment-accounts';
-import TabBar from '@/components/TabBar.vue';
 import { formatMoney } from '@/utils/money';
 
 type RangeTab = 'today' | 'week' | 'all';
@@ -427,7 +426,6 @@ function triggerDownload(blob: Blob, filename: string): void {
       @confirm="onCalendarConfirm"
     />
 
-    <TabBar />
   </div>
 </template>
 

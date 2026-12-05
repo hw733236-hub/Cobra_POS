@@ -9,7 +9,6 @@ import { getCatalog } from '@/api/catalog';
 import { getProductByBarcode, type ProductDto } from '@/api/products';
 import { startShift } from '@/api/shifts';
 import BarcodeScanner from '@/components/BarcodeScanner.vue';
-import TabBar from '@/components/TabBar.vue';
 import {
   readCatalogSnapshot,
   saveCatalogSnapshot,
@@ -528,7 +527,6 @@ function onScanError(message: string): void {
       @error="onScanError"
     />
 
-    <TabBar />
   </div>
 </template>
 
@@ -1333,34 +1331,61 @@ function onScanError(message: string): void {
 }
 
 @media (min-width: 1024px) {
-  /* 桌面端内容宽度与顶部导航（1180px）对齐，搜索框对齐中间商品列 */
+  /* 桌面端按柜台 POS 排布：页头 + 搜索 + 分类栏 + 商品区 + 常驻购物车 */
   .register {
     --reg-pad: 24px;
-    --reg-gap: 20px;
-    --reg-cats: 200px;
+    --reg-gap: 16px;
+    --reg-cats: 208px;
     --reg-cart: 360px;
-    width: calc(100% - 48px);
-    max-width: 1180px;
-    margin: 0 auto;
+    width: 100%;
     height: 100vh;
     padding-bottom: 0;
+    background: var(--md-surface);
     overflow: hidden;
   }
 
   .register__appbar {
     position: static;
     top: auto;
-    padding: 8px var(--reg-pad);
+    flex: none;
+    height: 64px;
+    padding: 0 var(--reg-pad);
+    border-bottom: 1px solid var(--md-outline-variant);
     background: var(--md-surface);
   }
 
+  .register__appbar-title {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .register__appbar h1 {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .register__appbar-title .register__cashier-name {
+    margin-left: auto;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .register__appbar-title .register__cashier-account {
+    font-size: 13px;
+    line-height: 20px;
+  }
+
   .register__offline {
-    margin-left: var(--reg-pad);
-    margin-right: var(--reg-pad);
+    flex: none;
+    margin: 0 var(--reg-pad);
   }
 
   .register__search {
-    margin: 4px calc(var(--reg-pad) + var(--reg-cart) + var(--reg-gap)) 12px
+    flex: none;
+    height: 52px;
+    margin: 12px calc(var(--reg-pad) + var(--reg-cart) + var(--reg-gap)) 12px
       calc(var(--reg-pad) + var(--reg-cats) + var(--reg-gap));
     max-width: none;
   }
@@ -1370,7 +1395,7 @@ function onScanError(message: string): void {
     min-height: 0;
     flex-direction: row;
     gap: var(--reg-gap);
-    padding: 0 var(--reg-pad) 24px;
+    padding: 0 var(--reg-pad) var(--reg-pad);
   }
 
   .cats {
@@ -1416,7 +1441,7 @@ function onScanError(message: string): void {
   }
 
   .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
     padding: 0;
   }

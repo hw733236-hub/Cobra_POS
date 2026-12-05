@@ -1207,6 +1207,11 @@ body {
 
 /* Desktop / responsive web: same code base adapts to large screens. */
 @media (min-width: 1024px) {
+  :root {
+    /* Width of the fixed side rail rendered by TabBar on desktop. */
+    --shell-side: 240px;
+  }
+
   body {
     font-size: 15px;
   }
@@ -1218,15 +1223,15 @@ body {
     box-shadow: none;
   }
 
-  /* Pages that carry the global top navigation reserve space for it. */
+  /* Tabs, orders, products and settings sit inside the desktop side rail. */
   .page--tabbed {
-    padding-top: 92px;
+    padding-top: 0;
   }
 
-  /* Ordinary pages keep a comfortable reading width on large screens. */
+  /* Reading pages use the room left over next to the rail. */
   .page--narrow {
     width: 100%;
-    max-width: 1024px;
+    max-width: 1120px;
     margin: 0 auto;
   }
 
