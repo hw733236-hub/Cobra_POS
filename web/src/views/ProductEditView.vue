@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showConfirmDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 import type { UploaderFileListItem } from 'vant';
@@ -13,6 +13,7 @@ import {
   type ProductPayload,
 } from '@/api/products';
 import { uploadImage } from '@/api/uploads';
+import ImageCropper from '@/components/ImageCropper.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const route = useRoute();
@@ -29,6 +30,8 @@ const categories = ref<CategoryDto[]>([]);
 const saving = ref(false);
 const uploading = ref(false);
 const fileList = ref<UploaderFileListItem[]>([]);
+const showCropper = ref(false);
+const cropperFile = ref<File | null>(null);
 
 const form = ref({
   name: '',
@@ -95,14 +98,46 @@ async function onAfterRead(
   if (!target?.file) {
     return;
   }
+  // 先进入裁剪，确认方图后再上传（PRD 4.9「可裁剪」）
+  cropperFile.value = target.file;
+  showCropper.value = true;
+}
+
+function onCropCancel(): void {
+  showCropper.value = false;
+  cropperFile.value = null;
+  fileList.value = form.value.imageUrl
+    ? [{ url: form.value.imageUrl, isImage: true }]
+    : [];
+}
+
+/** 画布导出成功后组件会关闭弹层，此时不要回滚已选文件 */
+let cropAccepted = false;
+
+watch(showCropper, (open) => {
+  if (open) {
+    cropAccepted = false;
+    return;
+  }
+  if (!cropAccepted) {
+    onCropCancel();
+  }
+});
+
+async function onCropped(file: File): Promise<void> {
+  cropAccepted = true;
+  showCropper.value = false;
+  cropperFile.value = null;
   uploading.value = true;
   try {
-    const res = await uploadImage(target.file);
+    const res = await uploadImage(file);
     form.value.imageUrl = res.url;
     fileList.value = [{ url: res.url, isImage: true }];
     showSuccessToast('Image uploaded');
   } catch (error) {
-    fileList.value = [];
+    fileList.value = form.value.imageUrl
+      ? [{ url: form.value.imageUrl, isImage: true }]
+      : [];
     showFailToast(error instanceof Error ? error.message : 'Upload failed');
   } finally {
     uploading.value = false;
@@ -224,7 +259,7 @@ async function onDelete(): Promise<void> {
         </div>
         <div class="pedit__media-body">
           <div class="pedit__media-title">Product image</div>
-          <div class="pedit__media-support">Square image, up to 2 MB.</div>
+          <div class="pedit__media-support">Square image, up to 2 MB · crop after choosing.</div>
           <van-uploader
             v-model="fileList"
             :max-count="1"
@@ -396,6 +431,8 @@ async function onDelete(): Promise<void> {
         </button>
       </div>
     </main>
+
+    <ImageCropper v-model:show="showCropper" :file="cropperFile" @cropped="onCropped" />
   </div>
 </template>
 
