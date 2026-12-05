@@ -771,7 +771,7 @@ body {
   background: transparent;
   color: var(--md-on-surface-variant);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 

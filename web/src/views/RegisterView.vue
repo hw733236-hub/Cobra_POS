@@ -838,7 +838,7 @@ function onScanError(message: string): void {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .register__search-input::placeholder {
@@ -975,14 +975,14 @@ function onScanError(message: string): void {
 }
 
 .card__name {
-  min-height: 32px;
+  min-height: 36px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
   text-align: left;
   white-space: normal;
@@ -1007,17 +1007,19 @@ function onScanError(message: string): void {
   min-width: 0;
   margin: 0;
   color: var(--md-primary);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* Visual circle stays compact; ::after widens the touch area to 44px. */
 .card__add {
+  position: relative;
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1027,10 +1029,21 @@ function onScanError(message: string): void {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   cursor: pointer;
+  transition: transform var(--md-duration-short) var(--md-ease-spring);
+}
+
+.card__add::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.card__add:active {
+  transform: scale(0.92);
 }
 
 .card__add .material-symbols-rounded {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .card__add:disabled {
@@ -1301,8 +1314,8 @@ function onScanError(message: string): void {
 
 .productinfo__spec-label {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .productinfo__spec-value {

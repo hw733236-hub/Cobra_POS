@@ -527,7 +527,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   background: transparent;
   color: var(--md-on-surface);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .products__search-input::-webkit-search-cancel-button {
@@ -663,7 +663,7 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
 
 .product__stock {
   color: var(--md-on-surface-variant);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .product__stock--low {
