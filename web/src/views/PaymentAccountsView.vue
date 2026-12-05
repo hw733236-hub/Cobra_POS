@@ -39,7 +39,8 @@ const editing = ref<PayChannel | null>(null);
 const form = ref({ enabled: false, merchantNo: '', qrCodeUrl: '' });
 const uploadList = ref<UploaderFileListItem[]>([]);
 
-const isManager = computed(() => auth.role === 'manager');
+// Payment accounts 只有唯一的 Super Admin 可以修改
+const isManager = computed(() => auth.isSuperAdmin);
 
 onMounted(() => {
   void load();
@@ -612,3 +613,5 @@ async function onSave(): Promise<void> {
   }
 }
 </style>
+
+

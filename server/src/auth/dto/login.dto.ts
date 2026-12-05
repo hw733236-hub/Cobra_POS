@@ -1,4 +1,11 @@
-import { IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class LoginDto {
   @IsString()
@@ -19,4 +26,9 @@ export class LoginDto {
   @IsString()
   @MaxLength(120, { message: 'Device name must be at most 120 characters' })
   deviceName?: string;
+
+  /** 接管已登录会话：仅超级管理员有效，通过后旧设备 token 立即失效 */
+  @IsOptional()
+  @IsBoolean({ message: 'Takeover must be true or false' })
+  takeover?: boolean;
 }

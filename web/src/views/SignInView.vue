@@ -86,7 +86,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
+import { showConfirmDialog, showDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 import { HttpError } from '@/api/http';
 import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -116,10 +116,18 @@ async function onSubmit(): Promise<void> {
   if (errors.account || errors.password) {
     return;
   }
+  await submit(false);
+}
 
+async function submit(takeOver: boolean): Promise<void> {
   loading.value = true;
   try {
-    const user = await auth.login(account.value, password.value, remember.value);
+    const user = await auth.login(
+      account.value,
+      password.value,
+      remember.value,
+      takeOver,
+    );
     void offline.syncNow();
     showSuccessToast('Signed in');
     if (user.mustChangePassword) {
@@ -134,11 +142,22 @@ async function onSubmit(): Promise<void> {
   } catch (error) {
     if (error instanceof HttpError && error.status === 409) {
       loading.value = false;
-      await showDialog({
-        title: 'Already signed in',
-        message: error.message,
-        confirmButtonText: 'Got it',
-      });
+      // 只有超级管理员能接管被占用的会话，服务端会再校验一次
+      let takeOver = false;
+      try {
+        await showConfirmDialog({
+          title: 'Already signed in',
+          message: `${error.message}\n\nSuper Admin can sign in here and end the other session.`,
+          confirmButtonText: 'Take over',
+          cancelButtonText: 'Cancel',
+        });
+        takeOver = true;
+      } catch {
+        takeOver = false;
+      }
+      if (takeOver) {
+        await submit(true);
+      }
       return;
     }
     showFailToast(error instanceof Error ? error.message : 'Sign in failed');

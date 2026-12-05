@@ -75,7 +75,7 @@ const routes: RouteRecordRaw[] = [
     path: '/settings/categories',
     name: 'settings-categories',
     component: () => import('@/views/CategoriesView.vue'),
-    meta: { title: 'Categories', permission: 'categories' },
+    meta: { title: 'Categories', permission: 'categories', role: 'manager' },
   },
   {
     path: '/settings/store',
@@ -87,13 +87,13 @@ const routes: RouteRecordRaw[] = [
     path: '/settings/payment-accounts',
     name: 'settings-payment-accounts',
     component: () => import('@/views/PaymentAccountsView.vue'),
-    meta: { title: 'Payment Accounts' },
+    meta: { title: 'Payment Accounts', role: 'super_admin' },
   },
   {
     path: '/settings/refund-policy',
     name: 'settings-refund-policy',
     component: () => import('@/views/RefundPolicyView.vue'),
-    meta: { title: 'Refund Policy' },
+    meta: { title: 'Refund Policy', role: 'manager' },
   },
   {
     path: '/settings/printer',
@@ -117,7 +117,7 @@ const routes: RouteRecordRaw[] = [
     path: '/settings/backup',
     name: 'settings-backup',
     component: () => import('@/views/BackupView.vue'),
-    meta: { title: 'Database Backup' },
+    meta: { title: 'Database Backup', role: 'manager' },
   },
   {
     path: '/inventory',
@@ -147,7 +147,7 @@ const routes: RouteRecordRaw[] = [
     path: '/staff',
     name: 'staff',
     component: () => import('@/views/StaffView.vue'),
-    meta: { title: 'Staff', permission: 'staff' },
+    meta: { title: 'Staff', permission: 'staff', role: 'manager' },
   },
   {
     path: '/',
@@ -177,6 +177,15 @@ router.beforeEach((to) => {
   if (auth.isAuthenticated && to.name === 'login') {
     return { name: 'register' };
   }
+  const requiredRole = to.meta.role;
+  if (auth.isAuthenticated && typeof requiredRole === 'string') {
+    const allowed =
+      requiredRole === 'super_admin' ? auth.isSuperAdmin : auth.isManagerOrAbove;
+    if (!allowed) {
+      return { name: 'settings' };
+    }
+  }
+
   const permission = to.meta.permission;
   if (
     auth.isAuthenticated &&
@@ -194,3 +203,4 @@ router.afterEach((to) => {
 });
 
 export default router;
+

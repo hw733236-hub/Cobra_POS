@@ -16,7 +16,11 @@ import {
   PERMISSION_KEYS,
   PERMISSION_OPTIONS,
   PERMISSION_SHORT_LABELS,
+  isManagerOrAbove,
+  isSuperAdmin,
+  permissionsForSubmit,
   permissionsOf,
+  roleLabel,
   type PermissionKey,
 } from '@/utils/permissions';
 import { matchesStaffQuery } from '@/utils/staff';
@@ -39,8 +43,9 @@ const permissionChecks = ref<Record<PermissionKey, boolean>>(
 const showActions = ref(false);
 const activeUser = ref<UserDto | null>(null);
 
-const canManageStaff = computed(() => auth.can('staff'));
-const canCreateManager = computed(() => auth.role === 'manager');
+// Staff management 为经理级模块：超级管理员与经理可进入
+const canManageStaff = computed(() => auth.isManagerOrAbove);
+const canCreateManager = computed(() => auth.isManagerOrAbove);
 const isEditing = computed(() => editingUser.value !== null);
 const editingInitial = computed(
   () => editingUser.value?.name.charAt(0).toUpperCase() ?? '',
@@ -103,12 +108,44 @@ function goBack(): void {
   router.back();
 }
 
-function roleLabel(user: UserDto): string {
-  return user.role === 'manager' ? 'Manager' : 'Staff';
+/** 只有店员展示模块胶囊；经理与超级管理员视为全量权限 */
+function visiblePermissions(user: UserDto): PermissionKey[] {
+  if (isManagerOrAbove(user.role)) {
+    return [];
+  }
+  const granted = permissionsOf(user);
+  const chips: PermissionKey[] = [];
+  if (granted.includes('inventory')) {
+    chips.push('inventory');
+  }
+  if (granted.includes('finance')) {
+    chips.push('finance');
+  }
+  return chips;
 }
 
-function visiblePermissions(user: UserDto): PermissionKey[] {
-  return user.role === 'manager' ? [] : permissionsOf(user);
+/** 超级管理员账号不能被经理编辑；经理账号也不能被下级编辑 */
+function canEditUser(user: UserDto): boolean {
+  if (isSuperAdmin(user.role)) {
+    return auth.isSuperAdmin;
+  }
+  if (user.role === 'manager') {
+    return auth.isManagerOrAbove;
+  }
+  return auth.isManagerOrAbove;
+}
+
+/** 能否打开该账号的操作面板（经理及以上可对任意账号执行 Force sign out） */
+function canActOn(user: UserDto): boolean {
+  if (isSuperAdmin(user.role)) {
+    return auth.isSuperAdmin;
+  }
+  return auth.isManagerOrAbove;
+}
+
+/** 模块授权只适用于店员 */
+function isStaffAccount(user: UserDto | null): boolean {
+  return !!user && user.role === 'staff';
 }
 
 function formatDateTime(iso: string | null): string {
@@ -132,7 +169,7 @@ function openAdd(): void {
 }
 
 function openEditAccess(user: UserDto): void {
-  if (user.role === 'manager') {
+  if (isManagerOrAbove(user.role) || !canEditUser(user)) {
     return;
   }
   editingUser.value = user;
@@ -150,8 +187,11 @@ function onPermissionChange(key: PermissionKey, event: Event): void {
   permissionChecks.value[key] = (event.target as HTMLInputElement).checked;
 }
 
+/** 提交时把 Stock 展开成 inventory / purchases / suppliers 三个字段 */
 function selectedPermissions(): PermissionKey[] {
-  return PERMISSION_KEYS.filter((key) => permissionChecks.value[key]);
+  return permissionsForSubmit(
+    PERMISSION_KEYS.filter((key) => permissionChecks.value[key]),
+  );
 }
 
 async function onSave(): Promise<void> {
@@ -191,7 +231,8 @@ async function onSave(): Promise<void> {
 }
 
 function openActions(user: UserDto): void {
-  if (user.role === 'manager') {
+  // 超级管理员账号只有超级管理员能操作；其余账号经理及以上均可操作
+  if (!canActOn(user)) {
     return;
   }
   activeUser.value = user;
@@ -354,7 +395,10 @@ async function onToggleStatus(user: UserDto): Promise<void> {
         >
           <span
             class="staff__avatar"
-            :class="{ 'staff__avatar--manager': user.role === 'manager' }"
+            :class="{
+              'staff__avatar--manager': user.role === 'manager',
+              'staff__avatar--super': isSuperAdmin(user.role),
+            }"
           >
             {{ user.name.charAt(0).toUpperCase() }}
           </span>
@@ -363,9 +407,12 @@ async function onToggleStatus(user: UserDto): Promise<void> {
               <span class="staff__name">{{ user.name }}</span>
               <span
                 class="staff__role"
-                :class="{ 'staff__role--manager': user.role === 'manager' }"
+                :class="{
+                  'staff__role--manager': user.role === 'manager',
+                  'staff__role--super': isSuperAdmin(user.role),
+                }"
               >
-                {{ roleLabel(user) }}
+                {{ roleLabel(user.role) }}
               </span>
               <span
                 v-for="permission in visiblePermissions(user)"
@@ -392,7 +439,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
               {{ user.status === 'active' ? 'Active' : 'Disabled' }}
             </span>
             <span
-              v-if="user.role !== 'manager'"
+              v-if="canActOn(user)"
               class="md-icon staff__chevron"
               >more_horiz</span
             >
@@ -492,6 +539,35 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             </span>
           </label>
 
+          <!-- 锁定项：只有展示作用，不能授予店员 -->
+          <div class="add__perm add__perm--locked">
+            <span class="add__check add__check--locked">
+              <span class="md-icon add__check-icon">lock</span>
+            </span>
+            <span class="add__perm-body">
+              <span class="add__perm-title">Payment accounts</span>
+              <span class="add__perm-support">Super Admin only</span>
+            </span>
+          </div>
+          <div class="add__perm add__perm--locked">
+            <span class="add__check add__check--locked">
+              <span class="md-icon add__check-icon">lock</span>
+            </span>
+            <span class="add__perm-body">
+              <span class="add__perm-title">Categories</span>
+              <span class="add__perm-support">Manager and Super Admin only</span>
+            </span>
+          </div>
+          <div class="add__perm add__perm--locked">
+            <span class="add__check add__check--locked">
+              <span class="md-icon add__check-icon">lock</span>
+            </span>
+            <span class="add__perm-body">
+              <span class="add__perm-title">Staff management</span>
+              <span class="add__perm-support">Manager and Super Admin only</span>
+            </span>
+          </div>
+
           <label
             v-if="canCreateManager && !isEditing"
             class="add__perm add__perm--manager"
@@ -549,7 +625,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             <h2>{{ activeUser?.name }}</h2>
             <p>
               {{ activeUser?.account }} ·
-              {{ activeUser ? roleLabel(activeUser) : '' }}
+              {{ activeUser ? roleLabel(activeUser.role) : '' }}
             </p>
           </div>
           <button
@@ -562,7 +638,12 @@ async function onToggleStatus(user: UserDto): Promise<void> {
           </button>
         </div>
         <div class="m3-action-sheet__actions">
-          <button type="button" class="m3-action-row" @click="editAccessSelected">
+          <button
+            v-if="isStaffAccount(activeUser)"
+            type="button"
+            class="m3-action-row"
+            @click="editAccessSelected"
+          >
             <span class="md-icon m3-action-row__icon">admin_panel_settings</span>
             <span class="m3-action-row__label">Edit access</span>
             <span class="md-icon m3-action-row__chevron">chevron_right</span>
@@ -589,6 +670,7 @@ async function onToggleStatus(user: UserDto): Promise<void> {
             <span class="md-icon m3-action-row__chevron">chevron_right</span>
           </button>
           <button
+            v-if="isStaffAccount(activeUser)"
             type="button"
             class="m3-action-row"
             :class="{ 'm3-action-row--danger': activeUser?.status === 'active' }"
@@ -816,6 +898,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   color: var(--md-on-primary-container);
 }
 
+.staff__avatar--super {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
 .staff__body {
   flex: 1;
   min-width: 0;
@@ -855,6 +942,11 @@ async function onToggleStatus(user: UserDto): Promise<void> {
 .staff__role--manager {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
+}
+
+.staff__role--super {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
 }
 
 .staff__role--access {
@@ -1080,6 +1172,28 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   border-color: color-mix(in srgb, var(--md-outline) 30%, transparent);
 }
 
+/* 锁定模块：只展示，不可勾选 */
+.add__perm--locked {
+  cursor: default;
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--md-outline) 34%, transparent);
+}
+
+.add__check--locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-on-surface-variant);
+}
+
+.add__check--locked .add__check-icon {
+  position: static;
+  opacity: 1;
+  font-size: 18px;
+  color: var(--md-on-surface-variant);
+}
+
 .add__check {
   position: relative;
   flex: 0 0 auto;
@@ -1178,3 +1292,4 @@ async function onToggleStatus(user: UserDto): Promise<void> {
   }
 }
 </style>
+

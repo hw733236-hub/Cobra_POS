@@ -19,7 +19,7 @@ export class PaymentAccountsController {
   }
 
   @Patch(':channel')
-  @Roles(Role.manager)
+  @Roles(Role.super_admin)
   update(
     @Param('channel') channel: PayChannel,
     @Body() dto: UpdatePaymentAccountDto,
@@ -27,3 +27,4 @@ export class PaymentAccountsController {
     return this.paymentAccountsService.update(channel, dto);
   }
 }
+

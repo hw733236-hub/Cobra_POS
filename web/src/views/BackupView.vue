@@ -23,7 +23,7 @@ const loading = ref(true);
 const busy = ref(false);
 const status = ref<BackupStatusDto | null>(null);
 
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 const files = computed(() => status.value?.files ?? []);
 
 const lastBackupLabel = computed(() => {

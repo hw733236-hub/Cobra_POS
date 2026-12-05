@@ -12,16 +12,19 @@ import {
   AuthUser,
   CurrentUser,
 } from '../common/decorators/current-user.decorator';
-import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Role } from '@prisma/client';
+import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ModuleAccessGuard } from '../common/guards/module-access.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
 @Controller('users')
-@UseGuards(JwtAuthGuard, ModuleAccessGuard)
-@RequirePermission('staff')
+@UseGuards(JwtAuthGuard, ModuleAccessGuard, RolesGuard)
+// Staff management 为经理级模块：只有 manager / super_admin 可进入
+@Roles(Role.manager)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -61,3 +64,4 @@ export class UsersController {
     return this.usersService.forceSignOut(id, user);
   }
 }
+

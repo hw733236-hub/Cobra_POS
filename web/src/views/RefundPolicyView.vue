@@ -14,7 +14,7 @@ const windowHours = ref<string | number>('24');
 const loading = ref(true);
 const saving = ref(false);
 
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 const presetHours = [1, 6, 12, 24, 48, 72];
 
 const currentLabel = computed(() =>
@@ -428,3 +428,4 @@ function goBack(): void {
   }
 }
 </style>
+

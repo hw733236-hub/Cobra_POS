@@ -12,9 +12,12 @@ import { INITIAL_PASSWORD } from '../auth/auth.service';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import {
   ALL_PERMISSION_KEYS,
+  isManagerOrAbove,
+  isSuperAdmin,
   permissionData,
   permissionsFromUser,
   normalizePermissions,
+  sanitizeStaffPermissions,
   type PermissionKey,
 } from '../common/permissions';
 import { PrismaService } from '../prisma/prisma.service';
@@ -37,7 +40,7 @@ export class UsersService {
 
   async create(dto: CreateUserDto, actor: AuthUser) {
     const role = dto.role ?? Role.staff;
-    if (role === Role.manager && actor.role !== Role.manager) {
+    if (role === Role.manager && !isManagerOrAbove(actor.role)) {
       throw new ForbiddenException('Only a manager can create a manager account');
     }
     const permissions =
@@ -78,14 +81,15 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    if (user.role === Role.manager && actor.role !== Role.manager) {
-      throw new ForbiddenException('Only a manager can update a manager account');
+    this.assertCanManageTarget(user, actor, 'update');
+    if (user.role === Role.super_admin && dto.status === UserStatus.disabled) {
+      throw new BadRequestException('Super Admin account cannot be disabled');
     }
     if (user.role === Role.manager && dto.status === UserStatus.disabled) {
       throw new BadRequestException('Manager account cannot be disabled');
     }
     if (
-      actor.role !== Role.manager &&
+      !isManagerOrAbove(actor.role) &&
       actor.id === id &&
       (dto.permissions !== undefined || dto.canManageInventory !== undefined)
     ) {
@@ -96,8 +100,9 @@ export class UsersService {
       name: dto.name,
       status: dto.status,
     };
+    // 经理与超级管理员拥有全部模块权限，不接受逐项授权
     if (
-      user.role !== Role.manager &&
+      !isManagerOrAbove(user.role) &&
       (dto.permissions !== undefined || dto.canManageInventory !== undefined)
     ) {
       Object.assign(data, permissionData(this.resolvePermissions(dto, user)));
@@ -115,9 +120,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    if (user.role === Role.manager && actor.role !== Role.manager) {
-      throw new ForbiddenException('Only a manager can reset a manager account');
-    }
+    this.assertCanManageTarget(user, actor, 'reset');
     const passwordHash = await bcrypt.hash(INITIAL_PASSWORD, 10);
     await this.prisma.user.update({
       where: { id },
@@ -135,11 +138,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    if (user.role === Role.manager && actor.role !== Role.manager) {
-      throw new ForbiddenException(
-        'Only a manager can sign out a manager account',
-      );
-    }
+    this.assertCanManageTarget(user, actor, 'sign out');
     const updated = await this.prisma.user.update({
       where: { id },
       data: {
@@ -162,15 +161,17 @@ export class UsersService {
   ): PermissionKey[] {
     let permissions =
       dto.permissions !== undefined
-        ? normalizePermissions(dto.permissions)
+        ? sanitizeStaffPermissions(normalizePermissions(dto.permissions))
         : current
-          ? permissionsFromUser(current)
+          ? sanitizeStaffPermissions(permissionsFromUser(current))
           : [];
     if (dto.canManageInventory === true && !permissions.includes('inventory')) {
-      permissions = [...permissions, 'inventory'];
+      permissions = sanitizeStaffPermissions([...permissions, 'inventory']);
     }
     if (dto.canManageInventory === false) {
-      permissions = permissions.filter((key) => key !== 'inventory');
+      permissions = permissions.filter(
+        (key) => !(['inventory', 'purchases', 'suppliers'] as string[]).includes(key),
+      );
     }
     return permissions;
   }
@@ -197,6 +198,7 @@ export class UsersService {
       account: user.account,
       name: user.name,
       role: user.role,
+      isSuperAdmin: user.role === Role.super_admin,
       permissions,
       canManageInventory: permissions.includes('inventory'),
       canManagePurchases: permissions.includes('purchases'),
@@ -214,4 +216,33 @@ export class UsersService {
       createdAt: user.createdAt,
     };
   }
+
+  /**
+   * 目标账号的操作资格：
+   * - 超级管理员账号只允许超级管理员本人操作（改名、改密、强制退出）；
+   * - 经理账号只允许经理及以上操作；
+   * - 店长只能改自己的密码，不能改自己的权限（沿用旧规则）。
+   */
+  private assertCanManageTarget(
+    target: User,
+    actor: AuthUser,
+    action: 'update' | 'reset' | 'sign out',
+  ): void {
+    if (target.role === Role.super_admin && !isSuperAdmin(actor.role)) {
+      throw new ForbiddenException(
+        'Only the Super Admin can manage the Super Admin account',
+      );
+    }
+    if (target.role === Role.manager && !isManagerOrAbove(actor.role)) {
+      throw new ForbiddenException(
+        `Only a manager can ${action} a manager account`,
+      );
+    }
+    if (!isManagerOrAbove(actor.role)) {
+      throw new ForbiddenException(
+        'Only a manager or the Super Admin can manage staff accounts',
+      );
+    }
+  }
 }
+

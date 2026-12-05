@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -58,12 +59,27 @@ export class AuthService {
         user.activeDeviceId &&
         user.activeDeviceId !== deviceId
       ) {
-        throw new ConflictException(
-          `This account is already signed in on ${user.activeDeviceName || 'another device'}. Sign out on that device first, then sign in here.`,
-        );
+        // 接管会话（换地址/换设备后强制登录）只开放给唯一超级管理员
+        if (!dto.takeover) {
+          throw new ConflictException(
+            `This account is already signed in on ${user.activeDeviceName || 'another device'}. Sign out on that device first, then sign in here.`,
+          );
+        }
+        if (user.role !== Role.super_admin) {
+          throw new ForbiddenException(
+            'Only the Super Admin can take over an active session',
+          );
+        }
       }
+      const takeover =
+        !!user.activeSessionId &&
+        !!user.activeDeviceId &&
+        user.activeDeviceId !== deviceId;
       const now = new Date();
-      const sessionId = user.activeSessionId || randomUUID();
+      // 接管时换新的 session id，旧设备的 token 立即失效
+      const sessionId = takeover
+        ? randomUUID()
+        : user.activeSessionId || randomUUID();
       const updated = await tx.user.update({
         where: { id: user.id },
         data: {

@@ -7,7 +7,13 @@ import {
   type SessionDto,
 } from '@/api/auth';
 import { getDeviceId, getDeviceName } from '@/utils/device';
-import { hasPermission, type PermissionKey } from '@/utils/permissions';
+import {
+  hasPermission,
+  isManagerOrAbove,
+  isSuperAdmin,
+  type PermissionKey,
+  type UserRole,
+} from '@/utils/permissions';
 import {
   clearSession,
   readProfile,
@@ -15,8 +21,6 @@ import {
   updateProfile,
   writeSession,
 } from '@/utils/storage';
-
-export type UserRole = 'manager' | 'staff';
 
 interface AuthState {
   token: string | null;
@@ -31,6 +35,8 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state): boolean => !!state.token,
     role: (state): UserRole | null => state.profile?.role ?? null,
+    isSuperAdmin: (state): boolean => isSuperAdmin(state.profile?.role),
+    isManagerOrAbove: (state): boolean => isManagerOrAbove(state.profile?.role),
     mustChangePassword: (state): boolean =>
       state.profile?.mustChangePassword ?? false,
     displayName: (state): string => state.profile?.name ?? '',
@@ -40,12 +46,18 @@ export const useAuthStore = defineStore('auth', {
         hasPermission(state.profile, permission),
   },
   actions: {
-    async login(account: string, password: string, remember = true): Promise<AuthUserDto> {
+    async login(
+      account: string,
+      password: string,
+      remember = true,
+      takeover = false,
+    ): Promise<AuthUserDto> {
       const session: SessionDto = await apiLogin({
         account,
         password,
         deviceId: getDeviceId(),
         deviceName: getDeviceName(),
+        takeover,
       });
       this.applySession(session, remember);
       return session.user;
@@ -88,3 +100,4 @@ export const useAuthStore = defineStore('auth', {
     },
   },
 });
+

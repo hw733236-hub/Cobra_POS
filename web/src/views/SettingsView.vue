@@ -291,7 +291,7 @@ async function signOut(): Promise<void> {
         </div>
         <div class="settings__group">
           <button
-            v-if="auth.role === 'manager'"
+            v-if="auth.isManagerOrAbove"
             type="button"
             class="settings__row"
             @click="go('/settings/refund-policy')"
@@ -304,6 +304,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
+            v-if="auth.isSuperAdmin"
             type="button"
             class="settings__row"
             @click="go('/settings/payment-accounts')"
@@ -312,7 +313,7 @@ async function signOut(): Promise<void> {
             <span class="settings__row-body">
               <span class="settings__row-title">Payment accounts</span>
               <span class="settings__row-support"
-                >Kpay · Wave · Trusty · Cash</span
+                >Kpay · Wave · Trusty · Cash · Super Admin only</span
               >
             </span>
             <span class="md-icon settings__chevron">chevron_right</span>
@@ -440,7 +441,7 @@ async function signOut(): Promise<void> {
             <span class="md-icon settings__chevron">chevron_right</span>
           </button>
           <button
-            v-if="auth.role === 'manager'"
+            v-if="auth.isManagerOrAbove"
             type="button"
             class="settings__row"
             @click="go('/settings/backup')"
@@ -837,3 +838,4 @@ async function signOut(): Promise<void> {
   }
 }
 </style>
+

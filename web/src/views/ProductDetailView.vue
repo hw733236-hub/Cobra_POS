@@ -16,7 +16,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 const product = ref<ProductDto | null>(null);
 const loading = ref(false);
 const saleSaving = ref(false);
@@ -512,4 +512,5 @@ async function takeOffShelf(): Promise<void> {
   }
 }
 </style>
+
 

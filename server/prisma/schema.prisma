@@ -10,7 +10,9 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// super_admin：全局唯一、最高权限（只有一位，由 super_admin_slot 唯一索引保证）
 enum Role {
+  super_admin
   manager
   staff
 }
@@ -86,6 +88,8 @@ model User {
   passwordHash        String     @map("password_hash") @db.VarChar(100)
   mustChangePassword  Boolean    @default(true) @map("must_change_password")
   role                Role       @default(staff)
+  /// 唯一槽位：只有 super_admin 写入固定值，唯一索引保证全系统仅一位超级管理员
+  superAdminSlot      String?    @unique @map("super_admin_slot") @db.VarChar(16)
   canManageInventory  Boolean    @default(false) @map("can_manage_inventory")
   canManagePurchases  Boolean    @default(false) @map("can_manage_purchases")
   canManageSuppliers  Boolean    @default(false) @map("can_manage_suppliers")

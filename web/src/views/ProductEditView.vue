@@ -83,7 +83,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(async () => {
-  if (auth.role !== 'manager') {
+  if (!auth.isManagerOrAbove) {
     showFailToast('No permission');
     await router.replace('/products');
     return;
@@ -661,4 +661,5 @@ async function onDelete(): Promise<void> {
   }
 }
 </style>
+
 

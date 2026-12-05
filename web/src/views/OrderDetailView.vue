@@ -95,7 +95,7 @@ const isRefundWindowExpired = computed(() =>
 );
 const refundWindowNote = computed(() => {
   if (
-    auth.role !== 'manager' ||
+    !auth.isManagerOrAbove ||
     !order.value ||
     order.value.status === 'refunded' ||
     remainingFen.value <= 0 ||
@@ -114,14 +114,14 @@ const refundWindowNote = computed(() => {
 });
 const canRefund = computed(
   () =>
-    auth.role === 'manager' &&
+    auth.isManagerOrAbove &&
     !!order.value &&
     order.value.status !== 'refunded' &&
     remainingFen.value > 0 &&
     !isRefundWindowExpired.value,
 );
 /** 店长始终看到退款入口；不可退时置灰并说明原因，避免按钮凭空消失 */
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 const refundBlockedLabel = computed(() =>
   order.value
     ? refundActionLabel(
@@ -1579,4 +1579,5 @@ function formatDateTime(iso: string): string {
   }
 }
 </style>
+
 

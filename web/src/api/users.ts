@@ -1,7 +1,8 @@
 import http from './http';
-import type { PermissionKey } from '@/utils/permissions';
+import type { PermissionKey, UserRole } from '@/utils/permissions';
 
-export type UserRole = 'manager' | 'staff';
+export type { UserRole };
+
 export type UserAccountStatus = 'active' | 'disabled';
 
 export interface UserDto {
@@ -9,6 +10,8 @@ export interface UserDto {
   account: string;
   name: string;
   role: UserRole;
+  /** 是否为唯一的超级管理员 */
+  isSuperAdmin?: boolean;
   permissions: PermissionKey[];
   canManageInventory: boolean;
   status: UserAccountStatus;
@@ -68,3 +71,4 @@ export function resetUserPassword(id: number): Promise<UserWithPasswordDto> {
 export function signOutUser(id: number): Promise<UserDto> {
   return http.post(`/users/${id}/sign-out`) as unknown as Promise<UserDto>;
 }
+

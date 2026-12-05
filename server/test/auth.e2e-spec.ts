@@ -151,7 +151,7 @@ describe('Auth / Users / Shifts (e2e)', () => {
     createdIds.push(staffId);
   });
 
-  it('新增员工可按模块授予权限，经理拥有全部权限', async () => {
+  it('店员只接受 Stock / Finance 授权，经理级模块不下发', async () => {
     const multiUser = await request(server)
       .post('/api/users')
       .set('Authorization', `Bearer ${managerToken}`)
@@ -168,15 +168,16 @@ describe('Auth / Users / Shifts (e2e)', () => {
       })
       .expect(201);
     expect(multiUser.body.data.role).toBe('staff');
+    // categories / staff 为经理级模块，会被服务端剔除
     expect(multiUser.body.data.permissions).toEqual([
       'inventory',
       'purchases',
       'suppliers',
-      'categories',
       'finance',
-      'staff',
     ]);
     expect(multiUser.body.data.canManageInventory).toBe(true);
+    expect(multiUser.body.data.canManageCategories).toBe(false);
+    expect(multiUser.body.data.canManageStaff).toBe(false);
     createdIds.push(multiUser.body.data.id);
     multiStaffId = multiUser.body.data.id;
     multiStaffAccount = multiUser.body.data.account;
@@ -189,9 +190,24 @@ describe('Auth / Users / Shifts (e2e)', () => {
         permissions: ['purchases', 'finance'],
       })
       .expect(201);
-    expect(partialUser.body.data.permissions).toEqual(['purchases', 'finance']);
-    expect(partialUser.body.data.canManageInventory).toBe(false);
+    // 只勾 Stock 里的任一子项，服务端补齐为完整 Stock
+    expect(partialUser.body.data.permissions).toEqual([
+      'inventory',
+      'purchases',
+      'suppliers',
+      'finance',
+    ]);
+    expect(partialUser.body.data.canManageInventory).toBe(true);
     createdIds.push(partialUser.body.data.id);
+
+    const financeOnly = await request(server)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${managerToken}`)
+      .send({ name: 'E2E Finance Staff', permissions: ['finance'] })
+      .expect(201);
+    expect(financeOnly.body.data.permissions).toEqual(['finance']);
+    expect(financeOnly.body.data.canManageInventory).toBe(false);
+    createdIds.push(financeOnly.body.data.id);
 
     const managerUser = await request(server)
       .post('/api/users')
@@ -208,7 +224,7 @@ describe('Auth / Users / Shifts (e2e)', () => {
     expect(Math.abs(first - second)).toBeGreaterThan(1);
   });
 
-  it('Staff management 权限可管理员工，但不可创建经理或修改自身权限', async () => {
+  it('店员即使被授予 finance 也进不了 Staff management 与 Categories', async () => {
     const login = await request(server)
       .post('/api/auth/login')
       .send({
@@ -220,31 +236,17 @@ describe('Auth / Users / Shifts (e2e)', () => {
       .expect(201);
     const token = login.body.data.accessToken;
 
-    const list = await request(server)
+    // Staff management 为经理级模块
+    await request(server)
       .get('/api/users')
       .set('Authorization', `Bearer ${token}`)
-      .expect(200);
-    const ids = list.body.data.map((user: { id: number }) => user.id);
-    expect(ids).toContain(multiStaffId);
-
-    const created = await request(server)
-      .post('/api/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'E2E Access Clerk', permissions: ['purchases'] })
-      .expect(201);
-    expect(created.body.data.permissions).toEqual(['purchases']);
-    createdIds.push(created.body.data.id);
-
-    await request(server)
-      .post('/api/users')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'E2E Escalated Manager', role: 'manager' })
       .expect(403);
 
+    // Categories 写接口同为经理级模块
     await request(server)
-      .patch(`/api/users/${multiStaffId}`)
+      .post('/api/categories')
       .set('Authorization', `Bearer ${token}`)
-      .send({ permissions: ['finance'] })
+      .send({ name: 'E2E Blocked Category' })
       .expect(403);
 
     await request(server)

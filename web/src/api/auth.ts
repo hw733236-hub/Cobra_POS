@@ -7,13 +7,15 @@ export interface LoginPayload {
   password: string;
   deviceId?: string;
   deviceName?: string;
+  /** 接管已登录会话（仅 Super Admin 可用） */
+  takeover?: boolean;
 }
 
 export interface AuthUserDto {
   id: number;
   account: string;
   name: string;
-  role: 'manager' | 'staff';
+  role: 'super_admin' | 'manager' | 'staff';
   permissions: PermissionKey[];
   canManageInventory: boolean;
   mustChangePassword: boolean;
@@ -59,3 +61,4 @@ export function logout(): Promise<{ loggedOut: boolean }> {
     { timeout: 5000 },
   ) as unknown as Promise<{ loggedOut: boolean }>;
 }
+

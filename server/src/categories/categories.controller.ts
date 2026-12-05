@@ -9,15 +9,17 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { RequirePermission } from '../common/decorators/permissions.decorator';
+import { Role } from '@prisma/client';
+import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ModuleAccessGuard } from '../common/guards/module-access.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Controller('categories')
-@UseGuards(JwtAuthGuard, ModuleAccessGuard)
+@UseGuards(JwtAuthGuard, ModuleAccessGuard, RolesGuard)
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
@@ -28,13 +30,13 @@ export class CategoriesController {
   }
 
   @Post()
-  @RequirePermission('categories')
+  @Roles(Role.manager)
   create(@Body() dto: CreateCategoryDto) {
     return this.categoriesService.create(dto);
   }
 
   @Patch(':id')
-  @RequirePermission('categories')
+  @Roles(Role.manager)
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCategoryDto,
@@ -43,8 +45,9 @@ export class CategoriesController {
   }
 
   @Delete(':id')
-  @RequirePermission('categories')
+  @Roles(Role.manager)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.categoriesService.remove(id);
   }
 }
+

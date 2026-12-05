@@ -23,7 +23,14 @@ export class RolesGuard implements CanActivate {
       return true;
     }
     const user = context.switchToHttp().getRequest().user as AuthUser | undefined;
-    if (!user || !required.includes(user.role)) {
+    if (!user) {
+      throw new ForbiddenException('You do not have permission');
+    }
+    // 超级管理员拥有最高权限，可通过所有角色校验
+    if (user.role === Role.super_admin) {
+      return true;
+    }
+    if (!required.includes(user.role)) {
       throw new ForbiddenException('You do not have permission');
     }
     return true;

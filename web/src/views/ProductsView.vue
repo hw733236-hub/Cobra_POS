@@ -17,7 +17,7 @@ import { formatMoney } from '@/utils/money';
 const auth = useAuthStore();
 const router = useRouter();
 
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 
 const keyword = ref('');
 const activeCategory = ref<number | null>(null);
@@ -908,4 +908,5 @@ async function deleteCategory(category: CategoryDto): Promise<void> {
   }
 }
 </style>
+
 

@@ -20,17 +20,22 @@ async function main(): Promise<void> {
     },
   });
 
-  // 店长（唯一），8 位数字账号 + 初始密码
+  // 超级管理员（唯一，8 位数字账号 + 初始密码），拥有全部权限
   const passwordHash = await bcrypt.hash(INITIAL_PASSWORD, 10);
   await prisma.user.upsert({
     where: { account: '10000001' },
-    update: {},
+    update: {
+      name: 'Super Admin',
+      role: Role.super_admin,
+      superAdminSlot: 'primary',
+    },
     create: {
       account: '10000001',
-      name: 'Zhang Wei',
+      name: 'Super Admin',
       passwordHash,
       mustChangePassword: true,
-      role: Role.manager,
+      role: Role.super_admin,
+      superAdminSlot: 'primary',
     },
   });
 

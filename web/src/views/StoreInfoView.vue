@@ -23,7 +23,7 @@ const form = ref({
   code: '',
 });
 
-const isManager = computed(() => auth.role === 'manager');
+const isManager = computed(() => auth.isManagerOrAbove);
 
 onMounted(() => {
   void load();
@@ -569,3 +569,4 @@ async function copyAddress(): Promise<void> {
   }
 }
 </style>
+
