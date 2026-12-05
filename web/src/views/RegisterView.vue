@@ -14,6 +14,7 @@ import {
   readCatalogSnapshot,
   saveCatalogSnapshot,
 } from '@/offline/db';
+import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useOfflineStore } from '@/stores/offline';
 import { formatMoney } from '@/utils/money';
@@ -25,6 +26,7 @@ import {
 } from '@/utils/product';
 
 const cart = useCartStore();
+const auth = useAuthStore();
 const offline = useOfflineStore();
 const router = useRouter();
 
@@ -252,7 +254,12 @@ function onScanError(message: string): void {
     <header class="register__appbar">
       <div class="register__appbar-title">
         <h1>Cobra POS</h1>
-        <span>Main store</span>
+        <span class="register__cashier-name">{{
+          auth.displayName || 'Cashier'
+        }}</span>
+        <span v-if="auth.profile?.account" class="register__cashier-account">{{
+          auth.profile.account
+        }}</span>
       </div>
     </header>
 
@@ -755,7 +762,7 @@ function onScanError(message: string): void {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 64px;
+  min-height: 64px;
   padding: 8px 12px;
   background: var(--md-surface);
 }
@@ -769,8 +776,8 @@ function onScanError(message: string): void {
 
 .register__appbar-title h1 {
   margin: 0;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 20px;
+  line-height: 24px;
   font-weight: 500;
   color: var(--md-on-surface);
 }
@@ -779,6 +786,20 @@ function onScanError(message: string): void {
   font-size: 12px;
   line-height: 16px;
   color: var(--md-on-surface-variant);
+}
+
+/* 收银台顶部显示当前登录者：姓名一行，工号一行 */
+.register__cashier-name {
+  color: var(--md-on-surface) !important;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.register__cashier-account {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
 }
 
 .register__offline {
