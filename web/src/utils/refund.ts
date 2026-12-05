@@ -132,3 +132,18 @@ export function refundWindowExpired(
   const deadline = refundDeadlineFor(createdAt, windowHours);
   return deadline !== null && now > deadline.getTime();
 }
+
+/**
+ * 退款按钮文案：可退、已退完、已过时效。
+ * 店长始终能看到入口，靠文案与禁用态说明为什么不能再退。
+ */
+export function refundActionLabel(
+  status: string,
+  remainingFen: number,
+  windowExpired: boolean,
+): 'Refund' | 'Fully refunded' | 'Refund expired' {
+  if (status === 'refunded' || remainingFen <= 0) {
+    return 'Fully refunded';
+  }
+  return windowExpired ? 'Refund expired' : 'Refund';
+}

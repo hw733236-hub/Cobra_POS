@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showConfirmDialog, showFailToast, showSuccessToast } from '@/utils/feedback';
 
@@ -21,6 +21,7 @@ import {
   type RefundMethod,
   type RefundType,
   refundAmountFromPercent,
+  refundActionLabel,
   refundDeadlineFor,
   refundMethodIcon,
   refundMethodLabel,
@@ -43,6 +44,7 @@ const order = ref<OrderDto | null>(null);
 const store = ref<StoreDto | null>(null);
 const paymentAccounts = ref<PaymentAccountDto[]>([]);
 const nowMs = ref(Date.now());
+let windowTimer: number | undefined;
 const loading = ref(true);
 const showPreview = ref(false);
 const printLoading = ref(false);
@@ -118,6 +120,17 @@ const canRefund = computed(
     remainingFen.value > 0 &&
     !isRefundWindowExpired.value,
 );
+/** 店长始终看到退款入口；不可退时置灰并说明原因，避免按钮凭空消失 */
+const isManager = computed(() => auth.role === 'manager');
+const refundBlockedLabel = computed(() =>
+  order.value
+    ? refundActionLabel(
+        order.value.status,
+        remainingFen.value,
+        isRefundWindowExpired.value,
+      )
+    : 'Refund',
+);
 const partialAmountFen = computed(() => {
   if (!order.value || refundType.value !== 'partial') {
     return 0;
@@ -155,6 +168,9 @@ const refundStatusLabel = computed(() =>
 
 onMounted(async () => {
   printer.init();
+  windowTimer = window.setInterval(() => {
+    nowMs.value = Date.now();
+  }, 30000);
   const id = Number(route.params.id);
   try {
     const [orderResult, storeResult, accountsResult] = await Promise.allSettled([
@@ -178,6 +194,13 @@ onMounted(async () => {
     showFailToast(error instanceof Error ? error.message : 'Load failed');
   } finally {
     loading.value = false;
+  }
+});
+
+onBeforeUnmount(() => {
+  if (windowTimer !== undefined) {
+    window.clearInterval(windowTimer);
+    windowTimer = undefined;
   }
 });
 
@@ -567,13 +590,14 @@ function formatDateTime(iso: string): string {
             {{ printLoading ? 'Printing…' : 'Print receipt' }}
           </button>
           <button
-            v-if="canRefund"
+            v-if="isManager"
             type="button"
             class="m3-btn m3-btn--tonal"
+            :disabled="!canRefund"
             @click="openRefund"
           >
-            <span class="md-icon">undo</span>
-            Refund
+            <span class="md-icon">{{ canRefund ? 'undo' : 'check_circle' }}</span>
+            {{ refundBlockedLabel }}
           </button>
         </div>
         <button

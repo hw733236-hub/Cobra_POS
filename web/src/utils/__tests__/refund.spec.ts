@@ -4,6 +4,7 @@ import {
   defaultRefundMethod,
   isRefundChannel,
   maxPartialRefundPercent,
+  refundActionLabel,
   refundAmountFromPercent,
   refundDeadlineFor,
   refundMethodHint,
@@ -99,5 +100,19 @@ describe('refund helpers', () => {
     expect(refundWindowExpired('2026-12-03T00:00:00.000Z', 0)).toBe(false);
     expect(refundDeadlineFor('not-a-date', 24)).toBeNull();
     expect(refundWindowExpired('not-a-date', 24)).toBe(false);
+  });
+
+  it('keeps the refund entry visible with a reason after the refund', () => {
+    // 部分退款后仍有余额：按钮保持可点
+    expect(refundActionLabel('partially_refunded', 7000, false)).toBe('Refund');
+    // 全部退完：按钮禁用并说明已退完
+    expect(refundActionLabel('refunded', 0, false)).toBe('Fully refunded');
+    expect(refundActionLabel('partially_refunded', 0, false)).toBe(
+      'Fully refunded',
+    );
+    // 超出时效：按钮禁用并说明已过期
+    expect(refundActionLabel('completed', 3500, true)).toBe('Refund expired');
+    // 退完优先于过期，避免同时给出两种原因
+    expect(refundActionLabel('refunded', 0, true)).toBe('Fully refunded');
   });
 });
