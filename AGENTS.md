@@ -150,6 +150,8 @@ P2-2 已完成现有 Web 全站 M3 Expressive 改造；后续阶段三扩展项�
 
 # 变更日志
 
+- **订单筛选浮层桌面收窄**：`OrdersView` 的 `van-popup` 加 `class="orders-filter-popup"`，新增非 scoped `<style>` 块（沿用 `RegisterView` 的 `.productinfo-popup` 写法）在 ≥1024px 下 `max-width: 420px` 居中，不再铺满窗口底部；桌面媒体查询内同步压缩内部节奏：标题 22→18px、`margin-bottom` 20→12、handle 上移、label 12px、chips 36→32px、操作区 `margin-top` 28→16、按钮 40px。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
+
 - **商品页桌面改用 POS 卡片网格**：`ProductsView` 桌面媒体查询内 `.products__list` 由列表行改为 `repeat(auto-fill, minmax(180px, 1fr))` 网格 + 16px 间距，`.product` 改为纵向卡片（`--md-surface-container-low` 底、`--md-shape-lg` 圆角、`overflow: hidden`、hover 阴影），`.product__thumb` 改为 `width: 100%` + `aspect-ratio: 1/1` 方图（圆角归零），`.product__name` 改为 14px/19px 两行截断，`.product__trailing` 改为一行两端对齐，价格用 `--md-primary` 主色 + 等宽数字，隐藏 `.product__chevron`；搜索框 / chips / 列表外边距统一 24px，移动端列表行样式完全不变。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与浏览器自检）。
 
 - **桌面端铺满工作区 + 订单页改 POS 列表**：`.page--narrow` 桌面不再限制 1120px 居中宽度（`max-width: none`），页面内容紧贴侧栏右侧、右边缘直抵窗口，去掉两侧空白。`OrdersView` 桌面改为 POS 后台排布：`header / 周期 tabs / 导出按钮` 合并成一行工具栏（CSS grid 三列，导出按钮由整行大按钮改为 40px 高胶囊），订单列表去掉卡片间距与外边距，改为 64px 紧凑行 + 分隔线：`图标 | 订单号 + 状态标签 | 时间 · 退款渠道 | 金额右对齐 | 箭头`；订单金额从行内文案中拆出为独立 `.order__amount` 列（移动端仍按原「时间 · 金额 · 渠道」一行显示，桌面隐藏 meta 中的金额）。`SettingsView` 桌面改为 `repeat(auto-fit, minmax(420px, 1fr))` 分区并排网格，Store 卡片与版本信息整行通栏。验证：仅 `npx vue-tsc --noEmit` 通过（用户要求不跑测试与自检）。
