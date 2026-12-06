@@ -15,3 +15,6 @@ web/public/cobra-local-ca.mobileconfig
 
 # Local agent/project notes contain internal hosts, accounts and paths.
 AGENTS.md
+
+# Internal product spec: kept locally, never published.
+POS-PRD.md
