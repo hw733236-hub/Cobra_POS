@@ -7,6 +7,36 @@ A self-hosted, offline-first point-of-sale system for a single store — mobile-
 
 Interface language is English. All money is stored and transported as integers in the minor currency unit (fen), never floating point.
 
+## Screenshots
+
+The counter view on a desktop: search by name, barcode or product number, filter by category, and a single Cart button that goes straight to checkout.
+
+![POS screen with product grid and cart](docs/screenshots/pos.png)
+
+Checkout: cash or a wallet QR (Kpay / Wave / Trusty), with an optional proof photo for non-cash channels.
+
+![Checkout screen](docs/screenshots/checkout.png)
+
+Orders: today / this week / all, channel and refund state in the list, CSV export for the visible range.
+
+![Orders list](docs/screenshots/orders.png)
+
+Inventory: stock value, low-stock filter, and per-product sheets for stock in / out / count.
+
+![Inventory](docs/screenshots/inventory.png)
+
+Finance: simplified income statement, balance sheet and cash flow, plus expense entry and CSV export.
+
+![Finance](docs/screenshots/finance.png)
+
+Dark theme follows the system setting or a switch in Settings.
+
+![POS in dark theme](docs/screenshots/pos-dark.png)
+
+The same build installs as a PWA on a phone, with the cart and navigation kept within thumb reach.
+
+![POS on a phone](docs/screenshots/pos-mobile.png)
+
 ## Features
 
 **Selling**
