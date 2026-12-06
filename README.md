@@ -76,9 +76,88 @@ The same build installs as a PWA on a phone, with the cart and navigation kept w
 
 ## Requirements
 
-- Node.js 20 or newer, npm 10 or newer
-- MySQL 8
-- A modern browser. Camera scanning, Web Bluetooth printing and PWA install require a secure context (HTTPS or `localhost`).
+Cobra POS runs on one machine — a counter PC, a Mac mini, or a small box in the back room — plus phones on the same network. Both platforms below are supported; pick yours and get the four checks to pass before starting.
+
+| Component | Windows 10 / 11 | macOS 13+ |
+| --- | --- | --- |
+| Runtime | Node.js 20 LTS or 22 | Node.js 20 or 22 |
+| Package manager | npm 10+ (bundled with Node) | npm 10+ (bundled with Node) |
+| Database | MySQL 8.0 / 8.4 **with client tools** | MySQL 8.4 with client tools |
+| Shell | PowerShell 7 | zsh |
+| Git | Git for Windows | Xcode Command Line Tools |
+| HTTPS for phones | `scripts/generate-local-cert.ps1` | `mkcert` |
+| Browser | Chrome or Edge | Chrome |
+
+### Both platforms
+
+- **Node.js 20.0 or newer, npm 10 or newer.** Node 20 and 22 LTS are what this build is tested on.
+- **MySQL 8.0 or 8.4 including the command-line client.** The backup screen shells out to `mysqldump`; without it the scheduled backup stays disabled and Settings shows a warning.
+- **Ports `3000` (API), `5173` (dev over HTTP) and `5174` (dev over HTTPS) must be free.**
+- **A Chromium browser.** Receipt printing uses Web Bluetooth, which Safari and Firefox do not implement — the rest of the app still works in them, only the printer is missing.
+- Camera scanning, Web Bluetooth and PWA install only work in a secure context: `localhost`, or HTTPS on a LAN IP.
+
+### Windows 10 / 11
+
+Install the runtime and Git from an elevated PowerShell:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install --id Microsoft.PowerShell   # PowerShell 7, used by the HTTPS helper
+```
+
+For MySQL, run the **MySQL Installer** and select *Server* together with *Client Programs* — a server-only install leaves you without `mysqldump`. A bundle such as Laragon or XAMPP is fine too; the backup service already probes `C:\laragon\...\mysqldump.exe` and `D:\wamp64\...`.
+
+Then confirm the toolchain:
+
+```powershell
+node -v; npm -v; mysql --version; mysqldump --version
+```
+
+When the dev server binds for the first time, allow Node.js through Windows Defender Firewall on private networks, otherwise phones on the LAN cannot reach it. If a second MySQL already owns port `3306` (WAMP and Laragon do this to each other), stop one of them or change the port in `DATABASE_URL`.
+
+### macOS (Intel and Apple Silicon)
+
+```bash
+xcode-select --install
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+brew install node@20 mysql@8.4 mkcert nss
+brew services start mysql@8.4
+brew link --force node@20
+```
+
+Two macOS details that will otherwise cost an afternoon:
+
+1. **Install `mysql@8.4`, not plain `mysql`.** The unversioned formula now ships MySQL 9, which is ahead of what Prisma 5 is tested against.
+2. **`mysql@8.4` is keg-only**, so it is not on your `PATH` and `mysqldump` is not auto-detected (auto-detection only knows the Linux paths `/usr/bin` and `/usr/local/bin`). Add it once and point the backup service at it:
+
+```bash
+echo 'export PATH="$(brew --prefix mysql@8.4)/bin:$PATH"' >> ~/.zshrc
+```
+
+```dotenv
+# server/.env
+MYSQLDUMP_PATH="/opt/homebrew/opt/mysql@8.4/bin/mysqldump"   # Intel Macs: /usr/local/opt/...
+```
+
+Then confirm the toolchain:
+
+```bash
+node -v; npm -v; mysql --version; mysqldump --version
+```
+
+### Verify before the quick start
+
+All four commands must print a version on either platform:
+
+```bash
+node -v        # v20.x or v22.x
+npm -v         # 10.x or newer
+mysql --version
+mysqldump --version
+```
+
+Once they do, the quick start below works unchanged — `npx prisma migrate deploy` is the only step that talks to MySQL before the app starts.
 
 ## Quick start (local)
 
@@ -137,7 +216,18 @@ cd web
 npm run dev:https            # https://<lan-ip>:5174
 ```
 
-Install the generated CA on the phone (the script also writes `web/public/cobra-local-ca.mobileconfig` for iOS), trust it, then open the HTTPS URL. On macOS or Linux use [mkcert](https://github.com/FiloSottile/mkcert) instead and point Vite at the generated certificate.
+Install the generated CA on the phone (the script also writes `web/public/cobra-local-ca.mobileconfig` for iOS), trust it, then open the HTTPS URL.
+
+On macOS, generate the same two file names with [mkcert](https://github.com/FiloSottile/mkcert) — `vite.config.ts` reads `web/certs/cobra-dev.crt` and `web/certs/cobra-dev.key` specifically:
+
+```bash
+cd web && mkdir -p certs
+mkcert -install
+mkcert -cert-file certs/cobra-dev.crt -key-file certs/cobra-dev.key localhost 127.0.0.1 <your-lan-ip>
+npm run dev:https
+```
+
+Then install the mkcert root CA on the phone (`mkcert -CAROOT` shows where it is) and trust it the same way.
 
 ## Production build
 
