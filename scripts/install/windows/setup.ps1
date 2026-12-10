@@ -257,7 +257,7 @@ Write-Ok 'web built'
 Write-Step 'Domain'
 $useDomain = -not $NoDomain
 if ($useDomain) {
-  $answer = Read-Host "   Serve it on https://$Domain ? [Y/n]"
+  $answer = Read-Host "   Serve it on $Domain ? [Y/n]"
   if ($answer -match '^(n|no)$') { $useDomain = $false }
 }
 
@@ -305,7 +305,9 @@ if ($useDomain) {
       $apacheRoot = $matches[1].Trim('"').TrimEnd('\')
     }
     if (-not $apacheRoot -or -not (Test-Path (Join-Path $apacheRoot 'conf\httpd.conf'))) {
+      # ...\conf\original\httpd.conf is Apache's own backup: only take the live one.
       $found = Get-ChildItem (Join-Path $laragonRoot 'bin\apache') -Recurse -Filter 'httpd.conf' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Directory.Name -eq 'conf' } |
         Sort-Object FullName -Descending | Select-Object -First 1
       if ($found) { $apacheRoot = $found.Directory.Parent.FullName }
     }
@@ -330,8 +332,13 @@ if ($useDomain) {
       }
 
       # Validate before touching the running server; roll back if the config is broken.
+      # Apache writes warnings to stderr, which terminates under ErrorActionPreference=Stop.
+      $savedEap = $ErrorActionPreference
+      $ErrorActionPreference = 'Continue'
       $probe = & $httpdExe -d "$apacheRoot" -t 2>&1
-      if ($LASTEXITCODE -ne 0) {
+      $probeCode = $LASTEXITCODE
+      $ErrorActionPreference = $savedEap
+      if ($probeCode -ne 0) {
         Write-Host ($probe | Out-String) -ForegroundColor DarkGray
         if (Test-Path "$httpdConf.cobra-backup") {
           Copy-Item "$httpdConf.cobra-backup" $httpdConf -Force
@@ -377,7 +384,7 @@ if ($useDomain) {
     } else {
       $url = "http://$Domain"
       Write-Warn "vhost written for http://$Domain (no SSL certificate found)"
-      Write-Host "   For the camera, Bluetooth printing and PWA you need HTTPS: right-click the project in Laragon > SSL > Add, then run this setup again." -ForegroundColor Yellow
+      Write-Host "   For the camera, Bluetooth printing and PWA you need HTTPS: run 4-mobile-https.cmd afterwards." -ForegroundColor Yellow
     }
     Write-Host '   Apache was restarted for you. If the domain still shows a Laragon page, pick Apache > Reload in Laragon.' -ForegroundColor DarkGray
   } else {
@@ -403,6 +410,7 @@ Write-Host '  Done.' -ForegroundColor Green
 Write-Host "  Open:   $url" -ForegroundColor White
 Write-Host "  Sign in: 10000001 / $adminPassword" -ForegroundColor White
 Write-Host '  Next:   2-start.cmd to run it, 3-autostart.cmd to start it with Windows.' -ForegroundColor DarkGray
+Write-Host '  Phones: 4-mobile-https.cmd adds HTTPS plus a certificate your phone can trust.' -ForegroundColor DarkGray
 Write-Host '  The password is also stored in server\.env (SEED_ADMIN_PASSWORD) and must be changed at first sign-in.' -ForegroundColor DarkGray
 Write-Host ''
 if ((Read-Host '  Start Cobra POS now? [Y/n]') -notmatch '^(n|no)$') {

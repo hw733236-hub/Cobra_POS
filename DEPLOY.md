@@ -60,9 +60,34 @@ Cobra POS does not need Apache at all — Node serves the app and the API on por
 
 Without any Apache the same domain needs a proxy of your own (IIS, Caddy, nginx) or a hosts entry plus a certificate. `http://localhost:3000` always works and is a secure context, so the camera, the Bluetooth printer and the PWA install all work there.
 
-**HTTPS matters for phones.** On a LAN address the browser only exposes the camera, Web Bluetooth and the service worker over `https://`. For Laragon, right-click the project → **SSL → Add**, then run `1-setup.cmd` again; it picks up the certificate and writes the 443 vhost. Install Laragon's CA on the phone once (`C:\laragon\etc\ssl\laragon.crt`). On macOS, `mkcert` and `npm run dev:https` are still the documented path for the dev server.
+**HTTPS is what makes phones usable.** On a LAN address the browser only exposes the camera, Web Bluetooth and the service worker over `https://`, so `http://192.168.x.x:3000` gives you a till without scanning, without printing and without offline. That is what step 4 below fixes.
 
-Phones should be pointed at the machine's LAN IP, not at `cobra_pos.test` — that name only resolves on the computer that has the hosts entry.
+### Step 4 (optional) — phones and tablets over HTTPS
+
+Run `scripts\install\windows\4-mobile-https.cmd` on the shop computer, with the computer already running. It does five things, and it is safe to run again:
+
+1. installs `mkcert` (via `winget`) if it is not there;
+2. creates a local root CA and issues one certificate covering `cobra_pos.test`, `localhost`, `127.0.0.1` and the machine's current Wi-Fi address;
+3. writes the 80 **and** 443 vhosts, so Apache terminates TLS and Node keeps running plain HTTP on 3000 — nothing changes inside the app;
+4. publishes the root CA at `http://<lan-ip>:8099/rootCA.crt`;
+5. opens the firewall for 80 and 443 to the local subnet only.
+
+It asks for administrator rights once (certificates and firewall). Afterwards it prints your two addresses, for example `https://cobra_pos.test/` for the shop computer and `https://192.168.90.68/` for the phone.
+
+### Getting a phone onto it
+
+The phone and the shop computer must be on the same Wi-Fi, not on a separate "guest" network.
+
+1. On the phone, open `http://<lan-ip>:8099/rootCA.crt` — plain HTTP on purpose, because this is the step *before* the certificate is trusted.
+2. **iPhone/iPad:** Settings → **Profile Downloaded** → Install (the file is a profile, not a plain certificate), then Settings → General → About → **Certificate Trust Settings** → switch on full trust for the `mkcert` entry. iOS only trusts it after this second switch.
+3. **Android:** Settings → Security (or *Security & privacy* → *More security settings*) → **Encryption & credentials** → **Install a certificate** → **CA certificate** → *Install anyway* → pick the downloaded file. Android 11+ ignores a tapped file, so go through Settings.
+4. Open `https://<lan-ip>/` — no warning, log in, and "Add to Home Screen" to get the app icon; scanning, printing and offline mode all work from there.
+
+If the Wi-Fi address changes (new router, new network), run `4-mobile-https.cmd` again: it re-issues the certificate for the new address and rewrites the same files.
+
+Phones must use the number address, not `cobra_pos.test` — that name only resolves on the shop computer, through its hosts file.
+
+**macOS:** `install.command` writes the same reverse proxy, and `mkcert` is the documented path for a trusted certificate: `brew install mkcert nss && mkcert -install`, then issue a certificate for the LAN IP and point Apache at it. On a Mac the simplest alternative is `npm run dev:https` during setup, or simply keeping the till on `https://localhost:3000` and using a phone as a second screen over a LAN certificate you install the same way.
 
 ## Upgrading
 
@@ -87,7 +112,10 @@ Never delete `server/.env` or `server/uploads`: they hold the database password,
 | `EADDRINUSE` on 3000 | Another app owns the port. Change `PORT=` in `server/.env` and run step 2 again. |
 | Browser shows a Laragon page instead of the app | Laragon's own vhost answered first, because Apache was still running the old config. The installer now enables `mod_proxy` and restarts Apache itself; if you upgraded from an older copy, do it by hand: Laragon → Menu → Apache → `httpd.conf`, uncomment `proxy_module` and `proxy_http_module`, then Apache → Reload. |
 | `cobra_pos.test` does not resolve (`ERR_NAME_NOT_RESOLVED`) | The hosts entry is missing. The installer writes `127.0.0.1 cobra_pos.test`; if it was blocked, add that line to `C:\Windows\System32\drivers\etc\hosts` as administrator and run `ipconfig /flushdns`. |
-| Camera or printer missing on a phone | You opened `http://`. Use `https://<lan-ip>` and trust the CA on the phone. |
+| Camera or printer missing on a phone | You opened `http://`. Use `https://<lan-ip>` and trust the CA on the phone (step 4). |
+| Phone says `Not secure` on `https://<lan-ip>` | The root CA is installed but not trusted: iOS needs the extra switch under Certificate Trust Settings; Android only accepts it when installed through Settings → Security → Install a certificate. |
+| Phone cannot reach the address at all, computer is fine | Phones on a "guest" SSID cannot reach the LAN. Also check Windows is on a *Private/Public* network that allows 80/443 — `4-mobile-https.cmd` adds that rule. |
+| Phone opens a different site on the LAN address | Another local project answers to that IP on port 80 (that is why the CA download lives on 8099). The till itself is on 443, so always type `https://`. |
 | Blank page after an upgrade | The browser cached the old bundle: hard reload (Ctrl/Cmd + Shift + R), or clear the service worker in DevTools → Application. |
 | Backup screen says `mysqldump not found` | Install the MySQL **client** tools, or set `MYSQLDUMP_PATH` in `server/.env`. |
 
@@ -98,6 +126,7 @@ Never delete `server/.env` or `server/uploads`: they hold the database password,
 - `C:\Windows\System32\drivers\etc\hosts` — one line, `127.0.0.1 cobra_pos.test` (macOS: `/etc/hosts`)
 - Optional: `C:\laragon\etc\apache2\sites-enabled\000-cobra_pos.test.conf`, and `mod_proxy` lines uncommented in the versioned `bin\apache\httpd-2.4.x\conf\httpd.conf` (backup: `httpd.conf.cobra-backup`)
 - Optional: scheduled task `Cobra POS` (Windows) or `~/Library/LaunchAgents/local.cobra.pos.plist` (macOS)
+- Optional, step 4 (`4-mobile-https.cmd`): `mkcert` via winget, root CA in `C:\laragon\etc\ssl\mkcert`, certificate in `C:\laragon\etc\ssl\cobra_pos.test`, `sites-enabled\002-cobra-ca.conf`, the root CA copy in `C:\laragon\www\cobra-ca`, and firewall rule `Cobra POS (LAN 80/443)` limited to the local subnet
 
 ## Keeping the domain alive after a reboot
 
