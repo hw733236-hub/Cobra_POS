@@ -1,0 +1,4 @@
+# Installer scripts must keep LF on every platform:
+# a CRLF shebang breaks ./install.command on macOS, and CRLF in .cmd/.ps1 is harmless but noisy.
+*.command text eol=lf
+*.sh text eol=lf
