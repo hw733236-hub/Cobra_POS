@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { loginSuperAdmin } from './e2e-super-admin';
 
 const MANAGER_ACCOUNT = '90000008';
 const MANAGER_PASSWORD = 'Manager123';
@@ -140,9 +141,13 @@ describe('Inventory (e2e)', () => {
       .set(auth(staffToken))
       .expect(201);
 
+    // 渠道配置只有超级管理员能改
+    const superAdmin = await loginSuperAdmin(prisma, server, '90000022');
+    createdUserIds.push(superAdmin.id);
+
     await request(server)
       .patch('/api/payment-accounts/cash')
-      .set(auth(managerToken))
+      .set(auth(superAdmin.token))
       .send({ enabled: true })
       .expect(200);
 

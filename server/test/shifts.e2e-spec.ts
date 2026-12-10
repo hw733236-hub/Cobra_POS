@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { loginSuperAdmin } from './e2e-super-admin';
 
 const MANAGER_ACCOUNT = '91000030';
 const MANAGER_PASSWORD = 'Manager123';
@@ -23,6 +24,7 @@ describe('Shifts / shift close (e2e)', () => {
   let server: any;
   let managerToken: string;
   let staffToken: string;
+  let superAdminToken: string;
   const createdUserIds: number[] = [];
   const createdCategoryIds: number[] = [];
   const createdProductIds: number[] = [];
@@ -101,15 +103,19 @@ describe('Shifts / shift close (e2e)', () => {
       .expect(201);
     staffToken = staffLogin.body.data.accessToken;
 
-    // 确定性渠道状态：现金、Kpay 启用
+    // 确定性渠道状态：现金、Kpay 启用（渠道配置只有超级管理员能改）
+    const superAdmin = await loginSuperAdmin(prisma, server, '90000021');
+    superAdminToken = superAdmin.token;
+    createdUserIds.push(superAdmin.id);
+
     await request(server)
       .patch('/api/payment-accounts/cash')
-      .set(auth(managerToken))
+      .set(auth(superAdminToken))
       .send({ enabled: true })
       .expect(200);
     await request(server)
       .patch('/api/payment-accounts/kpay')
-      .set(auth(managerToken))
+      .set(auth(superAdminToken))
       .send({ enabled: true })
       .expect(200);
 

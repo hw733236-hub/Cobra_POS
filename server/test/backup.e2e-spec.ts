@@ -11,9 +11,10 @@ import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter
 import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-const MANAGER_ACCOUNT = '91000030';
+// 独立账号，避免与 shifts 套件共用导致单设备会话互踢
+const MANAGER_ACCOUNT = '91000032';
 const MANAGER_PASSWORD = 'Manager123';
-const STAFF_ACCOUNT = '91000031';
+const STAFF_ACCOUNT = '91000033';
 const STAFF_PASSWORD = 'Staff1234';
 const BACKUP_DIR = join(tmpdir(), 'cobra-pos-e2e-backups');
 

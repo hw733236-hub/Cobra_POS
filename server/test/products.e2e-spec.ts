@@ -50,6 +50,11 @@ describe('Categories / Products / Uploads (e2e)', () => {
     prisma = app.get(PrismaService);
     server = app.getHttpServer();
 
+    // 自愈：清掉上次异常中断残留的同类测试商品，避免条码唯一约束把本套件顶成 409
+    await prisma.product.deleteMany({
+      where: { barcode: '9000000000001', name: { startsWith: 'E2E Product' } },
+    });
+
     const managerHash = await bcrypt.hash(MANAGER_PASSWORD, 10);
     const staffHash = await bcrypt.hash(STAFF_PASSWORD, 10);
 

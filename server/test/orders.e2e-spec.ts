@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { loginSuperAdmin } from './e2e-super-admin';
 
 const MANAGER_ACCOUNT = '90000006';
 const MANAGER_PASSWORD = 'Manager123';
@@ -23,6 +24,7 @@ describe('Orders (e2e)', () => {
   let server: any;
   let managerToken: string;
   let staffToken: string;
+  let superAdminToken: string;
   let staffId: number;
   const createdUserIds: number[] = [];
   const createdCategoryIds: number[] = [];
@@ -105,20 +107,24 @@ describe('Orders (e2e)', () => {
       .set(auth(staffToken))
       .expect(201);
 
-    // 确定性渠道状态：现金、Kpay 启用；Trusty 停用
+    // 确定性渠道状态：现金、Kpay 启用；Trusty 停用（渠道配置只有超级管理员能改）
+    const superAdmin = await loginSuperAdmin(prisma, server, '90000023');
+    superAdminToken = superAdmin.token;
+    createdUserIds.push(superAdmin.id);
+
     await request(server)
       .patch('/api/payment-accounts/cash')
-      .set(auth(managerToken))
+      .set(auth(superAdminToken))
       .send({ enabled: true })
       .expect(200);
     await request(server)
       .patch('/api/payment-accounts/kpay')
-      .set(auth(managerToken))
+      .set(auth(superAdminToken))
       .send({ enabled: true })
       .expect(200);
     await request(server)
       .patch('/api/payment-accounts/trusty')
-      .set(auth(managerToken))
+      .set(auth(superAdminToken))
       .send({ enabled: false })
       .expect(200);
 
@@ -817,10 +823,18 @@ describe('Orders (e2e)', () => {
         .expect(403);
     });
 
-    it('店长修改收款渠道成功', async () => {
+    it('店长修改收款渠道返回 403', async () => {
+      await request(server)
+        .patch('/api/payment-accounts/cash')
+        .set(auth(managerToken))
+        .send({ enabled: true })
+        .expect(403);
+    });
+
+    it('超级管理员修改收款渠道成功', async () => {
       const res = await request(server)
         .patch('/api/payment-accounts/wave')
-        .set(auth(managerToken))
+        .set(auth(superAdminToken))
         .send({ merchantNo: 'W-E2E', enabled: true })
         .expect(200);
       expect(res.body.data.merchantNo).toBe('W-E2E');

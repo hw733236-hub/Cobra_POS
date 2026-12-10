@@ -133,7 +133,9 @@ describe('Suppliers & Purchases (e2e)', () => {
       })
       .expect(201);
     supplyStaffToken = supplyStaffLogin.body.data.accessToken;
+    // Stock 为原子开关：有 purchases + suppliers 即视为整块库存采购模块
     expect(supplyStaffLogin.body.data.user.permissions).toEqual([
+      'inventory',
       'purchases',
       'suppliers',
     ]);

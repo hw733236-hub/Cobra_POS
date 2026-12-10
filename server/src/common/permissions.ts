@@ -63,6 +63,11 @@ export function isManagerOnlyKey(key: PermissionKey): boolean {
   return (MANAGER_ONLY_KEYS as readonly string[]).includes(key);
 }
 
+/** Stock 是原子开关：传入任一子项都视为整块库存采购模块 */
+export function isStockKey(key: PermissionKey): boolean {
+  return (STOCK_PERMISSION_KEYS as readonly string[]).includes(key);
+}
+
 export function isStaffGrantableKey(key: PermissionKey): boolean {
   return (STAFF_GRANTABLE_KEYS as readonly string[]).includes(key);
 }
@@ -79,7 +84,7 @@ export function normalizePermissions(
 
 /**
  * 只保留可授予店员的模块：
- * 传 Stock 时同时展开为 inventory / purchases / suppliers，
+ * Stock 是原子开关，传入任一子项都展开为 inventory / purchases / suppliers，
  * 经理级模块（categories / staff）一律剔除。
  */
 export function sanitizeStaffPermissions(
@@ -87,16 +92,16 @@ export function sanitizeStaffPermissions(
 ): PermissionKey[] {
   const granted = new Set<PermissionKey>();
   for (const key of permissions) {
-    if (!isStaffGrantableKey(key)) {
-      continue;
-    }
-    if (key === 'inventory') {
+    if (isStockKey(key)) {
       for (const stockKey of STOCK_PERMISSION_KEYS) {
         granted.add(stockKey);
       }
-    } else {
-      granted.add(key);
+      continue;
     }
+    if (!isStaffGrantableKey(key)) {
+      continue;
+    }
+    granted.add(key);
   }
   return PERMISSION_KEYS.filter((key) => granted.has(key));
 }
