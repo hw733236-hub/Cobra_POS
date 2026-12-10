@@ -48,13 +48,17 @@ The counter runs at `http://localhost:3000` out of the box, and frontend and API
 
 ## The `cobra_pos.test` address
 
-Only Windows with Laragon gets the pretty local domain automatically:
+Cobra POS does not need Apache at all — Node serves the app and the API on port 3000. The pretty local domain is a convenience the installer can add when an Apache is already on the machine.
+
+**Windows with Laragon:**
 
 1. Put the folder in `C:\laragon\www\cobra_pos`.
 2. Run `1-setup.cmd` and answer yes to the domain question.
 3. It writes `C:\laragon\etc\apache2\sites-enabled\000-cobra_pos.test.conf` (a reverse proxy to port 3000), enables `mod_proxy` if needed, and reloads nothing — pick **Apache → Reload** in the Laragon menu.
 
-Without Laragon the same domain needs a proxy of your own (IIS, Caddy, nginx) or a hosts entry plus a certificate. `http://localhost:3000` always works and is a secure context, so the camera, the Bluetooth printer and the PWA install all work there.
+**macOS:** Laragon has no macOS build. `install.command` looks for **XAMPP** (`/Applications/XAMPP/xamppfiles`) or the **Homebrew Apache** (`/opt/homebrew/etc/httpd`), and if either exists offers to serve the till at `http://cobra_pos.test`: it appends a reverse-proxy vhost to `httpd-vhosts.conf` (backup: `.cobra-backup`), uncomments `mod_proxy` / `mod_proxy_http` and the vhost include in `httpd.conf`, adds `127.0.0.1 cobra_pos.test` to `/etc/hosts`, and restarts Apache. It needs your password once (sudo) and is safe to run twice — the vhost block is replaced, not duplicated. Say no and you simply keep `http://localhost:3000`; with XAMPP you only ever use its **MySQL**, not its web server.
+
+Without any Apache the same domain needs a proxy of your own (IIS, Caddy, nginx) or a hosts entry plus a certificate. `http://localhost:3000` always works and is a secure context, so the camera, the Bluetooth printer and the PWA install all work there.
 
 **HTTPS matters for phones.** On a LAN address the browser only exposes the camera, Web Bluetooth and the service worker over `https://`. For Laragon, right-click the project → **SSL → Add**, then run `1-setup.cmd` again; it picks up the certificate and writes the 443 vhost. Install Laragon's CA on the phone once (`C:\laragon\etc\ssl\laragon.crt`). On macOS, `mkcert` and `npm run dev:https` are still the documented path for the dev server.
 
@@ -91,4 +95,5 @@ Never delete `server/.env` or `server/uploads`: they hold the database password,
 - `server/.env` — database URL, JWT secrets, seed password
 - Windows firewall inbound rule `Cobra POS (3000)` on private networks
 - Optional: `C:\laragon\etc\apache2\sites-enabled\000-cobra_pos.test.conf`, and `mod_proxy` lines uncommented in `httpd.conf` (backup: `httpd.conf.cobra-backup`)
+- Optional (macOS, only if you say yes): a `cobra_pos.test` vhost appended to XAMPP/Homebrew `httpd-vhosts.conf`, `mod_proxy` lines uncommented in `httpd.conf` (both backed up as `.cobra-backup`), and `127.0.0.1 cobra_pos.test` added to `/etc/hosts`
 - Optional: scheduled task `Cobra POS` (Windows) or `~/Library/LaunchAgents/local.cobra.pos.plist` (macOS)

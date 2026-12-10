@@ -113,6 +113,71 @@ ok "server built"
 (cd "$WEB" && npm run build >/dev/null)
 ok "web built"
 
+# ---------------------------------------------------------------- optional domain
+# Apache is not needed by Cobra POS (Node serves the app on one port). But if the
+# machine already runs XAMPP or the Homebrew Apache, a vhost gives the shop the
+# friendlier http://cobra_pos.test instead of http://localhost:3000.
+step "Optional: http://cobra_pos.test"
+VHOSTS=""
+APACHE_CONF=""
+APACHE_KIND=""
+if [ -d /Applications/XAMPP/xamppfiles ]; then
+  VHOSTS="/Applications/XAMPP/xamppfiles/etc/extra/httpd-vhosts.conf"
+  APACHE_CONF="/Applications/XAMPP/xamppfiles/etc/httpd.conf"
+  APACHE_KIND="xampp"
+elif [ -f /opt/homebrew/etc/httpd/httpd.conf ]; then
+  VHOSTS="/opt/homebrew/etc/httpd/extra/httpd-vhosts.conf"
+  APACHE_CONF="/opt/homebrew/etc/httpd/httpd.conf"
+  APACHE_KIND="homebrew"
+elif [ -f /usr/local/etc/httpd/httpd.conf ]; then
+  VHOSTS="/usr/local/etc/httpd/extra/httpd-vhosts.conf"
+  APACHE_CONF="/usr/local/etc/httpd/httpd.conf"
+  APACHE_KIND="homebrew"
+fi
+
+if [ -z "$APACHE_KIND" ]; then
+  ok "no Apache found (XAMPP / Homebrew) — http://localhost:$PORT works, nothing to do"
+  DOMAIN_URL="http://localhost:$PORT"
+else
+  ok "found Apache ($APACHE_KIND): $APACHE_CONF"
+  read -r -p "   Serve it as http://cobra_pos.test too? needs sudo and restarts Apache [y/N] " use_vhost
+  if [[ "$use_vhost" =~ ^[yY] ]]; then
+    sudo cp -n "$APACHE_CONF" "$APACHE_CONF.cobra-backup" 2>/dev/null || true
+    sudo cp -n "$VHOSTS" "$VHOSTS.cobra-backup" 2>/dev/null || true
+    # proxy modules + vhost include (BSD sed, in place)
+    sudo sed -i '' -E \
+      -e 's/^#[[:space:]]*(LoadModule proxy_module)/\1/' \
+      -e 's/^#[[:space:]]*(LoadModule proxy_http_module)/\1/' \
+      -e 's|^#[[:space:]]*(Include.*httpd-vhosts\.conf)|\1|' \
+      "$APACHE_CONF"
+    sudo sed -i '' '/# Cobra POS begin/,/# Cobra POS end/d' "$VHOSTS"
+    sudo tee -a "$VHOSTS" >/dev/null <<VHOSTEOF
+# Cobra POS begin
+<VirtualHost *:80>
+    ServerName cobra_pos.test
+    ProxyPreserveHost On
+    ProxyPass / http://127.0.0.1:$PORT/
+    ProxyPassReverse / http://127.0.0.1:$PORT/
+</VirtualHost>
+# Cobra POS end
+VHOSTEOF
+    if ! grep -q 'cobra_pos.test' /etc/hosts; then
+      echo '127.0.0.1 cobra_pos.test' | sudo tee -a /etc/hosts >/dev/null
+    fi
+    ok "vhost written, backup at $APACHE_CONF.cobra-backup"
+    if [ "$APACHE_KIND" = "xampp" ]; then
+      sudo /Applications/XAMPP/xamppfiles/xampp restart >/dev/null 2>&1 || warn "restart XAMPP manually"
+    else
+      sudo apachectl -k restart >/dev/null 2>&1 || warn "restart Apache manually (sudo apachectl -k restart)"
+    fi
+    DOMAIN_URL="http://cobra_pos.test"
+    ok "open $DOMAIN_URL once Apache is up"
+  else
+    ok "skipped — http://localhost:$PORT is enough"
+    DOMAIN_URL="http://localhost:$PORT"
+  fi
+fi
+
 # ---------------------------------------------------------------- autostart
 step "Autostart"
 read -r -p "   Start Cobra POS automatically when you log in? [y/N] " autostart
@@ -146,8 +211,8 @@ else
 fi
 
 printf '\n  Done.\n'
-printf '  Open:    http://localhost:%s\n' "$PORT"
+printf '  Open:    %s\n' "$DOMAIN_URL"
 printf '  Sign in: 10000001 / %s\n' "$ADMIN_PASSWORD"
 printf '  Phone:   needs HTTPS on the LAN address — see DEPLOY.md\n\n'
 
-open "http://localhost:$PORT"
+open "$DOMAIN_URL"

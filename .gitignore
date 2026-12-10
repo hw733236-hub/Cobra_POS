@@ -24,3 +24,6 @@ POS-PRD.md
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Release archives built locally for shop installers
+/Cobra_POS-*.zip

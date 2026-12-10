@@ -140,6 +140,8 @@ echo 'export PATH="$(brew --prefix mysql@8.4)/bin:$PATH"' >> ~/.zshrc
 MYSQLDUMP_PATH="/opt/homebrew/opt/mysql@8.4/bin/mysqldump"   # Intel Macs: /usr/local/opt/...
 ```
 
+Laragon ships Windows only. On macOS you do not need a Laragon equivalent: `scripts/install/macos/install.command` runs the whole stack on a single Node port (`http://localhost:3000`). If XAMPP or the Homebrew Apache is already installed, the installer can additionally proxy `http://cobra_pos.test` to that port — XAMPP's MySQL is then all you use from it, its Apache is optional.
+
 Then confirm the toolchain:
 
 ```bash
