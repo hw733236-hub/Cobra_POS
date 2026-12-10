@@ -7,6 +7,30 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Commercial add-ons (coupons, membership, multi-store, payment gateways, cloud
 sync) are versioned separately and do not appear here.
 
+## [Unreleased]
+
+### Installer
+
+- One-shot installers for Windows (`scripts\install\windows\1-setup.cmd`) and
+  macOS (`install.command`): no `npm` typing, the folder can live anywhere,
+  `.env` generated with random JWT secrets and an admin password.
+- The installer now creates the database itself (`CREATE DATABASE IF NOT
+  EXISTS ... utf8mb4`) before `prisma migrate deploy`, which only creates tables.
+- `cobra_pos.test` is wired end to end on Windows: hosts entry, `mod_proxy`
+  enabled in the real versioned `httpd.conf` (`bin\apache\httpd-<version>\conf`,
+  not the old unversioned path), config validated with `httpd -t` and rolled back
+  on failure, Apache restarted as a plain process, then the domain is fetched
+  once to prove it answers.
+- New optional step 4, `4-mobile-https.cmd` / `4-mobile-https.ps1`: mkcert root
+  CA, one certificate covering the domain, `localhost`, `127.0.0.1` and the Wi-Fi
+  address, 80 + 443 vhosts (Apache terminates TLS, Node keeps running HTTP on
+  3000), the root CA published on a spare port for the phone, and firewall rules
+  for 80/443 limited to the local subnet. Re-runnable; re-issues the certificate
+  when the LAN address changes.
+- Fixed two installer bugs: Apache's stderr warnings aborted the script under
+  `ErrorActionPreference=Stop`, and the `httpd.conf` search could pick
+  `conf\original\httpd.conf` (Apache's own backup) instead of the live file.
+
 ## [1.0.0] — 2026-12-06
 
 First public release. Single-store, offline-first POS with the full back office.

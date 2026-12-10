@@ -85,14 +85,14 @@ Cobra POS runs on one machine — a counter PC, a Mac mini, or a small box in th
 | Database | MySQL 8.0 / 8.4 **with client tools** | MySQL 8.4 with client tools |
 | Shell | PowerShell 7 | zsh |
 | Git | Git for Windows | Xcode Command Line Tools |
-| HTTPS for phones | `scripts/generate-local-cert.ps1` | `mkcert` |
+| HTTPS for phones | built in: `4-mobile-https.cmd` (installs `mkcert`) | `mkcert` |
 | Browser | Chrome or Edge | Chrome |
 
 ### Both platforms
 
 - **Node.js 20.0 or newer, npm 10 or newer.** Tested on 20 and 22 LTS; newer releases are accepted as long as the major version is 20 or above. Download: [nodejs.org/en/download](https://nodejs.org/en/download).
 - **MySQL 8.0 or 8.4 including the command-line client.** The backup screen shells out to `mysqldump`; without it the scheduled backup stays disabled and Settings shows a warning.
-- **Ports `3000` (API), `5173` (dev over HTTP) and `5174` (dev over HTTPS) must be free.**
+- **Ports `3000` (API), `5173` (dev over HTTP) and `5174` (dev over HTTPS) must be free.** A shop install behind Apache also uses `80` and `443`, plus one spare port (from `8099`) that serves the root CA to phones.
 - **A Chromium browser.** Receipt printing uses Web Bluetooth, which Safari and Firefox do not implement — the rest of the app still works in them, only the printer is missing.
 - Camera scanning, Web Bluetooth and PWA install only work in a secure context: `localhost`, or HTTPS on a LAN IP.
 
@@ -114,7 +114,7 @@ Then confirm the toolchain:
 node -v; npm -v; mysql --version; mysqldump --version
 ```
 
-When the dev server binds for the first time, allow Node.js through Windows Defender Firewall on private networks, otherwise phones on the LAN cannot reach it. If a second MySQL already owns port `3306` (WAMP and Laragon do this to each other), stop one of them or change the port in `DATABASE_URL`.
+When the dev server binds for the first time, allow Node.js through Windows Defender Firewall on private networks, otherwise phones on the LAN cannot reach it. If a second MySQL already owns port `3306` (WAMP and Laragon do this to each other), stop one of them or change the port in `DATABASE_URL`. For the shop install, `4-mobile-https.cmd` adds the matching inbound rules for `80`/`443` itself and limits them to the local subnet.
 
 ### macOS (Intel and Apple Silicon)
 
@@ -163,7 +163,7 @@ Once they do, the quick start below works unchanged — `npx prisma migrate depl
 
 ## Quick start (local)
 
-Two ways in: a shop install with no terminal at all — unzip, run one installer, open the browser, see [DEPLOY.md](DEPLOY.md) — or the development setup below.
+Two ways in: a shop install with no terminal at all — unzip, run one installer, open the browser, see [DEPLOY.md](DEPLOY.md) — or the development setup below. For a till that also runs on a phone (scanning, Bluetooth printing, offline mode), add `scripts\install\windows\4-mobile-https.cmd` after the installer; it is the HTTPS step described further down.
 
 ```bash
 git clone https://github.com/hw733236-hub/Cobra_POS.git cobra-pos
@@ -212,7 +212,19 @@ If a migration ever needs to be rolled back, restore from a backup — migration
 
 ## HTTPS on a phone (camera, Bluetooth, PWA)
 
-`navigator.mediaDevices`, Web Bluetooth and service workers are only exposed in a secure context. On Windows, the bundled script issues a local CA for your LAN IP:
+`navigator.mediaDevices`, Web Bluetooth and service workers are only exposed in a secure context. Over plain `http://<lan-ip>:3000` a phone gets a till that cannot scan, cannot print and cannot work offline — so there is a scripted way to fix exactly that.
+
+**Shop install (Windows, no terminal):** run `scripts\install\windows\4-mobile-https.cmd` after the normal setup. It installs [mkcert](https://github.com/FiloSottile/mkcert) if needed, creates a local root CA, issues one certificate for `cobra_pos.test`, `localhost`, `127.0.0.1` and the machine's Wi-Fi address, writes the 80 **and** 443 vhosts so Apache terminates TLS in front of the Node process on 3000, publishes the root CA at `http://<lan-ip>:8099/rootCA.crt`, and opens the firewall for 80/443 on the local subnet only. It asks for administrator rights once and is safe to re-run — it rewrites the same files and re-issues the certificate when the Wi-Fi address changes.
+
+Then, on the phone (same Wi-Fi):
+
+1. open `http://<lan-ip>:8099/rootCA.crt` and install it;
+2. iOS needs a second switch — Settings → General → About → **Certificate Trust Settings**; Android only accepts it through Settings → Security → **Install a certificate** → CA certificate;
+3. open `https://<lan-ip>/` and add it to the home screen.
+
+Phones use the number address, not `cobra_pos.test`: that name only resolves on the shop computer. Full walkthrough and troubleshooting rows are in [DEPLOY.md](DEPLOY.md#step-4-optional--phones-and-tablets-over-https).
+
+**Development (Vite dev server on 5174):** `npm run dev:https` reads `web/certs/cobra-dev.crt` / `cobra-dev.key`, and `scripts/generate-local-cert.ps1` creates both plus a `.mobileconfig` for iOS:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts/generate-local-cert.ps1
@@ -220,9 +232,7 @@ cd web
 npm run dev:https            # https://<lan-ip>:5174
 ```
 
-Install the generated CA on the phone (the script also writes `web/public/cobra-local-ca.mobileconfig` for iOS), trust it, then open the HTTPS URL.
-
-On macOS, generate the same two file names with [mkcert](https://github.com/FiloSottile/mkcert) — `vite.config.ts` reads `web/certs/cobra-dev.crt` and `web/certs/cobra-dev.key` specifically:
+On macOS, produce the same two file names with mkcert:
 
 ```bash
 cd web && mkdir -p certs
@@ -232,6 +242,8 @@ npm run dev:https
 ```
 
 Then install the mkcert root CA on the phone (`mkcert -CAROOT` shows where it is) and trust it the same way.
+
+**iPhone caveat:** Safari has no Web Bluetooth, so the Android + Chrome combination is what does Bluetooth receipt printing; scanning and offline mode work on both.
 
 ## Production build
 
@@ -267,7 +279,8 @@ web/               Vue 3 PWA
   src/printer/     ESC/POS encoder and Web Bluetooth transport
   src/styles/      Material 3 tokens and global components
 scripts/           local HTTPS certificate helper
-scripts/install/   one-shot installers (Windows .cmd / macOS .command)
+scripts/install/   one-shot installers (Windows .cmd / macOS .command),
+                   including 4-mobile-https for phone access over HTTPS
 DEPLOY.md          shop install: unzip, run, open the browser
 ```
 
