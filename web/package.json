@@ -4,6 +4,9 @@
   "private": true,
   "description": "Cobra POS web client (Vue 3 + Vite + Vant)",
   "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hw733236-hub/Cobra_POS.git"

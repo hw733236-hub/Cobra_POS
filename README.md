@@ -80,7 +80,7 @@ Cobra POS runs on one machine — a counter PC, a Mac mini, or a small box in th
 
 | Component | Windows 10 / 11 | macOS 13+ |
 | --- | --- | --- |
-| Runtime | Node.js 20 LTS or 22 | Node.js 20 or 22 |
+| Runtime | [Node.js 20 or newer](https://nodejs.org/en/download) | [Node.js 20 or newer](https://nodejs.org/en/download) |
 | Package manager | npm 10+ (bundled with Node) | npm 10+ (bundled with Node) |
 | Database | MySQL 8.0 / 8.4 **with client tools** | MySQL 8.4 with client tools |
 | Shell | PowerShell 7 | zsh |
@@ -90,7 +90,7 @@ Cobra POS runs on one machine — a counter PC, a Mac mini, or a small box in th
 
 ### Both platforms
 
-- **Node.js 20.0 or newer, npm 10 or newer.** Node 20 and 22 LTS are what this build is tested on.
+- **Node.js 20.0 or newer, npm 10 or newer.** Tested on 20 and 22 LTS; newer releases are accepted as long as the major version is 20 or above. Download: [nodejs.org/en/download](https://nodejs.org/en/download).
 - **MySQL 8.0 or 8.4 including the command-line client.** The backup screen shells out to `mysqldump`; without it the scheduled backup stays disabled and Settings shows a warning.
 - **Ports `3000` (API), `5173` (dev over HTTP) and `5174` (dev over HTTPS) must be free.**
 - **A Chromium browser.** Receipt printing uses Web Bluetooth, which Safari and Firefox do not implement — the rest of the app still works in them, only the printer is missing.
@@ -161,6 +161,8 @@ Once they do, the quick start below works unchanged — `npx prisma migrate depl
 
 ## Quick start (local)
 
+Two ways in: a shop install with no terminal at all — unzip, run one installer, open the browser, see [DEPLOY.md](DEPLOY.md) — or the development setup below.
+
 ```bash
 git clone https://github.com/hw733236-hub/Cobra_POS.git cobra-pos
 cd cobra-pos
@@ -188,7 +190,7 @@ npm run dev                  # http://localhost:5173
 
 **3. Sign in**
 
-The seed creates one store, a Super Admin and a small demo catalog.
+The seed creates one store, a Super Admin and cash as the only payment channel — the catalog starts **empty**. Add `SEED_DEMO=1` before seeding if you want the five demo products and the demo payment accounts instead.
 
 - Staff ID `10000001`
 - Password `12345678` (override with `SEED_ADMIN_PASSWORD` before seeding)
@@ -236,7 +238,9 @@ cd server && npm ci && npx prisma migrate deploy && npm run build && npm run sta
 cd web    && npm ci && npm run build        # static output in web/dist
 ```
 
-Serve `web/dist` from any static host or reverse proxy and forward `/api` and `/uploads` to the backend. Terminate TLS at the proxy so the browser keeps a secure context. Keep the backend on the private network.
+The backend serves `web/dist` itself, so one process on one port is enough: `/api` and `/uploads` stay where they are, everything else falls back to `index.html`. Point the browser at `http://localhost:3000`, or put a reverse proxy in front when you want a real domain and TLS (see [DEPLOY.md](DEPLOY.md) for the shop install that does this for you).
+
+If you prefer a separate static host, `WEB_DIST` overrides where the backend looks for the built client; without it the backend stays API-only when the folder is missing.
 
 ## API conventions
 
@@ -261,6 +265,8 @@ web/               Vue 3 PWA
   src/printer/     ESC/POS encoder and Web Bluetooth transport
   src/styles/      Material 3 tokens and global components
 scripts/           local HTTPS certificate helper
+scripts/install/   one-shot installers (Windows .cmd / macOS .command)
+DEPLOY.md          shop install: unzip, run, open the browser
 ```
 
 ## Testing

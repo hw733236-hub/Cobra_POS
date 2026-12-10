@@ -16,5 +16,11 @@ web/public/cobra-local-ca.mobileconfig
 # Local agent/project notes contain internal hosts, accounts and paths.
 AGENTS.md
 
+# Installer state: marks that the database has been seeded once.
+server/.seeded
+
 # Internal product spec: kept locally, never published.
 POS-PRD.md
+
+# TypeScript incremental build info
+*.tsbuildinfo
