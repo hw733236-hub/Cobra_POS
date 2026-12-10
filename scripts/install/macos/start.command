@@ -1,5 +1,5 @@
 #!/bin/bash
-# Step 2 on macOS — start Cobra POS and open the browser. Close the window to stop it.
+# Step 2 on macOS  - start Cobra POS and open the browser. Close the window to stop it.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
@@ -8,7 +8,7 @@ PORT="$(grep -E '^PORT=' "$ROOT/server/.env" 2>/dev/null | head -n1 | sed -E 's/
 PORT="${PORT:-3000}"
 
 if [ ! -f "$ROOT/server/dist/main.js" ]; then
-  echo "   dist/main.js is missing — run install.command first."
+  echo "   dist/main.js is missing  - run install.command first."
   read -r -p "   Press Enter to close." _
   exit 1
 fi

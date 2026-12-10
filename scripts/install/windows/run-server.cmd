@@ -4,7 +4,7 @@ setlocal
 set "ROOT=%~dp0..\..\.."
 cd /d "%ROOT%\server"
 if not exist "dist\main.js" (
-  echo   dist\main.js is missing — run 1-setup.cmd first.
+  echo   dist\main.js is missing  - run 1-setup.cmd first.
   pause
   exit /b 1
 )

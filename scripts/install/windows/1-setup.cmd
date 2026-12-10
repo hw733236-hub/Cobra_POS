@@ -1,5 +1,5 @@
 @echo off
-rem Step 1 — configure and build Cobra POS (safe to run again).
+rem Step 1  - configure and build Cobra POS (safe to run again).
 setlocal
 cd /d "%~dp0"
 echo.

@@ -1,5 +1,5 @@
 @echo off
-rem Step 2 — start Cobra POS and open the browser.
+rem Step 2  - start Cobra POS and open the browser.
 setlocal enabledelayedexpansion
 set "ROOT=%~dp0..\..\.."
 set "PORT=3000"
