@@ -85,7 +85,8 @@ Never delete `server/.env` or `server/uploads`: they hold the database password,
 | `Node.js is not installed` | Install it from [nodejs.org/en/download](https://nodejs.org/en/download), tick *Add to PATH*, then reopen the window. |
 | `prisma migrate deploy failed` | MySQL is not running, or the user/password in `server/.env` is wrong. Check with `mysql -u root -p`. |
 | `EADDRINUSE` on 3000 | Another app owns the port. Change `PORT=` in `server/.env` and run step 2 again. |
-| Browser shows a Laragon page instead of the app | Laragon's own vhost answered first. Reload Apache, and use the `https://` address if you enabled SSL. |
+| Browser shows a Laragon page instead of the app | Laragon's own vhost answered first, because Apache was still running the old config. The installer now enables `mod_proxy` and restarts Apache itself; if you upgraded from an older copy, do it by hand: Laragon → Menu → Apache → `httpd.conf`, uncomment `proxy_module` and `proxy_http_module`, then Apache → Reload. |
+| `cobra_pos.test` does not resolve (`ERR_NAME_NOT_RESOLVED`) | The hosts entry is missing. The installer writes `127.0.0.1 cobra_pos.test`; if it was blocked, add that line to `C:\Windows\System32\drivers\etc\hosts` as administrator and run `ipconfig /flushdns`. |
 | Camera or printer missing on a phone | You opened `http://`. Use `https://<lan-ip>` and trust the CA on the phone. |
 | Blank page after an upgrade | The browser cached the old bundle: hard reload (Ctrl/Cmd + Shift + R), or clear the service worker in DevTools → Application. |
 | Backup screen says `mysqldump not found` | Install the MySQL **client** tools, or set `MYSQLDUMP_PATH` in `server/.env`. |
@@ -94,6 +95,10 @@ Never delete `server/.env` or `server/uploads`: they hold the database password,
 
 - `server/.env` — database URL, JWT secrets, seed password
 - Windows firewall inbound rule `Cobra POS (3000)` on private networks
-- Optional: `C:\laragon\etc\apache2\sites-enabled\000-cobra_pos.test.conf`, and `mod_proxy` lines uncommented in `httpd.conf` (backup: `httpd.conf.cobra-backup`)
-- Optional (macOS, only if you say yes): a `cobra_pos.test` vhost appended to XAMPP/Homebrew `httpd-vhosts.conf`, `mod_proxy` lines uncommented in `httpd.conf` (both backed up as `.cobra-backup`), and `127.0.0.1 cobra_pos.test` added to `/etc/hosts`
+- `C:\Windows\System32\drivers\etc\hosts` — one line, `127.0.0.1 cobra_pos.test` (macOS: `/etc/hosts`)
+- Optional: `C:\laragon\etc\apache2\sites-enabled\000-cobra_pos.test.conf`, and `mod_proxy` lines uncommented in the versioned `bin\apache\httpd-2.4.x\conf\httpd.conf` (backup: `httpd.conf.cobra-backup`)
 - Optional: scheduled task `Cobra POS` (Windows) or `~/Library/LaunchAgents/local.cobra.pos.plist` (macOS)
+
+## Keeping the domain alive after a reboot
+
+The installer can start the app with Windows (step 3), but it cannot start Laragon's Apache. If you want the till to come back as `http://cobra_pos.test` after a reboot, turn on Laragon's own autostart (Laragon → Settings → *Start Laragon with Windows* + *Auto start all services*). If you would rather not depend on Apache at all, bookmark `http://localhost:3000` instead — same app, one process, nothing else to start.

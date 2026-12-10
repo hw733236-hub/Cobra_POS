@@ -297,20 +297,78 @@ if ($useDomain) {
     }
     Set-Content -LiteralPath (Join-Path $sitesDir "000-$Domain.conf") -Value $conf -Encoding ASCII
 
-    # Apache only needs mod_proxy* enabled once
-    $httpd = Join-Path $laragonRoot 'bin\apache\httpd.conf'
-    if (Test-Path $httpd) {
-      $modules = @('proxy_module', 'proxy_http_module')
-      $text = Get-Content $httpd -Raw
+    # Laragon keeps httpd.conf inside a versioned folder, e.g.
+    # bin\apache\httpd-2.4.66-...\conf\httpd.conf, so ask the running process first.
+    $apacheRoot = $null
+    $running = Get-CimInstance Win32_Process -Filter "Name='httpd.exe'" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($running -and $running.CommandLine -match '-d\s+"?([^"]+)"?') {
+      $apacheRoot = $matches[1].Trim('"').TrimEnd('\')
+    }
+    if (-not $apacheRoot -or -not (Test-Path (Join-Path $apacheRoot 'conf\httpd.conf'))) {
+      $found = Get-ChildItem (Join-Path $laragonRoot 'bin\apache') -Recurse -Filter 'httpd.conf' -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | Select-Object -First 1
+      if ($found) { $apacheRoot = $found.Directory.Parent.FullName }
+    }
+
+    if (-not $apacheRoot) {
+      Write-Warn 'Could not locate Apache, so mod_proxy was not enabled automatically.'
+      Write-Warn 'Open Laragon > Menu > Apache > httpd.conf, uncomment proxy_module and proxy_http_module, then reload.'
+    } else {
+      $httpdConf = Join-Path $apacheRoot 'conf\httpd.conf'
+      $httpdExe = Join-Path $apacheRoot 'bin\httpd.exe'
+      Write-Ok "Apache found: $apacheRoot"
+
+      $text = Get-Content -LiteralPath $httpdConf -Raw
       $patched = $text
-      foreach ($module in $modules) {
-        $patched = $patched -replace "(?m)^\s*#\s*(LoadModule\s+$module)", '$1'
+      foreach ($module in @('proxy_module', 'proxy_http_module')) {
+        $patched = $patched -replace "(?m)^\s*#\s*(LoadModule\s+$module\b)", '$1'
       }
       if ($patched -ne $text) {
-        Copy-Item $httpd "$httpd.cobra-backup" -Force
-        Set-Content -LiteralPath $httpd -Value $patched -Encoding ASCII
-        Write-Ok 'enabled mod_proxy in httpd.conf (backup: httpd.conf.cobra-backup)'
+        Copy-Item $httpdConf "$httpdConf.cobra-backup" -Force
+        Set-Content -LiteralPath $httpdConf -Value $patched -Encoding ASCII
+        Write-Ok 'enabled mod_proxy / mod_proxy_http (backup: httpd.conf.cobra-backup)'
       }
+
+      # Validate before touching the running server; roll back if the config is broken.
+      $probe = & $httpdExe -d "$apacheRoot" -t 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host ($probe | Out-String) -ForegroundColor DarkGray
+        if (Test-Path "$httpdConf.cobra-backup") {
+          Copy-Item "$httpdConf.cobra-backup" $httpdConf -Force
+          Write-Warn 'Apache rejected the new config  - httpd.conf restored from backup.'
+        }
+      } else {
+        Write-Ok 'Apache config is valid'
+
+        # Laragon runs httpd as a plain process, so "-k restart" answers
+        # "No installed service named Apache2.4". Stop the process and start it again.
+        $wasRunning = [bool](Get-Process httpd -ErrorAction SilentlyContinue)
+        if ($wasRunning) {
+          Get-Process httpd -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+        }
+        Start-Process -FilePath $httpdExe -ArgumentList '-d', $apacheRoot -WindowStyle Hidden
+        Start-Sleep -Seconds 3
+        if (Get-Process httpd -ErrorAction SilentlyContinue) {
+          Write-Ok 'Apache restarted with the new vhost'
+        } else {
+          Write-Warn 'Apache did not come back up. Start it from Laragon (Start All).'
+        }
+      }
+    }
+
+    # The vhost only exists on this machine: point the name at 127.0.0.1 in the hosts file.
+    $hostsFile = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+    try {
+      $hostsText = Get-Content -LiteralPath $hostsFile -Raw -ErrorAction Stop
+      if ($hostsText -notmatch "(?m)^\s*127\.0\.0\.1\s+$([regex]::Escape($Domain))\s*$") {
+        Add-Content -LiteralPath $hostsFile -Value "`r`n127.0.0.1`t$Domain" -Encoding ASCII
+        ipconfig /flushdns | Out-Null
+        Write-Ok "added '$Domain' to the hosts file"
+      }
+    } catch {
+      Write-Warn "could not edit the hosts file: $($_.Exception.Message)"
+      Write-Warn "Add this line by hand as administrator: 127.0.0.1 $Domain"
     }
 
     if ($hasSsl) {
@@ -321,33 +379,7 @@ if ($useDomain) {
       Write-Warn "vhost written for http://$Domain (no SSL certificate found)"
       Write-Host "   For the camera, Bluetooth printing and PWA you need HTTPS: right-click the project in Laragon > SSL > Add, then run this setup again." -ForegroundColor Yellow
     }
-    Write-Host '   Reload Laragon (Menu > Apache > Reload) to pick up the new vhost.' -ForegroundColor Yellow
-
-    # Best effort: reload Apache ourselves so the domain works without a manual click.
-    $apacheBin = Join-Path $laragonRoot 'bin\apache'
-    $httpdExe = @()
-    if (Test-Path $apacheBin) {
-      $httpdExe = Get-ChildItem $apacheBin -Recurse -Filter 'httpd.exe' -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-    }
-    $apacheService = Get-Service -Name 'Apache2*' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($apacheService) {
-      try {
-        Restart-Service $apacheService.Name -Force
-        Write-Ok "restarted service $($apacheService.Name)"
-      } catch {
-        Write-Warn "could not restart $($apacheService.Name): $($_.Exception.Message)"
-      }
-    } elseif ($httpdExe -and $env:LARAGON_HTTPD_CONF) {
-      try {
-        & $httpdExe.FullName -f $env:LARAGON_HTTPD_CONF -k restart 2>$null
-        Write-Ok 'Apache restarted'
-      } catch {
-        Write-Warn 'Apache is not running yet. Start it in Laragon (Start All), then open the domain.'
-      }
-    } else {
-      Write-Warn 'Apache is not running yet. Start it in Laragon (Start All), then open the domain.'
-    }
+    Write-Host '   Apache was restarted for you. If the domain still shows a Laragon page, pick Apache > Reload in Laragon.' -ForegroundColor DarkGray
   } else {
     Write-Warn "Laragon not found at $laragonRoot  - using http://localhost:$Port instead."
     Write-Host '   A local domain needs a reverse proxy (Laragon / IIS / Caddy) or a certificate; see DEPLOY.md.' -ForegroundColor DarkGray
@@ -392,11 +424,17 @@ if ((Read-Host '  Start Cobra POS now? [Y/n]') -notmatch '^(n|no)$') {
   }
   if ($ready) {
     Write-Ok "server is listening on port $Port"
+    if ($url -like 'http://*' -and $url -notlike 'http://localhost*') {
+      try {
+        $probe = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 8
+        Write-Ok "$url answered $($probe.StatusCode) - the local domain is ready"
+      } catch {
+        Write-Warn "$url is not answering yet: $($_.Exception.Message)"
+        Write-Warn 'Start Apache in Laragon (Start All) and reload the tab. The app itself always works on http://localhost:3000.'
+      }
+    }
   } else {
     Write-Warn "port $Port is not answering yet. Run 2-start.cmd in a new window and watch it for errors."
-  }
-  if ($url -ne "http://localhost:$Port") {
-    Write-Host "   If $url still shows a Laragon page, start Apache in Laragon and reload the tab." -ForegroundColor Yellow
   }
   Start-Process $url
 }
