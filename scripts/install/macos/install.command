@@ -56,6 +56,54 @@ if [ -z "$DB_URL" ]; then
 fi
 
 random_hex() { LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom | head -c "${1:-96}" | tr -d '\n'; }
+
+# A shop install starts from an empty MySQL server, so create the database itself.
+ensure_database() {
+  local url="$1" rest creds hostport db host port user pass mysql_bin candidate
+  db="${url##*/}"
+  db="${db%%\?*}"
+  [ -n "$db" ] || return 0
+
+  rest="${url#mysql://}"
+  case "$rest" in
+    *@*) creds="${rest%%@*}"; hostport="${rest#*@}" ;;
+    *)   creds=""; hostport="$rest" ;;
+  esac
+  hostport="${hostport%%/*}"
+  host="${hostport%%:*}"
+  port="${hostport#*:}"
+  [ "$port" = "$host" ] && port=3306
+  user="${creds%%:*}"
+  pass="${creds#*:}"
+  [ "$pass" = "$user" ] && pass=""
+  [ -n "$host" ] || host=localhost
+  [ -n "$user" ] || user=root
+
+  mysql_bin=""
+  for candidate in \
+    "$(command -v mysql 2>/dev/null || true)" \
+    /opt/homebrew/opt/mysql@8.4/bin/mysql \
+    /usr/local/opt/mysql@8.4/bin/mysql \
+    /opt/homebrew/bin/mysql \
+    /usr/local/mysql/bin/mysql \
+    /Applications/XAMPP/xamppfiles/bin/mysql; do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then mysql_bin="$candidate"; break; fi
+  done
+  if [ -z "$mysql_bin" ]; then
+    warn "mysql client not found, so database '$db' was not created for you."
+    warn "brew install mysql@8.4 (or install XAMPP), or create the database by hand, then run install.command again."
+    return 0
+  fi
+
+  if MYSQL_PWD="$pass" "$mysql_bin" -h "$host" -P "$port" -u "$user" \
+      -e "CREATE DATABASE IF NOT EXISTS \`$db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"; then
+    ok "database '$db' is ready"
+  else
+    warn "could not create database '$db' - create it by hand and run install.command again."
+  fi
+}
+ensure_database "$DB_URL"
+
 ACCESS_SECRET="$(grep -E '^JWT_ACCESS_SECRET=' "$ENV_FILE" 2>/dev/null | sed -E 's/^[^=]*="?([^"]*)"?$/\1/' || true)"
 REFRESH_SECRET="$(grep -E '^JWT_REFRESH_SECRET=' "$ENV_FILE" 2>/dev/null | sed -E 's/^[^=]*="?([^"]*)"?$/\1/' || true)"
 ADMIN_PASSWORD="$(grep -E '^SEED_ADMIN_PASSWORD=' "$ENV_FILE" 2>/dev/null | sed -E 's/^[^=]*="?([^"]*)"?$/\1/' || true)"

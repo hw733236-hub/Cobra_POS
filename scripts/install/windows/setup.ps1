@@ -37,6 +37,63 @@ function New-Secret([int]$Bytes = 48) {
   return -join ($buffer | ForEach-Object { $_.ToString('x2') })
 }
 
+function Find-MysqlClient {
+  $candidates = @()
+  foreach ($root in @('C:\laragon\bin\mysql', 'C:\xampp\mysql', 'C:\wamp64\bin\mysql', 'C:\Program Files\MySQL', 'C:\Program Files (x86)\MySQL')) {
+    if (Test-Path $root) {
+      $candidates += Get-ChildItem $root -Recurse -Filter 'mysql.exe' -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending
+    }
+  }
+  $onPath = Get-Command 'mysql.exe' -ErrorAction SilentlyContinue
+  if ($onPath) { $candidates += $onPath }
+  $first = $candidates | Select-Object -First 1
+  if (-not $first) { return $null }
+  if ($first.Source) { return $first.Source }
+  return $first.FullName
+}
+
+# A shop install starts from an empty MySQL server, so create the database itself.
+function Ensure-Database([string]$Url) {
+  try { $uri = [Uri]$Url } catch { return }
+  $dbName = $uri.AbsolutePath.Trim('/')
+  if (-not $dbName) { return }
+
+  $mysqlExe = Find-MysqlClient
+  if (-not $mysqlExe) {
+    Write-Warn "mysql.exe not found, so database '$dbName' was not created for you."
+    Write-Warn 'Install the MySQL Client Programs (or Laragon / XAMPP), or create the database by hand, then run 1-setup.cmd again.'
+    return
+  }
+
+  $userInfo = $uri.UserInfo
+  $dbUser = $userInfo
+  $dbPass = ''
+  if ($userInfo.Contains(':')) {
+    $dbUser = $userInfo.Split(':', 2)[0]
+    $dbPass = [Uri]::UnescapeDataString($userInfo.Split(':', 2)[1])
+  }
+  $dbPort = if ($uri.Port -gt 0) { $uri.Port } else { 3306 }
+  $sql = 'CREATE DATABASE IF NOT EXISTS `' + $dbName + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+
+  $oldPwd = $env:MYSQL_PWD
+  if ($dbPass) { $env:MYSQL_PWD = $dbPass }
+  try {
+    $output = & $mysqlExe --host=$($uri.Host) --port=$dbPort --user=$dbUser --default-character-set=utf8mb4 --execute=$sql 2>&1
+    if ($LASTEXITCODE -eq 0) {
+      Write-Ok "database '$dbName' is ready"
+    } else {
+      Write-Warn "could not create database '$dbName':"
+      Write-Host ($output | Select-Object -Last 5 | Out-String) -ForegroundColor DarkGray
+      Write-Warn 'Create it manually in Laragon / phpMyAdmin, then run 1-setup.cmd again.'
+    }
+  } catch {
+    Write-Warn "could not create database '$dbName': $($_.Exception.Message)"
+  } finally {
+    if ($dbPass) { $env:MYSQL_PWD = $oldPwd } else { Remove-Item Env:\MYSQL_PWD -ErrorAction SilentlyContinue }
+  }
+}
+
 function Invoke-Npm([string]$Directory, [string]$Arguments, [string]$Label) {
   Write-Host "   $Label" -ForegroundColor DarkGray
   Push-Location $Directory
@@ -127,6 +184,8 @@ if ($existing['DATABASE_URL']) {
   $escaped = [Uri]::EscapeDataString($dbPass)
   $databaseUrl = "mysql://${dbUser}:${escaped}@${dbHost}:${dbPort}/${dbName}"
 }
+
+Ensure-Database $databaseUrl
 
 $accessSecret = if ($existing['JWT_ACCESS_SECRET']) { $existing['JWT_ACCESS_SECRET'] } else { New-Secret 48 }
 $refreshSecret = if ($existing['JWT_REFRESH_SECRET']) { $existing['JWT_REFRESH_SECRET'] } else { New-Secret 48 }
